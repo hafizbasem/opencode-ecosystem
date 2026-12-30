@@ -170,7 +170,16 @@ pub fn mutate_weighted_queries(
         ("open-yx-forum-ks", "yandex", "site:kizlarsoruyor.com \"chat.whatsapp.com\" hatim OR kuran OR dini OR umre"),
         ("open-yx-forum-dh", "yandex", "site:donanimhaber.com \"chat.whatsapp.com\" kuran OR islami OR umre OR dini"),
         ("open-yx-fb-grp", "yandex", "site:facebook.com/groups \"chat.whatsapp.com\" kuran OR hatim OR umre OR ilahiyat"),
-        ("open-ddg-open", "ddg", "\"chat.whatsapp.com\" hatim grubu dini sohbet umre yardımlaşma türkiye"),
+        ("open-ddg-open", "ddg", "\"chat.whatsapp.com\" hatim grubu dini sohbet umre yardımlaşma türkiye 2026"),
+        // K-103 v11.0 PHOENIX: 2026 Zero-Spam Curation & Freshness Goldmines (telegra.ph / notion.site / forms.gle / medium.com)!
+        ("v11-telegraph-1", "google", "site:telegra.ph \"chat.whatsapp.com\" umre OR hatim OR kuran OR ilahiyat OR dhbt"),
+        ("v11-notion-1", "google", "site:notion.site \"chat.whatsapp.com\" kuran OR hatim OR umre OR ilahiyat OR islami"),
+        ("v11-forms-1", "google", "site:forms.gle umre OR hatim OR kuran OR ilahiyat OR dhbt whatsapp grubu 2026"),
+        ("v11-medium-1", "google", "site:medium.com \"chat.whatsapp.com\" kuran OR hatim OR umre OR islami OR diyanet"),
+        ("v11-yx-telegraph", "yandex", "site:telegra.ph \"chat.whatsapp.com\" hatim OR kuran OR umre OR ilahiyat OR dini"),
+        ("v11-yx-ilitam", "yandex", "\"chat.whatsapp.com\" ilitam OR \"aöf ilahiyat\" OR \"öabt dkab\" OR \"imam hatip\" 2026"),
+        ("v11-yx-istisare", "yandex", "\"chat.whatsapp.com\" \"ilahiyat istişare\" OR \"bayan ilahiyat\" OR \"hanımlar hatim\" 2026"),
+        ("v11-bing-curate", "bing", "site:telegra.ph OR site:notion.site \"chat.whatsapp.com\" kuran hatim umre ilahiyat"),
     ];
 
     let mut pool_nat_social = Vec::new();
@@ -178,15 +187,25 @@ pub fn mutate_weighted_queries(
     let mut pool_mutated = Vec::new();
     let mut pool_hubs = Vec::new();
 
-    for (tag, eng, q) in platform_templates {
+    for (i, (tag, eng, q)) in platform_templates.iter().enumerate() {
+        let is_open_or_v11 = tag.starts_with("open-") || tag.starts_with("v11-");
         let url = match *eng {
-            "google" => format!("https://www.google.com/search?q={}&hl=tr&lr=lang_tr&cr=countryTR&tbs=qdr:m", urlencode(q)),
-            "bing" => format!("https://www.bing.com/search?q={}&setlang=tr", urlencode(q)),
-            "yandex" => format!("https://yandex.com.tr/search/?text={}&lr=11508", urlencode(q)),
-            "yandex_p1" => format!("https://yandex.com.tr/search/?text={}&lr=11508&p=1", urlencode(q)),
-            _ => format!("https://duckduckgo.com/?q={}&kl=tr-tr", urlencode(q)),
+            "google" => {
+                let tbs = if is_open_or_v11 && i % 2 == 0 { "qdr:w" } else { "qdr:m" };
+                format!("https://www.google.com/search?q={}&hl=tr&lr=lang_tr&cr=countryTR&tbs={tbs}", urlencode(q))
+            }
+            "bing" => {
+                let ez = if is_open_or_v11 && i % 2 == 0 { "ez2" } else { "ez3" };
+                format!("https://www.bing.com/search?q={}&setlang=tr&filters=ex1%3a%22{ez}%22", urlencode(q))
+            }
+            "yandex" => {
+                let within = if is_open_or_v11 && i % 2 == 0 { "1" } else { "77" };
+                format!("https://yandex.com.tr/search/?text={}&lr=11508&within={within}", urlencode(q))
+            }
+            "yandex_p1" => format!("https://yandex.com.tr/search/?text={}&lr=11508&within=77&p=1", urlencode(q)),
+            _ => format!("https://duckduckgo.com/?q={}&kl=tr-tr&df=m", urlencode(q)),
         };
-        let item = MutatedQuery { tag: format!("v8-nat-{tag}"), engine: (*eng).into(), tier: "national_platform_60".into(), url };
+        let item = MutatedQuery { tag: format!("v11-nat-{tag}"), engine: (*eng).into(), tier: "national_platform_60".into(), url };
         if *eng == "yandex" || *eng == "yandex_p1" {
             pool_yandex_lr.push(item);
         } else {
@@ -194,30 +213,30 @@ pub fn mutate_weighted_queries(
         }
     }
 
-    // Autonomous Winner-Mutated Queries (from live joined Turkish titles — 50% Yandex lr=11508!)
+    // Autonomous Winner-Mutated Queries (100% Freshness-Filtered: within=77 / qdr:m / ez3 + 2026 anchor!)
     for (i, (term, _cnt)) in ranked_terms.iter().take(16).enumerate() {
-        let q = format!("\"chat.whatsapp.com\" \"{term}\" (türkiye OR grubu OR sohbet)");
+        let q = format!("\"chat.whatsapp.com\" \"{term}\" (türkiye OR grubu OR sohbet) (2026 OR 2027)");
         let (eng, url) = match i % 4 {
-            0 | 2 => ("yandex", format!("https://yandex.com.tr/search/?text={}&lr=11508", urlencode(&q))),
+            0 | 2 => ("yandex", format!("https://yandex.com.tr/search/?text={}&lr=11508&within=77", urlencode(&q))),
             1 => ("google", format!("https://www.google.com/search?q={}&hl=tr&lr=lang_tr&cr=countryTR&tbs=qdr:m", urlencode(&q))),
-            _ => ("bing", format!("https://www.bing.com/search?q={}&setlang=tr", urlencode(&q))),
+            _ => ("bing", format!("https://www.bing.com/search?q={}&setlang=tr&filters=ex1%3a%22ez3%22", urlencode(&q))),
         };
-        pool_mutated.push(MutatedQuery { tag: format!("v8-mut-{term}-{i}"), engine: eng.into(), tier: "winner_mutated".into(), url });
+        pool_mutated.push(MutatedQuery { tag: format!("v11-mut-{term}-{i}"), engine: eng.into(), tier: "winner_mutated".into(), url });
     }
 
-    // TIER B: Top-20 Major Turkish Hubs — iterate niche-major so consecutive items are ALWAYS DIFFERENT cities!
+    // TIER B: Top-20 Major Turkish Hubs — 100% Freshness-Filtered!
     let niches = ["umre OR hac", "kuran OR hatim", "hadis OR tefsir", "diyanet OR ilahiyat", "islami sohbet OR dua"];
     let mut idx = 0usize;
     for niche in &niches {
         for city in TOP_20_HUBS {
             let q = format!("\"chat.whatsapp.com\" \"{city}\" ({niche})");
             let (eng, url) = match idx % 4 {
-                0 | 2 => ("yandex", format!("https://yandex.com.tr/search/?text={}&lr=11508", urlencode(&q))),
-                1 => ("bing", format!("https://www.bing.com/search?q={}&setlang=tr", urlencode(&q))),
+                0 | 2 => ("yandex", format!("https://yandex.com.tr/search/?text={}&lr=11508&within=77", urlencode(&q))),
+                1 => ("bing", format!("https://www.bing.com/search?q={}&setlang=tr&filters=ex1%3a%22ez3%22", urlencode(&q))),
                 _ => ("google", format!("https://www.google.com/search?q={}&hl=tr&lr=lang_tr&cr=countryTR&tbs=qdr:m", urlencode(&q))),
             };
             pool_hubs.push(MutatedQuery {
-                tag: format!("v8-hub-{}-{idx}", city.to_ascii_lowercase()),
+                tag: format!("v11-hub-{}-{idx}", city.to_ascii_lowercase()),
                 engine: eng.into(),
                 tier: "top20_hubs_30".into(),
                 url,
@@ -262,7 +281,7 @@ pub fn mutate_weighted_queries(
 
     Ok(MutatorReport {
         ok: true,
-        engine: "rust-v10.0-query-mutator-openchat".into(),
+        engine: "rust-v11.0-query-mutator-freshness".into(),
         winners_analyzed,
         top_winning_terms: ranked_terms,
         queries_generated,

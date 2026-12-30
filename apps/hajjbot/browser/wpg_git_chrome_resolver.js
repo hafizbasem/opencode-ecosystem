@@ -9,7 +9,7 @@ const QUEUE_PATH = ROOT + "\\data\\wpg_git_queue.json";
 const DONE_PATH = ROOT + "\\data\\wpg_git_done.json";
 const HJ_EXE = ROOT + "\\rust\\target\\release\\hj.exe";
 const T0 = Date.now();
-const st = { v: "v10", at: new Date().toISOString(), pages_resolved: 0, git_resolved: 0, tabs_opened: 0, tabs_closed: 0, raw_codes: 0, new_codes: 0, accepted_tr: 0, errors: [] };
+const st = { v: "v11", at: new Date().toISOString(), pages_resolved: 0, git_resolved: 0, tabs_opened: 0, tabs_closed: 0, raw_codes: 0, new_codes: 0, accepted_tr: 0, errors: [] };
 
 async function readJ(p, def) {
   try { const r = await tools.read({ path: p }); return JSON.parse((r && r.content) || ""); } catch (e) { return def; }
@@ -24,8 +24,19 @@ function extractTabId(res) {
 }
 
 const qObj = await readJ(QUEUE_PATH, { urls: [] });
-const doneArr = await readJ(DONE_PATH, []);
-const doneSet = new Set(Array.isArray(doneArr) ? doneArr : []);
+const rawDone = await readJ(DONE_PATH, {});
+const TTL_MS = 7 * 86400 * 1000;
+const nowMs = Date.now();
+const doneMap = {};
+if (Array.isArray(rawDone)) {
+  for (const u of rawDone) { if (u) doneMap[u] = new Date(nowMs).toISOString(); }
+} else if (rawDone && typeof rawDone === "object") {
+  for (const k of Object.keys(rawDone)) {
+    const ts = Date.parse(rawDone[k] || "");
+    if (!isNaN(ts) && (nowMs - ts) < TTL_MS) doneMap[k] = rawDone[k];
+  }
+}
+const doneSet = new Set(Object.keys(doneMap));
 // K-92 & K-96 v10.0: Score Islamic /git/ slugs FIRST (drop gaming/spam), resolve up to 6 /git/ pages + 2 Open-Chat SERPs per run!
 function gitSlugScore(u) {
   const s = String(u || "").toLowerCase();
@@ -39,23 +50,23 @@ const queueUrls = (Array.isArray(qObj.urls) ? qObj.urls : [])
   .filter(function (u) { return u && !doneSet.has(u) && !/whatsapp\.com/i.test(u) && gitSlugScore(u) > 0; })
   .sort(function (a, b) { return gitSlugScore(b) - gitSlugScore(a); });
 
-// K-77 & K-96 v10.0: Open-Chat First TR Islamic SERP + TR Community Forums (<=38s total!)
+// K-103 v11.0 PHOENIX: 100% Freshness-Filtered (`within=77`/`within=1`/`ez2`/`telegra.ph`/`notion.site`) Open-Chat SERPs!
 const SOCIAL_FALLBACKS = [
-  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22hatim+grubu%22+OR+%22c%C3%BCz+payla%C5%9F%C4%B1m%22+OR+%22mukabele%22&lr=11508&within=77",
-  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22dini+sohbet%22+OR+%22islami+sohbet%22+grubu+kat%C4%B1l&lr=11508&within=77",
+  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22hatim+grubu%22+OR+%22c%C3%BCz+payla%C5%9F%C4%B1m%22+OR+%22mukabele%22&lr=11508&within=1",
+  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22dini+sohbet%22+OR+%22islami+sohbet%22+grubu+kat%C4%B1l&lr=11508&within=1",
   "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22umre+yard%C4%B1mla%C5%9Fma%22+OR+%22bireysel+umre%22+OR+%22umre+arkada%C5%9F%22&lr=11508&within=77",
-  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22dhbt+%C3%A7al%C4%B1%C5%9Fma%22+OR+%22a%C3%B6f+ilahiyat%22+OR+%22diyanet+m%C3%BClakat%22&lr=11508&within=77",
-  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22kuran+okuma%22+OR+%22tefsir+okuma%22+OR+%22siyer+okuma%22+grubu&lr=11508",
-  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22zikir+halkas%C4%B1%22+OR+%22salavat+zinciri%22+OR+%22dua+karde%C5%9Fli%C4%9Fi%22&lr=11508",
-  "https://yandex.com.tr/search/?text=site:facebook.com/groups+%22chat.whatsapp.com%22+kuran+OR+hatim+OR+umre+OR+ilahiyat&lr=11508",
-  "https://yandex.com.tr/search/?text=site:kizlarsoruyor.com+OR+site:donanimhaber.com+%22chat.whatsapp.com%22+hatim+OR+kuran+OR+umre+OR+dini&lr=11508",
-  "https://www.bing.com/search?q=%22chat.whatsapp.com%22+hatim+grubu+cuz+paylasim+dini+sohbet+turkiye&setlang=tr",
-  "https://www.bing.com/search?q=%22chat.whatsapp.com%22+bireysel+umre+dhbt+calisma+aof+ilahiyat+turkiye&setlang=tr"
+  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22dhbt+%C3%A7al%C4%B1%C5%9Fma%22+OR+%22a%C3%B6f+ilahiyat%22+OR+%22ilitam%22&lr=11508&within=77",
+  "https://yandex.com.tr/search/?text=site:telegra.ph+%22chat.whatsapp.com%22+hatim+OR+kuran+OR+umre+OR+ilahiyat&lr=11508&within=77",
+  "https://yandex.com.tr/search/?text=site:notion.site+%22chat.whatsapp.com%22+kuran+OR+hatim+OR+umre+OR+ilahiyat&lr=11508&within=77",
+  "https://yandex.com.tr/search/?text=site:facebook.com/groups+%22chat.whatsapp.com%22+kuran+OR+hatim+OR+umre+OR+ilahiyat&lr=11508&within=77",
+  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22zikir+halkas%C4%B1%22+OR+%22salavat+zinciri%22+OR+%22dua+karde%C5%9Fli%C4%9Fi%22&lr=11508&within=77",
+  "https://www.bing.com/search?q=%22chat.whatsapp.com%22+hatim+grubu+cuz+paylasim+dini+sohbet+turkiye&setlang=tr&filters=ex1%3a%22ez2%22",
+  "https://www.bing.com/search?q=%22chat.whatsapp.com%22+bireysel+umre+dhbt+calisma+aof+ilahiyat+ilitam+turkiye&setlang=tr&filters=ex1%3a%22ez2%22"
 ];
 const rot = Math.floor(Date.now() / 480000) % SOCIAL_FALLBACKS.length;
 const fallbackPick = [];
 const wantGit = Math.min(6, queueUrls.length);
-const wantSocial = wantGit >= 5 ? 1 : 2;
+const wantSocial = wantGit === 0 ? 4 : (wantGit >= 5 ? 1 : 2);
 for (let fi = 0; fi < wantSocial; fi++) {
   fallbackPick.push(SOCIAL_FALLBACKS[(rot + fi) % SOCIAL_FALLBACKS.length]);
 }
@@ -85,7 +96,7 @@ for (const u of batch) {
       if (!seenC[c]) { seenC[c] = 1; harvested.push(c); }
     }
     st.pages_resolved++;
-    if (u.includes("/git/")) { doneSet.add(u); st.git_resolved++; }
+    if (u.includes("/git/")) { doneSet.add(u); doneMap[u] = new Date().toISOString(); st.git_resolved++; }
   } catch (e) {
     // Live catch: Next.js /git/<slug> often auto-redirects directly to chat.whatsapp.com/<CODE> mid-eval!
     const errStr = String(e || "");
@@ -97,7 +108,7 @@ for (const u of batch) {
       gotFromRedirect = true;
     }
     const isChannelOrTg = /whatsapp\.com\/channel\/|t\.me\//i.test(errStr);
-    if (u.includes("/git/")) doneSet.add(u);
+    if (u.includes("/git/")) { doneSet.add(u); doneMap[u] = new Date().toISOString(); }
     if (gotFromRedirect || isChannelOrTg) {
       st.pages_resolved++;
     } else {
@@ -123,7 +134,10 @@ for (const u of batch) {
   }
 }
 
-await writeJ(DONE_PATH, Array.from(doneSet).slice(-1000));
+const doneKeys = Object.keys(doneMap).slice(-1000);
+const trimmedDone = {};
+for (const k of doneKeys) trimmedDone[k] = doneMap[k];
+await writeJ(DONE_PATH, trimmedDone);
 
 st.raw_codes = harvested.length;
 if (harvested.length > 0) {

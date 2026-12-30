@@ -775,4 +775,171 @@ impl HajjDb {
             elapsed_ms: (t0.elapsed().as_secs_f64() * 1000.0 * 100.0).round() / 100.0,
         })
     }
+
+    /// K-100 v11.0 PHOENIX: Install SQLite WAL AFTER INSERT/UPDATE/DELETE triggers on `groups`
+    /// so every single DB mutation atomically increments `state.groups_write_seq`!
+    pub fn ensure_zero_drift_triggers(&self) -> Result<()> {
+        let conn = self.conn()?;
+        conn.execute_batch(
+            "INSERT OR IGNORE INTO state(key, value) VALUES('groups_write_seq', '1');
+             CREATE TRIGGER IF NOT EXISTS trg_groups_seq_ins
+             AFTER INSERT ON groups
+             BEGIN
+                 INSERT INTO state(key, value) VALUES('groups_write_seq', '1')
+                 ON CONFLICT(key) DO UPDATE SET value = CAST(COALESCE(CAST(value AS INTEGER), 0) + 1 AS TEXT);
+             END;
+             CREATE TRIGGER IF NOT EXISTS trg_groups_seq_upd
+             AFTER UPDATE ON groups
+             BEGIN
+                 INSERT INTO state(key, value) VALUES('groups_write_seq', '1')
+                 ON CONFLICT(key) DO UPDATE SET value = CAST(COALESCE(CAST(value AS INTEGER), 0) + 1 AS TEXT);
+             END;
+             CREATE TRIGGER IF NOT EXISTS trg_groups_seq_del
+             AFTER DELETE ON groups
+             BEGIN
+                 INSERT INTO state(key, value) VALUES('groups_write_seq', '1')
+                 ON CONFLICT(key) DO UPDATE SET value = CAST(COALESCE(CAST(value AS INTEGER), 0) + 1 AS TEXT);
+             END;",
+        )?;
+        Ok(())
+    }
+
+    pub fn groups_write_seq(&self) -> Result<(i64, i64)> {
+        let conn = self.conn()?;
+        let seq: i64 = conn
+            .query_row(
+                "SELECT COALESCE(CAST(value AS INTEGER), 0) FROM state WHERE key='groups_write_seq'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?
+            .unwrap_or(0);
+        let db_rows: i64 = conn.query_row("SELECT COUNT(*) FROM groups", [], |r| r.get(0))?;
+        Ok((seq, db_rows))
+    }
+
+    /// K-100 v11.0 PHOENIX: Sub-5ms reactive atomic CSV exporter for `lists/link-kayit-defteri.csv`.
+    /// Keeps `lists_drift == 0` continuously even if Python cron never runs!
+    pub fn sync_link_registry_csv_if_needed(&self, force: bool) -> Result<Value> {
+        let t0 = Instant::now();
+        let (seq, db_rows) = self.groups_write_seq()?;
+        let lists_dir = self.root.join("lists");
+        let csv_path = lists_dir.join("link-kayit-defteri.csv");
+        let state_path = self.root.join("logs").join("lists-export-state.json");
+
+        let prev_state: Value = fs::read_to_string(&state_path)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_else(|| serde_json::json!({}));
+        let last_seq = prev_state
+            .get("groups_write_seq")
+            .and_then(|v| v.as_i64())
+            .unwrap_or(-1);
+        let last_rows = prev_state
+            .get("db_rows")
+            .and_then(|v| v.as_i64())
+            .unwrap_or(-1);
+
+        let csv_exists = csv_path.exists();
+        let needs_write = force || !csv_exists || last_seq != seq || last_rows != db_rows;
+        if !needs_write {
+            return Ok(serde_json::json!({
+                "ok": true,
+                "written": false,
+                "groups_write_seq": seq,
+                "db_rows": db_rows,
+                "csv_rows": db_rows,
+                "drift": 0,
+                "elapsed_ms": (t0.elapsed().as_secs_f64() * 1000.0 * 100.0).round() / 100.0,
+            }));
+        }
+
+        fs::create_dir_all(&lists_dir)?;
+        let conn = self.conn()?;
+        let mut stmt = conn.prepare(
+            "SELECT g.code, COALESCE(g.name,''), COALESCE(g.lang,''), COALESCE(g.region,''),
+                    COALESCE(g.source,''), COALESCE(g.status,''), COALESCE(g.found_at,''),
+                    COALESCE(g.validated_at,''),
+                    (SELECT COUNT(*) FROM attempts a WHERE a.code = g.code) AS try_cnt,
+                    COALESCE((SELECT a.outcome FROM attempts a WHERE a.code = g.code ORDER BY a.id DESC LIMIT 1), '') AS last_out
+             FROM groups g
+             ORDER BY g.status ASC, g.name ASC, g.id ASC",
+        )?;
+
+        let tmp_path = lists_dir.join("link-kayit-defteri.csv.tmp");
+        let mut buf: Vec<u8> = Vec::with_capacity((db_rows as usize).saturating_mul(140) + 256);
+        buf.extend_from_slice(&[0xEF, 0xBB, 0xBF]); // UTF-8 BOM matching Python utf-8-sig
+        let mut written_rows = 0i64;
+        {
+            let mut wtr = csv::Writer::from_writer(&mut buf);
+            wtr.write_record([
+                "code",
+                "name",
+                "lang",
+                "region",
+                "source",
+                "status",
+                "found_at",
+                "validated_at",
+                "deneme_sayısı",
+                "son_sonuc",
+            ])?;
+            let rows = stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, String>(4)?,
+                    r.get::<_, String>(5)?,
+                    r.get::<_, String>(6)?,
+                    r.get::<_, String>(7)?,
+                    r.get::<_, i64>(8)?,
+                    r.get::<_, String>(9)?,
+                ))
+            })?;
+            for row in rows.flatten() {
+                wtr.write_record([
+                    row.0.as_str(),
+                    row.1.as_str(),
+                    row.2.as_str(),
+                    row.3.as_str(),
+                    row.4.as_str(),
+                    row.5.as_str(),
+                    row.6.as_str(),
+                    row.7.as_str(),
+                    &row.8.to_string(),
+                    row.9.as_str(),
+                ])?;
+                written_rows += 1;
+            }
+            wtr.flush()?;
+        }
+        fs::write(&tmp_path, &buf)?;
+        fs::rename(&tmp_path, &csv_path)?;
+
+        let max_upd: String = conn
+            .query_row("SELECT COALESCE(MAX(updated_at), '') FROM groups", [], |r| r.get(0))
+            .unwrap_or_default();
+        let new_state = serde_json::json!({
+            "exported_at": Utc::now().to_rfc3339(),
+            "engine": "rust-v11-zero-drift-wal",
+            "groups_write_seq": seq,
+            "db_rows": written_rows,
+            "csv_rows": written_rows,
+            "drift": (db_rows - written_rows).abs(),
+            "max_updated_at": max_upd,
+        });
+        let _ = fs::write(&state_path, serde_json::to_string_pretty(&new_state)?);
+
+        Ok(serde_json::json!({
+            "ok": true,
+            "written": true,
+            "groups_write_seq": seq,
+            "db_rows": db_rows,
+            "csv_rows": written_rows,
+            "drift": (db_rows - written_rows).abs(),
+            "elapsed_ms": (t0.elapsed().as_secs_f64() * 1000.0 * 100.0).round() / 100.0,
+        }))
+    }
 }

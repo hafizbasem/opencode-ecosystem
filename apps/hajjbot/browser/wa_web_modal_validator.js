@@ -15,7 +15,7 @@ const CLICK_SPACING_MS = 4200;
 const LEASE_SEC = 65;
 const T0 = Date.now();
 const st = {
-  v: "v9.5",
+  v: "v11.0",
   at: new Date().toISOString(),
   batch_size: 0,
   validated: 0,
@@ -395,7 +395,21 @@ for (let i = 0; i < validCands.length; i++) {
       if (hasBtn(/join group|request to join|gruba katıl|katılma isteği/i)) {
         consecutiveSoftFails = 0;
         await closeModalSafely();
-        outcome = { code: cand.code, modal_state: "valid", modal_title: title, member_count: mCount, source: cand.source, modal_text: txt.slice(0, 220) };
+        const modalDesc = txt.slice(0, 500);
+        const lowD = modalDesc.toLowerCase();
+        const isRoHint = /only admins|sadece yöneticiler|sadece admin|duyuru kanal|announcement/i.test(lowD);
+        const isOpenHint = /sohbet|soru|hatim|cüz|cuz|istişare|istisare|mukabele|paylaşım|yardımlaşma/i.test(lowD);
+        const openProb = isRoHint ? 20 : (isOpenHint ? 85 : 55);
+        outcome = {
+          code: cand.code,
+          modal_state: "valid",
+          modal_title: title,
+          modal_desc: modalDesc,
+          open_chat_prob: openProb,
+          member_count: mCount,
+          source: cand.source,
+          modal_text: txt.slice(0, 220)
+        };
         break;
       }
       if (Date.now() - pT0 > 5500) {

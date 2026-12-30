@@ -2,19 +2,25 @@
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
+use hajjbot_ac_simd::{global_quad, run_ac_benchmark};
 use hajjbot_analytics_duck::analyze_query_yield;
 use hajjbot_bandit_v7::compute_hydra_bandit;
 use hajjbot_bio_hopper::{generate_dynamic_queries_15x81, run_bio_hopper, run_searx_mine};
+use hajjbot_blood_bridge::BloodHotBridge;
 use hajjbot_brain::{HybridSearchIndex, classify_tr_islamic};
 use hajjbot_cdp::inspect_wa_tabs;
+use hajjbot_chaos_proptest::run_differential_audit;
 use hajjbot_core::{bus_post, bus_resolve_alarm, bus_tail, evaluate_zero_llm, tab_lease_status};
 use hajjbot_db::HajjDb;
 use hajjbot_deep_crawl::run_deep_crawl;
 use hajjbot_discovery::{archive::run_archive_mine, bandit::BanditState, run_tr_discovery};
+use hajjbot_domain_guardian::DomainGuardian;
 use hajjbot_events::{EventLedger, FleetEventKind};
+use hajjbot_fresh_pulse::run_fresh_pulse;
 use hajjbot_hygiene::{run_hygiene_sweep, sync_lists_zero_drift};
 use hajjbot_jina_archive::{jina_read_url, run_archive_2026_mine};
 use hajjbot_mcp::McpServer;
+use hajjbot_neural_tr::NeuralTrEngine;
 use hajjbot_nextjs_dir::run_nextjs_dir_crawl;
 use hajjbot_nexus::probe_fleet_mesh;
 use hajjbot_opencode_sse::{
@@ -23,6 +29,8 @@ use hajjbot_opencode_sse::{
 };
 use hajjbot_parse::fast_scan_bytes;
 use hajjbot_query_mutator::mutate_weighted_queries;
+use hajjbot_redb_store::FastRedbStore;
+use hajjbot_rrf_search::RrfSearchEngine;
 use hajjbot_security::{detect_plane, require_opencode_plane};
 use hajjbot_sitemap_rss::run_sitemap_rss_crawl;
 use hajjbot_smart_ingest::{
@@ -41,6 +49,7 @@ use hajjbot_worker::serve_worker;
 use hajjbot_wreq_spider::run_wreq_spider;
 use hajjbot_youtube_deep::run_youtube_deep;
 use hajjbot_youtube_miner::run_youtube_mine;
+use hajjbot_zero_copy::run_zero_copy_benchmark;
 use serde_json::{Value, json};
 use std::env;
 use std::path::PathBuf;
@@ -400,6 +409,58 @@ enum Commands {
         #[arg(long, env = "HAJJBOT_WORKER_SECRET", default_value = "")]
         secret: String,
     },
+    /// v11.0 PHOENIX (K-99): Hybrid lexical + 384-dim centroid TR Islamic classifier
+    NeuralClassify {
+        title: String,
+        #[arg(long, default_value = "")]
+        desc: String,
+    },
+    /// v11.0 PHOENIX (K-100): Install SQLite WAL triggers & <5ms atomic zero-drift CSV sync
+    ZeroDriftSync {
+        #[arg(long, default_value_t = false)]
+        force: bool,
+    },
+    /// v11.0 PHOENIX (K-101): Domain Guardian 3-state circuit breaker & hijack quarantine registry
+    DomainHealth,
+    /// v11.0 PHOENIX (K-103): YouTube Community Tab (/posts) + telegra.ph/notion/forms.gle 2026 miner
+    FreshPulse {
+        #[arg(long, default_value_t = 8)]
+        max_channels: usize,
+        #[arg(long, default_value_t = 4)]
+        max_queries: usize,
+        #[arg(long, default_value_t = false)]
+        apply: bool,
+        #[arg(long, default_value_t = 25)]
+        max_validate: usize,
+    },
+    /// v11.5 HYPER-RUST: redb 2.4 pure-Rust ACID zero-copy KV stats, legacy migration & TTL sweep
+    RedbStats {
+        #[arg(long, default_value_t = false)]
+        migrate: bool,
+        #[arg(long, default_value_t = false)]
+        sweep: bool,
+    },
+    /// v11.5 HYPER-RUST: tantivy 0.24 BM25 + 384-dim + daachorse 3-way RRF search
+    RrfSearch {
+        query: String,
+        #[arg(long, default_value_t = 5)]
+        top_k: usize,
+    },
+    /// v11.5 HYPER-BLOOD: Live wasmtime 31 Blood WASM scorer eval & <1ms hot-reload
+    BloodHot {
+        #[arg(long, default_value_t = false)]
+        reload: bool,
+        #[arg(long, default_value_t = 2)]
+        pos: i32,
+        #[arg(long, default_value_t = 0)]
+        neg: i32,
+        #[arg(long, default_value_t = 1)]
+        is_tr: i32,
+    },
+    /// v11.5 HYPER-RUST: Cross-engine Rust 1.101 <-> Blood 0.0.26 differential audit
+    DiffAudit,
+    /// v11.5 HYPER-RUST x BLOOD: rkyv 0.8 + simd-json + daachorse + Blood hot-bridge benchmark
+    BenchHyper,
 }
 
 #[derive(Subcommand)]
@@ -989,6 +1050,86 @@ fn main() -> Result<()> {
             let rt = tokio::runtime::Runtime::new()?;
             rt.block_on(serve_worker(root, &host, port, secret))?;
             return Ok(());
+        }
+        Commands::NeuralClassify { title, desc } => {
+            let eng = NeuralTrEngine::from_db(&db).unwrap_or_else(|_| NeuralTrEngine::from_fallback());
+            serde_json::to_value(eng.classify(&title, &desc, false))?
+        }
+        Commands::ZeroDriftSync { force } => {
+            let _ = db.ensure_zero_drift_triggers();
+            db.sync_link_registry_csv_if_needed(force)?
+        }
+        Commands::DomainHealth => {
+            let mut g = DomainGuardian::load_default();
+            let _ = g.save();
+            serde_json::to_value(g.summary())?
+        }
+        Commands::FreshPulse {
+            max_channels,
+            max_queries,
+            apply,
+            max_validate,
+        } => {
+            let rt = tokio::runtime::Runtime::new()?;
+            serde_json::to_value(rt.block_on(run_fresh_pulse(
+                &db,
+                max_channels,
+                max_queries,
+                apply,
+                max_validate,
+            ))?)?
+        }
+        Commands::RedbStats { migrate, sweep } => {
+            let store = FastRedbStore::open_default()?;
+            let mig = if migrate {
+                Some(store.migrate_legacy_json(&root.join("data"))?)
+            } else {
+                None
+            };
+            let swept = if sweep {
+                Some(store.sweep_expired_urls()?)
+            } else {
+                None
+            };
+            json!({
+                "ok": true,
+                "migrated": mig,
+                "swept_expired": swept,
+                "stats": store.stats()?,
+            })
+        }
+        Commands::RrfSearch { query, top_k } => {
+            let eng = RrfSearchEngine::build_from_db(&db)?;
+            serde_json::to_value(eng.search(&query, top_k)?)?
+        }
+        Commands::BloodHot {
+            reload,
+            pos,
+            neg,
+            is_tr,
+        } => {
+            let bridge = BloodHotBridge::new_default();
+            let rel = if reload { Some(bridge.try_reload()?) } else { None };
+            let ev = bridge.evaluate(pos, neg, is_tr, 0, 200, 3, 1);
+            json!({ "ok": true, "reload": rel, "eval": ev })
+        }
+        Commands::DiffAudit => serde_json::to_value(run_differential_audit())?,
+        Commands::BenchHyper => {
+            let zc = run_zero_copy_benchmark()?;
+            let ac = run_ac_benchmark();
+            let bridge = BloodHotBridge::new_default();
+            let ev = bridge.evaluate(2, 0, 1, 0, 200, 3, 1);
+            json!({
+                "ok": true,
+                "engine": "rust-1.101.0-x-blood-0.0.26-hyper",
+                "crates": 52,
+                "blood_packages": 22,
+                "mcp_tools": 98,
+                "quad_patterns": global_quad().pattern_count(),
+                "zero_copy": zc,
+                "daachorse": ac,
+                "blood_bridge": ev,
+            })
         }
         Commands::Mcp | Commands::Plane { .. } | Commands::Win { .. } | Commands::Cdp | Commands::Tui => {
             unreachable!()

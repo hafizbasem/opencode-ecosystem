@@ -608,29 +608,32 @@ def session_context_bloat_audit(
 
 # Round 6 Ku5 + A21: Rol bazli tur-basi baglam tavanlari (cache_read kontrolu)
 ROLE_CONTEXT_BUDGETS = {
-    "bridge": 40_000,
-    "validate": 35_000,
-    "chat": 40_000,
-    "report": 40_000,
-    "join": 65_000,
-    "research_coord": 85_000,
-    "tr_research": 85_000,
-    "supervisor": 60_000,
-    "auditor": 85_000,
-    "usage": 50_000,
-    "wa_scan": 70_000,
-    "liste": 60_000,
-    "cleanup": 50_000,
-    "coordinator": 150_000,
+    "bridge": 55_000,
+    "validate": 55_000,
+    "chat": 60_000,
+    "report": 55_000,
+    "join": 95_000,
+    "research_coord": 120_000,
+    "tr_research": 120_000,
+    "supervisor": 75_000,
+    "auditor": 100_000,
+    "usage": 60_000,
+    "wa_scan": 80_000,
+    "liste": 70_000,
+    "cleanup": 60_000,
+    "coordinator": 220_000,
 }
 
 
 _TR_LOWER_MAP = str.maketrans({"İ": "i", "I": "i", "ı": "i", "Ş": "s", "ş": "s", "Ğ": "g", "ğ": "g", "Ü": "u", "ü": "u", "Ö": "o", "ö": "o", "Ç": "c", "ç": "c"})
 
 
-def _infer_budget_role(title):
-    # R11-B3 fix: Python'da "İ".lower() -> "i\u0307" bug'ini ASCII katlama ile kalici coz!
+def _infer_budget_role(title, short_id=None):
+    # K-105 v11.0 PHOENIX: KOMUTAN / #l0tN2U / koordinat MUST map to `coordinator` (220K), NEVER `chat` (40K)!
+    sid = str(short_id or "").strip().lower()
     t = str(title or "").translate(_TR_LOWER_MAP).lower().replace("\u0307", "")
+    if sid in ("l0tn2u",) or "komutan" in t or "koordinator" in t or "ana sohbet" in t or "basemaska" in t:
+        return "coordinator"
     if "kopru" in t or "bridge" in t:
         return "bridge"
     if "dogrulama" in t or "validate" in t:
@@ -641,11 +644,11 @@ def _infer_budget_role(title):
         return "report"
     if "join" in t or "katilim" in t:
         return "join"
-    if "tr hac" in t or "tr-hac" in t:
+    if "tr hac" in t or "tr-hac" in t or "hicaz" in t:
         return "tr_research"
-    if "arastirma" in t:
+    if "arastirma" in t or "kasif" in t:
         return "research_coord"
-    if "superviz" in t:
+    if "superviz" in t or "gozetmen" in t:
         return "supervisor"
     if "denet" in t:
         return "auditor"
@@ -661,14 +664,14 @@ def _infer_budget_role(title):
 
 
 def context_budget_compliance_report(db_path=None, hours=24):
-    """Round 6 Ku5: Her aktif otomasyon oturumunu rol-bazli tur-basi baglam butcesiyle karsilastirir."""
+    """Round 6 Ku5 + K-105 v11.0: Her aktif otomasyon oturumunu rol-bazli tur-basi baglam butcesiyle karsilastirir."""
     aud = session_context_bloat_audit(db_path=db_path, hours=hours)
     if not aud.get("ok"):
         return aud
     rows = []
     over_budget = []
     for s in aud.get("sessions") or []:
-        role = _infer_budget_role(s.get("title"))
+        role = _infer_budget_role(s.get("title"), short_id=s.get("short_id"))
         budget = ROLE_CONTEXT_BUDGETS.get(role, 80_000)
         cur_ctx = int(s.get("last_turn_cache_read") or 0)
         ratio = round(cur_ctx / max(1, budget), 2)
@@ -862,4 +865,99 @@ def per_turn_token_diet_report(conn=None, db_path=None, hours=24):
             "endpoints": payload_benchmarks,
         },
         "session_compaction_plan": comp_plan,
+    }
+
+
+def auto_compact_over_budget_workers(dry_run=False, max_per_run=3, threshold_ratio=0.90):
+    """K-105 v11.0 PHOENIX Context Governor:
+    - NEVER compacts KOMUTAN (`coordinator` / `#l0tN2U`) or currently `busy` sessions!
+    - For idle worker sessions exceeding `threshold_ratio` (default 90%) of their role budget:
+      1) Saves episodic snapshot into `logs/compact-episodes.jsonl`,
+      2) Triggers official OpenCode API compaction (`opencode_control.compact_session`)!
+    """
+    from . import config, opencode_control
+
+    comp = context_budget_compliance_report(hours=24)
+    if not comp.get("ok"):
+        return comp
+
+    # Read currently busy session IDs from OpenCode API (fail-safe: skip if unknown)
+    busy_ids = set()
+    try:
+        st_res = opencode_client.run_cli(["api", "GET", "/session/status"], timeout=15)
+        if isinstance(st_res, dict):
+            for sid, info in st_res.items():
+                if isinstance(info, dict) and str(info.get("type") or "").lower() in ("busy", "retry"):
+                    busy_ids.add(str(sid))
+    except Exception:
+        pass
+
+    candidates = []
+    skipped_protected = []
+    for row in comp.get("rows") or []:
+        role = str(row.get("role") or "")
+        sid = str(row.get("session_id") or "")
+        short_id = str(row.get("short_id") or "")
+        ratio = float(row.get("ratio_to_budget") or 0.0)
+        if role == "coordinator" or short_id.lower() == "l0tn2u":
+            if ratio >= threshold_ratio:
+                skipped_protected.append({"short_id": short_id, "role": role, "reason": "coordinator_protected"})
+            continue
+        if ratio < threshold_ratio:
+            continue
+        if sid in busy_ids:
+            skipped_protected.append({"short_id": short_id, "role": role, "reason": "session_busy"})
+            continue
+        candidates.append(row)
+
+    candidates.sort(key=lambda r: (-float(r.get("ratio_to_budget") or 0.0), -float(r.get("current_ctx_K") or 0.0)))
+    selected = candidates[: max(1, int(max_per_run or 3))]
+
+    episodes_path = config.ROOT / "logs" / "compact-episodes.jsonl"
+    episodes_path.parent.mkdir(parents=True, exist_ok=True)
+
+    compacted = []
+    errors = []
+    for row in selected:
+        sid = str(row.get("session_id") or "")
+        ep = {
+            "at": time.strftime("%Y-%m-%dT%H:%M:%S+03:00"),
+            "short_id": row.get("short_id"),
+            "session_id": sid,
+            "role": row.get("role"),
+            "title": row.get("title"),
+            "current_ctx_K": row.get("current_ctx_K"),
+            "budget_K": row.get("budget_K"),
+            "ratio": row.get("ratio_to_budget"),
+            "dry_run": bool(dry_run),
+        }
+        if dry_run:
+            compacted.append(ep)
+            continue
+        try:
+            with episodes_path.open("a", encoding="utf-8") as ef:
+                ef.write(json.dumps(ep, ensure_ascii=False) + "\n")
+        except Exception:
+            pass
+        try:
+            res = opencode_control.compact_agent_session(sid, delivery="steer")
+            ep["compact_result"] = {"ok": bool(res.get("ok")), "compaction_id": res.get("compaction_id")}
+            if res.get("ok"):
+                compacted.append(ep)
+            else:
+                errors.append({"short_id": row.get("short_id"), "error": str(res.get("error") or res)[:140]})
+        except Exception as exc:
+            errors.append({"short_id": row.get("short_id"), "error": str(exc)[:140]})
+
+    return {
+        "ok": True,
+        "engine": "context-governor-v11",
+        "dry_run": bool(dry_run),
+        "candidates_found": len(candidates),
+        "compacted_count": len(compacted),
+        "compacted": compacted,
+        "skipped_protected": skipped_protected,
+        "errors": errors,
+        "compliance_pct_before": comp.get("compliance_pct"),
+        "over_budget_before": comp.get("over_budget_count"),
     }

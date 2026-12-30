@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_fuzz_differential"
+    version: "11.5.0"
+    entry: "hajjbot_fuzz_differential.main"
+}

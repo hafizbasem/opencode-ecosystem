@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_linear_vault"
+    version: "11.5.0"
+    entry: "hajjbot_linear_vault.main"
+}

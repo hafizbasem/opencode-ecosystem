@@ -83,3 +83,8 @@ blood/*/*.exe
 logs/runtime/
 logs/hajjbot-plugin.jsonl
 logs/alarms-resolved.jsonl
+logs/compact-episodes.jsonl
+logs/lexicon_candidates.jsonl
+data/hajjbot_fast.redb
+data/cache/
+*.old

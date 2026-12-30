@@ -10,6 +10,7 @@ fs4.workspace = true
 futures-util = "0.3"
 hajjbot-db = { path = "../hajjbot-db" }
 hajjbot-lexicon = { path = "../hajjbot-lexicon" }
+hajjbot-neural-tr = { path = "../hajjbot-neural-tr" }
 hajjbot-parse = { path = "../hajjbot-parse" }
 hajjbot-types = { path = "../hajjbot-types" }
 hajjbot-vec = { path = "../hajjbot-vec" }

@@ -266,6 +266,17 @@ def evaluate_turn(conn, role, execute_deterministic=False, since_hash=None):
     if r in ("liste", "lists"):
         from .agents_r11 import liste as lst_mod
 
+        if execute_deterministic:
+            exp = lst_mod.export_lists_incremental(conn, dry_run=False)
+            return {
+                "ok": True,
+                "role": r,
+                "needs_llm": False,
+                "executed_deterministic": True,
+                "action": "executed_zero_llm_liste_export",
+                "export": exp,
+                "tokens_saved_est": avg_tok,
+            }
         return lst_mod.zero_llm_liste_gate(conn)
 
     if r in ("wa-scan", "wa_scan", "wa-tarama"):

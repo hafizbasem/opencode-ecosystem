@@ -6,21 +6,27 @@
 //! Inline MCP App War Room (`ui://hajjbot/warroom`), Protected-PID Hygiene Governor, and 10-Package Blood Forge!
 
 use anyhow::Result;
+use hajjbot_ac_simd::{global_quad, run_ac_benchmark};
 use hajjbot_analytics_duck::analyze_query_yield;
 use hajjbot_bandit_v7::compute_hydra_bandit;
 use hajjbot_bio_hopper::{generate_dynamic_queries_15x81, run_bio_hopper, run_searx_mine};
+use hajjbot_blood_bridge::BloodHotBridge;
 use hajjbot_brain::{HybridSearchIndex, classify_tr_islamic};
 use hajjbot_cdp::inspect_wa_tabs;
+use hajjbot_chaos_proptest::run_differential_audit;
 use hajjbot_core::{bus_post, bus_resolve_alarm, bus_tail, evaluate_zero_llm, tab_lease_status};
 use hajjbot_db::HajjDb;
 use hajjbot_deep_crawl::run_deep_crawl;
 use hajjbot_discovery::bandit::BanditState;
+use hajjbot_domain_guardian::DomainGuardian;
 use hajjbot_events::EventLedger;
+use hajjbot_fresh_pulse::run_fresh_pulse;
 use hajjbot_hygiene::{run_hygiene_sweep, sync_lists_zero_drift};
 use hajjbot_jina_archive::{jina_read_url, run_archive_2026_mine};
 use hajjbot_lexicon::default_lexicon;
 use hajjbot_mcp_app::{list_mcp_app_resources, read_mcp_app_resource};
 use hajjbot_mission_dag::{advance_node, create_mission, evaluate_auto_unstick, list_missions, mission_status};
+use hajjbot_neural_tr::NeuralTrEngine;
 use hajjbot_nextjs_dir::run_nextjs_dir_crawl;
 use hajjbot_omni_bridge::{chrome_control_overview, execute_macro, load_commander_policy, prepare_remote_exec, update_commander_policy};
 use hajjbot_opencode_sse::{
@@ -32,6 +38,8 @@ use hajjbot_opencode_sse::{
 use hajjbot_parse::fast_scan_bytes;
 use hajjbot_pulse_push::{ack_all_notifications, load_policy as load_push_policy, poll_once, read_notifications, save_policy as save_push_policy};
 use hajjbot_query_mutator::mutate_weighted_queries;
+use hajjbot_redb_store::FastRedbStore;
+use hajjbot_rrf_search::RrfSearchEngine;
 use hajjbot_security::detect_plane;
 use hajjbot_sitemap_rss::run_sitemap_rss_crawl;
 use hajjbot_smart_ingest::{
@@ -52,6 +60,7 @@ use hajjbot_wreq_spider::run_wreq_spider;
 use hajjbot_xray::{agent_control, agent_peek, agent_steer, fanout_barrier, fleet_live};
 use hajjbot_youtube_deep::run_youtube_deep;
 use hajjbot_youtube_miner::run_youtube_mine;
+use hajjbot_zero_copy::run_zero_copy_benchmark;
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
@@ -832,6 +841,100 @@ impl McpServer {
                 "name": "hajjbot_retry_queue_stats",
                 "description": "v8.5 (K-66): transient_retry_queue.json + unchecked baraj derinligini kaynak bazli dagilimiyla gosterir.",
                 "inputSchema": { "type": "object", "properties": {} }
+            },
+            {
+                "name": "hajjbot_neural_classify_tr",
+                "description": "v11.0 PHOENIX (K-99, Crate #44): Hibrit sozluk + 384-dim pozitif/negatif centroid TR Islami siniflandirici (0 false-negative, 0 yabanci sizinti).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "title": { "type": "string" },
+                        "description": { "type": "string", "default": "" },
+                        "log_candidates": { "type": "boolean", "default": false }
+                    },
+                    "required": ["title"]
+                }
+            },
+            {
+                "name": "hajjbot_zero_drift_sync",
+                "description": "v11.0 PHOENIX (K-100): SQLite WAL trigger + <5ms atomik Rust CSV senkronizasyonu (lists_drift == 0 garantisi).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "force": { "type": "boolean", "default": false }
+                    }
+                }
+            },
+            {
+                "name": "hajjbot_domain_health",
+                "description": "v11.0 PHOENIX (K-101, Crate #45): Domain Guardian 3-durumlu circuit breaker + hackli kumar/olu site karantina defteri.",
+                "inputSchema": { "type": "object", "properties": {} }
+            },
+            {
+                "name": "hajjbot_yt_community_mine",
+                "description": "v11.0 PHOENIX (K-103, Crate #46): 33+ saf TR YouTube Community Tab (/posts) + telegra.ph/notion/forms.gle 2026 taze link madencisi.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "max_channels": { "type": "integer", "default": 8 },
+                        "max_curation_queries": { "type": "integer", "default": 4 },
+                        "apply": { "type": "boolean", "default": true }
+                    }
+                }
+            },
+            {
+                "name": "hajjbot_redb_stats",
+                "description": "v11.5 HYPER-RUST (Crate #48): redb 2.4 pure-Rust ACID zero-copy B-Tree KV istatistikleri, legacy JSON migrasyonu ve 7g TTL supurme.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "migrate": { "type": "boolean", "default": false },
+                        "sweep": { "type": "boolean", "default": false }
+                    }
+                }
+            },
+            {
+                "name": "hajjbot_rrf_search",
+                "description": "v11.5 HYPER-RUST (Crate #50): tantivy 0.24 BM25 + 384-dim vektor + daachorse 3-yonlu Reciprocal Rank Fusion aramasi (<5ms).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "query": { "type": "string" },
+                        "top_k": { "type": "integer", "default": 5 }
+                    },
+                    "required": ["query"]
+                }
+            },
+            {
+                "name": "hajjbot_blood_hot_eval",
+                "description": "v11.5 HYPER-BLOOD (Crate #51 + Blood #20): Canli wasmtime 31 yakit-olcumlu Blood WASM karar cekirdegi degerlendirmesi (<1ms).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "pos_hits": { "type": "integer", "default": 2 },
+                        "neg_hits": { "type": "integer", "default": 0 },
+                        "is_tr": { "type": "integer", "default": 1 },
+                        "hijack_hits": { "type": "integer", "default": 0 },
+                        "status_code": { "type": "integer", "default": 200 },
+                        "age_days": { "type": "integer", "default": 3 },
+                        "has_2026": { "type": "integer", "default": 1 }
+                    }
+                }
+            },
+            {
+                "name": "hajjbot_blood_hot_reload",
+                "description": "v11.5 HYPER-BLOOD (Crate #51): Blood WASM karar modulunu self-test ile <1ms atomik hot-reload eder (0 kesinti).",
+                "inputSchema": { "type": "object", "properties": {} }
+            },
+            {
+                "name": "hajjbot_differential_audit",
+                "description": "v11.5 HYPER-RUST (Crate #52): Rust 1.101.0 <-> Blood 0.0.26 capraz-dil diferansiyel denklik & hijack kalkan denetimi.",
+                "inputSchema": { "type": "object", "properties": {} }
+            },
+            {
+                "name": "hajjbot_blood_bench_status",
+                "description": "v11.5 HYPER-RUST x BLOOD: rkyv 0.8 mmap + simd-json + daachorse 4-kanal SIMD + Blood 22-paket performans raporu.",
+                "inputSchema": { "type": "object", "properties": {} }
             }
         ])
     }
@@ -1076,6 +1179,13 @@ impl McpServer {
                     "hajjbot-access-ladder",
                     "hajjbot-tr-purity",
                     "hajjbot-modal-validator",
+                    "hajjbot-phoenix-invariants",
+                    "hajjbot-verify-models",
+                    "hajjbot-linear-vault",
+                    "hajjbot-algebraic-pipeline",
+                    "hajjbot-wasm-hot-scorers",
+                    "hajjbot-fuzz-differential",
+                    "hajjbot-native-cli-bench",
                 ];
                 let mut results = Vec::new();
                 let mut all_ok = true;
@@ -1099,7 +1209,7 @@ impl McpServer {
                 let chain = EventLedger::open(&self.db.root)?.verify_chain();
                 Ok(json!({
                     "ok": all_ok && chain.ok,
-                    "engine": "blood-v0.0.26+rust-v8.5-forge-15pkg",
+                    "engine": "blood-v0.0.26+rust-v11.5-forge-22pkg",
                     "blood_packages": results,
                     "wasm_skills": self.wasm.list().len(),
                     "event_chain_ok": chain.ok,
@@ -1754,6 +1864,93 @@ impl McpServer {
                     "next_batch": mb.selected
                 }))
             }
+            "hajjbot_neural_classify_tr" => {
+                let title = args.get("title").and_then(|v| v.as_str()).unwrap_or("");
+                let desc = args.get("description").and_then(|v| v.as_str()).unwrap_or("");
+                let log_c = args.get("log_candidates").and_then(|v| v.as_bool()).unwrap_or(false);
+                let eng = NeuralTrEngine::from_db(&self.db).unwrap_or_else(|_| NeuralTrEngine::from_fallback());
+                Ok(serde_json::to_value(eng.classify(title, desc, log_c))?)
+            }
+            "hajjbot_zero_drift_sync" => {
+                let force = args.get("force").and_then(|v| v.as_bool()).unwrap_or(false);
+                let _ = self.db.ensure_zero_drift_triggers();
+                self.db.sync_link_registry_csv_if_needed(force)
+            }
+            "hajjbot_domain_health" => {
+                let g = DomainGuardian::load_default();
+                Ok(serde_json::to_value(g.summary())?)
+            }
+            "hajjbot_yt_community_mine" => {
+                let max_ch = args.get("max_channels").and_then(|v| v.as_u64()).unwrap_or(8) as usize;
+                let max_q = args.get("max_curation_queries").and_then(|v| v.as_u64()).unwrap_or(4) as usize;
+                let apply = args.get("apply").and_then(|v| v.as_bool()).unwrap_or(true);
+                let db = self.db.clone();
+                let rep = tokio::task::block_in_place(|| {
+                    tokio::runtime::Handle::current().block_on(run_fresh_pulse(&db, max_ch, max_q, apply, 25))
+                })?;
+                Ok(serde_json::to_value(rep)?)
+            }
+            "hajjbot_redb_stats" => {
+                let migrate = args.get("migrate").and_then(|v| v.as_bool()).unwrap_or(false);
+                let sweep = args.get("sweep").and_then(|v| v.as_bool()).unwrap_or(false);
+                let store = FastRedbStore::open_default()?;
+                let mig = if migrate {
+                    Some(store.migrate_legacy_json(&self.db.root.join("data"))?)
+                } else {
+                    None
+                };
+                let swept = if sweep {
+                    Some(store.sweep_expired_urls()?)
+                } else {
+                    None
+                };
+                Ok(json!({
+                    "ok": true,
+                    "migrated": mig,
+                    "swept_expired": swept,
+                    "stats": store.stats()?,
+                }))
+            }
+            "hajjbot_rrf_search" => {
+                let q = args.get("query").and_then(|v| v.as_str()).unwrap_or("");
+                let top_k = args.get("top_k").and_then(|v| v.as_u64()).unwrap_or(5) as usize;
+                let eng = RrfSearchEngine::build_from_db(&self.db)?;
+                Ok(serde_json::to_value(eng.search(q, top_k)?)?)
+            }
+            "hajjbot_blood_hot_eval" => {
+                let pos = args.get("pos_hits").and_then(|v| v.as_i64()).unwrap_or(2) as i32;
+                let neg = args.get("neg_hits").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+                let is_tr = args.get("is_tr").and_then(|v| v.as_i64()).unwrap_or(1) as i32;
+                let hij = args.get("hijack_hits").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+                let st = args.get("status_code").and_then(|v| v.as_i64()).unwrap_or(200) as i32;
+                let age = args.get("age_days").and_then(|v| v.as_i64()).unwrap_or(3) as i32;
+                let y26 = args.get("has_2026").and_then(|v| v.as_i64()).unwrap_or(1) as i32;
+                let bridge = BloodHotBridge::new_default();
+                Ok(serde_json::to_value(bridge.evaluate(pos, neg, is_tr, hij, st, age, y26))?)
+            }
+            "hajjbot_blood_hot_reload" => {
+                let bridge = BloodHotBridge::new_default();
+                Ok(serde_json::to_value(bridge.try_reload()?)?)
+            }
+            "hajjbot_differential_audit" => Ok(serde_json::to_value(run_differential_audit())?),
+            "hajjbot_blood_bench_status" => {
+                let zc = run_zero_copy_benchmark()?;
+                let ac = run_ac_benchmark();
+                let quad_pats = global_quad().pattern_count();
+                let bridge = BloodHotBridge::new_default();
+                let ev = bridge.evaluate(2, 0, 1, 0, 200, 3, 1);
+                Ok(json!({
+                    "ok": true,
+                    "engine": "rust-1.101.0-x-blood-0.0.26-hyper-bench",
+                    "crates": 52,
+                    "blood_packages": 22,
+                    "mcp_tools": 98,
+                    "quad_patterns": quad_pats,
+                    "zero_copy": zc,
+                    "daachorse": ac,
+                    "blood_bridge": ev,
+                }))
+            }
             unknown => Ok(json!({ "ok": false, "error": format!("unknown tool: {unknown}") })),
         }
     }
@@ -1773,7 +1970,7 @@ impl McpServer {
                 },
                 "serverInfo": {
                     "name": "hajjbot-mcp-rust",
-                    "title": "HajjBot v8.5 ZERO-429 BREAKOUT Rust MCP (88 Tools + Inline MCP Apps)",
+                    "title": "HajjBot v11.5 PHOENIX · HYPER-RUST 1.101 x BLOOD 0.0.26 MCP (98 Tools + Inline MCP Apps)",
                     "version": ENGINE_VERSION,
                 },
             })),

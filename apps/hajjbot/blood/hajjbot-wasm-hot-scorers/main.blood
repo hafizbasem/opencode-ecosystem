@@ -1,0 +1,85 @@
+namespace hajjbot_wasm_hot_scorers
+
+// ============================================================================
+// HajjBot v11.5 HYPER-BLOOD — Blood Package #20: `hajjbot-wasm-hot-scorers`
+// Real `@export` WASM32 / C-ABI Production Decision Kernels!
+// Loaded live inside `hajjbotd` via `hajjbot-blood-bridge` (`wasmtime 31` <1ms hot-reload!).
+// Bit-for-bit parity with Rust `hajjbot-blood-bridge` & `hajjbot-chaos-proptest`.
+// ============================================================================
+
+pub fn score_open_chat_core(pos_hits: i32, neg_hits: i32, is_tr: i32) -> i32 {
+    if is_tr <= 0 {
+        return 0
+    }
+    let p_raw = pos_hits * 15
+    let p = if p_raw > 45 { 45 } else { p_raw }
+    let n_raw = neg_hits * 20
+    let n = if n_raw > 40 { 40 } else { n_raw }
+    let raw = 50 + p - n
+    if raw < 0 {
+        0
+    } else if raw > 100 {
+        100
+    } else {
+        raw
+    }
+}
+
+pub fn detect_hijack_core(hijack_hits: i32, status_code: i32) -> i32 {
+    if hijack_hits > 0 {
+        return 100
+    }
+    if status_code == 0 || status_code >= 500 {
+        return 60
+    }
+    0
+}
+
+pub fn freshness_score_core(age_days: i32, has_2026: i32) -> i32 {
+    let base: i32 = if age_days <= 7 {
+        100
+    } else if age_days <= 30 {
+        80
+    } else if age_days <= 90 {
+        45
+    } else {
+        15
+    }
+    let bonus: i32 = if has_2026 > 0 { 15 } else { 0 }
+    let tot: i32 = base + bonus
+    if tot > 100 { 100 } else { tot }
+}
+
+@export("hb_score_open_chat")
+pub fn hb_score_open_chat(pos_hits: i32, neg_hits: i32, is_tr: i32) -> i32 {
+    score_open_chat_core(pos_hits, neg_hits, is_tr)
+}
+
+@export("hb_detect_hijack")
+pub fn hb_detect_hijack(hijack_hits: i32, status_code: i32) -> i32 {
+    detect_hijack_core(hijack_hits, status_code)
+}
+
+@export("hb_freshness_score")
+pub fn hb_freshness_score(age_days: i32, has_2026: i32) -> i32 {
+    freshness_score_core(age_days, has_2026)
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let o = score_open_chat_core(2, 0, 1)
+    let h = detect_hijack_core(1, 200)
+    let f = freshness_score_core(5, 1)
+    std.sys.Stdio.write_out("{\"ok\":true,\"pkg\":\"hajjbot_wasm_hot_scorers\",\"open\":${o},\"hijack\":${h},\"fresh\":${f}}\n")?
+}
+
+test "wasm_exports_match_rust_bridge_parity" {
+    assert score_open_chat_core(2, 0, 1) == 80
+    assert score_open_chat_core(0, 2, 1) == 10
+    assert score_open_chat_core(3, 0, 0) == 0
+    assert detect_hijack_core(1, 200) == 100
+    assert detect_hijack_core(0, 0) == 60
+    assert detect_hijack_core(0, 200) == 0
+    assert freshness_score_core(5, 1) == 100
+    assert freshness_score_core(20, 1) == 95
+    assert freshness_score_core(120, 0) == 15
+}

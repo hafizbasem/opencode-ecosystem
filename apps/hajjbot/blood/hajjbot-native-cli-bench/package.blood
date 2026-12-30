@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_native_cli_bench"
+    version: "11.5.0"
+    entry: "hajjbot_native_cli_bench.main"
+}

@@ -1,9 +1,9 @@
-# ANA PLAN (`Rev 4.0 — CANLI UYGULANDI`) — `APEX-FLEET v3.0`: Rust `1.101.0` (Aralık 2026) × **Blood** (`v0.0.26` by OpenCode) Çift-Motorlu Sistem Mimarisi
+# ANA PLAN (`Rev 24.0 — PHOENIX v11.0 + HYPER-RUST 1.101 × BLOOD 0.0.26 v11.5 ENTEGRE`) — `APEX-FLEET`: Rust `1.101.0` × **Blood `0.0.26`** Çift-Motorlu Sistem Mimarisi
 
-> **Sürüm:** `Rev 23.0` *(Yaşayan Ana Plan — **🚀 `v10.0.0 SUPPLY-EXPLOSION · OPEN-CHAT ENGINE · ZERO-429-BYPASS` CANLI DAĞITILDI & DOĞRULANDI (`48/48 qa-v10 PASS` · `43` Rust crate `0` uyarı · `15/15` Blood paketi `49/49` VM · `88` MCP aracı · `35/36` OpenCode otomasyonu `fail=0` · `DENEY 8/8` `drift=0` · `Pre-Resume 10/10` · `Doctor 96/100` · Canlı Açık-Sohbet Katılımı `joined=136` · GitHub `hafizbasem/opencode-ecosystem` `v10.0.0`!)**: [🔬 DENETIM-1814-VE-PLAN-v10.0.md](./DENETIM-1814-VE-PLAN-v10.0.md) · [🔬 DENETIM-1148-VE-PLAN-v9.5.md](./DENETIM-1148-VE-PLAN-v9.5.md) · [🔬 DENETIM-1007-VE-PLAN-v9.0.md](./DENETIM-1007-VE-PLAN-v9.0.md) · [🩺 Kusurlar Defteri (`98/98` ✅ `K-01..K-98`)](./CANLI-KUSURLAR-VE-IYILESTIRME-PLANI-v5.0.md))*  
-> **Tarih:** `2026-12-30 18:52+03:00` · **Makine:** `BASEMASKA` (`i5-8250U 4C/8T`, `11.9 GB RAM`) + `XBASEMX` (`100.x.x.x`) + `IPHONE173` (`100.x.x.x`)  
-> **Canlı Durum:** **`CANLI AKTİF (LIVE · v10.0.0 SUPPLY-EXPLOSION · OPEN-CHAT)`** — **`35/36` OpenCode otomasyonu aktif (`fail=0`, `SOSYAL-DERIN v10` 6/tur Tier-0 `/git/`, `ENVANTER v10` doğrudan CSV `drift=0`, `HİCAZ`/`KAŞİF v10` Zero-429-Bypass, `DİZİN-RS v10` 21 sayfa/0 spam, `YOUTUBE-RS v10` 64 sorgu + oto-kanal `2→6` + `6s` soğuma, `TELEGRAM-RS v10` `scans=0` + 2-hop, `BIO-HOPPER v10` Jina L2, `BANDIT-V10` 184/24 açık-sohbet sorgusu)**, `hajjbotd v10.0.0` (`:8766`, `88` MCP aracı, `/warroom` v10.0), `HajjBot-SearXNG-8888` (`:8888 v8.0.0` `18+` saat), `:8765` WebPanel UP, **`43` Rust crate (`0` uyarı)**, **`15` Blood paketi (`49/49` VM, `0` lint)**, **`48/48 qa-v10 PASS`**, **`DENEY 8/8` (`drift=0`)**, **`Pre-Resume 10/10`**, **`Doctor 96/100`**, **`K-01..K-98` %100 çözüldü**, 5 saatlik sürekli Antigravity denetim & iyileştirme daemon'ı aktif.  
-> **Kapsam Garantisi:** Bağlı **5 Büyük Derin Alt Plan** (Rust 12-crate workspace, Blood formal FSM, 2 Wasmtime `.wasm` skill, 30 OpenCode skill, `hajjbot-native` eklentisi, 20 otomasyon, Axum 0.8 Kokpit + TUI + BI) uçtan uca kuruldu ve gerçek canlı verilerle doğrulandı.
+> **Sürüm:** `Rev 24.1` *(Yaşayan Ana Plan — **🟢 CANLI ÜRETİM `v11.5.0` PHOENIX × HYPER-RUST `1.101.0` × BLOOD `0.0.26` AKTİF (`72/72 qa-v115 PASS`, `52` Rust crate `0` uyarı, `22/22` Blood / `66/66` VM + `36,696` `--fuzz` / `0` lint, `98` MCP, `36/36` aktif otomasyon `0` fail, `wasmtime 31` canlı Blood WASM `21.9 µs`, `daachorse 29.01x`, `SEARX 69s→10.07s`, `WAL drift=0`, `105/105` kusur %100 kapalı!)**)*  
+> **Bağlı Canlı & Uygulanan Planlar:** [🔥 DENETIM-2139-VE-PLAN-v11.0.md (`v11.0 PHOENIX` ✅ CANLI)](./DENETIM-2139-VE-PLAN-v11.0.md) · [⚡ EK-PLAN-v11.5-HYPER-RUST-BLOOD-2026.md (`v11.5 HYPER` ✅ CANLI)](./EK-PLAN-v11.5-HYPER-RUST-BLOOD-2026.md) · [🔬 DENETIM-1814-VE-PLAN-v10.0.md](./DENETIM-1814-VE-PLAN-v10.0.md) · [🩺 Kusurlar Defteri (`105/105` ✅ `K-01..K-105`)](./CANLI-KUSURLAR-VE-IYILESTIRME-PLANI-v5.0.md)  
+> **Tarih:** `2026-12-30 23:00+03:00` · **Makine:** `BASEMASKA` (`i5-8250U 4C/8T`, `11.9 GB RAM`, **`rustc 1.101.0` + `blood 0.0.26`**) + `XBASEMX` (`100.x.x.x`) + `IPHONE173` (`100.x.x.x`)  
+> **Canlı Durum:** **`CANLI AKTİF (LIVE · v11.5.0)`** — `36/36` OpenCode otomasyonu aktif (`fail=0`, yeni `TAZE-NABIZ` dahil), `hajjbotd v11.5.0` (`:8766`, `98` MCP, `zero_drift_wal_daemon=true`), `SearXNG :8888` UP, `:8765` WebPanel UP (`total=3,008`, `csv=3,008`, `drift=0`), `wa_http_429_circuit=recovered (hits=0)`, `CHAIN 252+ ok=True`, `Context Governor compliance=95.0%`, `72/72 qa-v115 PASS`, 5 saatlik sürekli Antigravity denetim daemon'ı (`task-8237`) aktif.
 
 ---
 
@@ -84,16 +84,18 @@ flowchart TD
 
 ---
 
-## 3. 5 Büyük Derin Alt Plan Matrisi (`Rev 3.0` — Kotalar %100 Karşılandı!)
+## 3. 7 Büyük Bağlı Plan Matrisi (`Rev 24.0` — 5 Temel Alt Plan ✅ + 2 Yeni Ultra-Aşamalı Evrim Planı 🔥⚡)
 
-| # | Alt Plan (`Rev 3.0`) | Büyük Yazılımlar | Büyük Skills | Büyük Özellikler | Büyük Tools | Aşama | Bağlantı |
-|---|---|---|---|---|---|---|---|
-| **1** | **Rust `1.101` Çekirdek, Blood Linear/Verify, Yerel AI Beyin, WASM Fabrikası & `rmcp 3.15+`** | **7** Büyük Yazılım (`hajjbotd`, `hajjbot-mcp`, `hajjbot-brain`, `hajjbot-wasm`, `blood-fsm-verifier`, `hajjbot-bus`, `hj.exe`) | **6** Büyük Skill | **6** Büyük Özellik | **8** Büyük Tool | **7 Faz** (`1.1→1.7`) | 📄 [ALT-PLAN-1-RUST-CORE-DB-MCP.md](./ALT-PLAN-1-RUST-CORE-DB-MCP.md) |
-| **2** | **BoringSSL Stealth HTTP/3, Blood `.wasm` Kazıyıcı Fabrikası, 3-Katman Dedupe & Snowball** | **6** Büyük Yazılım (`hajjbot-discovery`, `hajjbot-validator`, `blood-scraper-sdk`, `hajjbot-dedupe-shield`, `hajjbot-ranker`, `blood-bscan`) | **6** Büyük Skill | **6** Büyük Özellik | **7** Büyük Tool | **7 Faz** (`2.1→2.7`) | 📄 [ALT-PLAN-2-KESIF-DOGRULAMA-MOTORU.md](./ALT-PLAN-2-KESIF-DOGRULAMA-MOTORU.md) |
-| **3** | **GPU/DXGI Computer Use, WinOCR, COM UIA, CDP Sidecar, Blood `Lease` & 0-LLM `KÖPRÜ`** | **6** Büyük Yazılım (`hajjbot-win`, `hajjbot-ocr`, `hajjbot-cdp`, `wa-bridge-0llm`, `blood-wa-fsm`, `wa-snowball-reader`) | **6** Büyük Skill | **6** Büyük Özellik | **7** Büyük Tool | **7 Faz** (`3.1→3.7`) | 📄 [ALT-PLAN-3-CHROME-CDP-WHATSAPP-WIN32.md](./ALT-PLAN-3-CHROME-CDP-WHATSAPP-WIN32.md) |
-| **4** | **Built by OpenCode × Blood DX: `@opencode/plugin`, 0.2s Ajan Döngüsü, `30+` Skill & Token `-%92`** | **6** Büyük Yazılım (`hajjbot-native-plugin`, `blood-agent-forge`, `automations-v3-engine`, `quota-calibrator-rs`, `blood-cli-suite`, `context-governor`) | **6** Büyük Skill | **6** Büyük Özellik | **7** Büyük Tool | **7 Faz** (`4.1→4.7`) | 📄 [ALT-PLAN-4-OPENCODE-AJAN-ORKESTRASYON.md](./ALT-PLAN-4-OPENCODE-AJAN-ORKESTRASYON.md) |
-| **5** | **`ajan-nexusd`, `DuckDB` BI, `Tauri 2`/`Blood GPU UI`/`Ratatui`/`Axum`, `XBASEMX` Mesh & Kaos QA** | **7** Büyük Yazılım (`ajan-nexusd`, `hajjbot-analytics`, `hajjbot-cockpit-tauri`, `blood-gpu-hud`, `hajjbot-tui`, `hajjbot-mesh`, `chaos-qa-suite`) | **6** Büyük Skill | **6** Büyük Özellik | **7** Büyük Tool | **7 Faz** (`5.1→5.7`) | 📄 [ALT-PLAN-5-KONTROL-DUZLEMI-UI-FILO-QA.md](./ALT-PLAN-5-KONTROL-DUZLEMI-UI-FILO-QA.md) |
-| **TOPLAM** | **5 Büyük Derin Alt Plan (`35` Faz!)** | **`32` Büyük Yazılım** | **`30` Büyük Skill** | **`30` Büyük Özellik** | **`36` Büyük Tool** | **`35` Alt Faz** | **Yaşayan Ana Plan + 5 Alt Plan** |
+| # | Alt Plan / Evrim Planı | Büyük Yazılımlar / Crate & Blood | Aşama & Durum | Bağlantı |
+|---|---|---|---|---|
+| **1** | **Rust `1.101` Çekirdek, Blood Linear/Verify, Yerel AI Beyin, WASM Fabrikası & `rmcp 3.15+`** | **7** Büyük Yazılım (`hajjbotd`, `hajjbot-mcp`, `hajjbot-brain`, `hajjbot-wasm`, `blood-fsm-verifier`, `hajjbot-bus`, `hj.exe`) | **7 Faz** ✅ Canlı | 📄 [ALT-PLAN-1-RUST-CORE-DB-MCP.md](./ALT-PLAN-1-RUST-CORE-DB-MCP.md) |
+| **2** | **BoringSSL Stealth HTTP/3, Blood `.wasm` Kazıyıcı Fabrikası, 3-Katman Dedupe & Snowball** | **6** Büyük Yazılım (`hajjbot-discovery`, `hajjbot-validator`, `blood-scraper-sdk`, `hajjbot-dedupe-shield`, `hajjbot-ranker`, `blood-bscan`) | **7 Faz** ✅ Canlı | 📄 [ALT-PLAN-2-KESIF-DOGRULAMA-MOTORU.md](./ALT-PLAN-2-KESIF-DOGRULAMA-MOTORU.md) |
+| **3** | **GPU/DXGI Computer Use, WinOCR, COM UIA, CDP Sidecar, Blood `Lease` & 0-LLM `KÖPRÜ`** | **6** Büyük Yazılım (`hajjbot-win`, `hajjbot-ocr`, `hajjbot-cdp`, `wa-bridge-0llm`, `blood-wa-fsm`, `wa-snowball-reader`) | **7 Faz** ✅ Canlı | 📄 [ALT-PLAN-3-CHROME-CDP-WHATSAPP-WIN32.md](./ALT-PLAN-3-CHROME-CDP-WHATSAPP-WIN32.md) |
+| **4** | **Built by OpenCode × Blood DX: `@opencode/plugin`, 0.2s Ajan Döngüsü, `30+` Skill & Token `-%92`** | **6** Büyük Yazılım (`hajjbot-native-plugin`, `blood-agent-forge`, `automations-v3-engine`, `quota-calibrator-rs`, `blood-cli-suite`, `context-governor`) | **7 Faz** ✅ Canlı | 📄 [ALT-PLAN-4-OPENCODE-AJAN-ORKESTRASYON.md](./ALT-PLAN-4-OPENCODE-AJAN-ORKESTRASYON.md) |
+| **5** | **`ajan-nexusd`, `DuckDB` BI, `Tauri 2`/`Blood GPU UI`/`Ratatui`/`Axum`, `XBASEMX` Mesh & Kaos QA** | **7** Büyük Yazılım (`ajan-nexusd`, `hajjbot-analytics`, `hajjbot-cockpit-tauri`, `blood-gpu-hud`, `hajjbot-tui`, `hajjbot-mesh`, `chaos-qa-suite`) | **7 Faz** ✅ Canlı | 📄 [ALT-PLAN-5-KONTROL-DUZLEMI-UI-FILO-QA.md](./ALT-PLAN-5-KONTROL-DUZLEMI-UI-FILO-QA.md) |
+| **6** | **🔥 `MASTER PLAN v11.0 — PHOENIX` (7 Kronik Sorunun Kökten İptali: `K-99..K-105`)** | **+3** Rust Crate (`#44 hajjbot-neural-tr`, `#45 hajjbot-domain-guardian`, `#46 hajjbot-fresh-pulse`) · **+1** Blood (`#16 hajjbot-phoenix-invariants`) · **+4** MCP (`#89–92`) · SQLite WAL Zero-Drift Daemon · Context Governor | **10 Faz / 42 Alt Aşama** ✅ Canlı | 📄 [DENETIM-2139-VE-PLAN-v11.0.md](./DENETIM-2139-VE-PLAN-v11.0.md) |
+| **7** | **⚡ `EK PLAN v11.5 — HYPER-RUST 1.101 × BLOOD 0.0.26 ENGINE`** | **+6** Rust Crate (`#47 hajjbot-zero-copy`, `#48 hajjbot-redb-store`, `#49 hajjbot-ac-simd`, `#50 hajjbot-rrf-search`, `#51 hajjbot-blood-bridge`, `#52 hajjbot-chaos-proptest`) · **+6** Blood (`#17 verify-models`, `#18 linear-vault`, `#19 algebraic-pipeline`, `#20 wasm-hot-scorers`, `#21 fuzz-differential`, `#22 native-cli-bench`) · **+6** MCP (`#93–98`) | **8 Faz / 36 Alt Aşama** ✅ Canlı | 📄 [EK-PLAN-v11.5-HYPER-RUST-BLOOD-2026.md](./EK-PLAN-v11.5-HYPER-RUST-BLOOD-2026.md) |
+| **TOPLAM** | **7 Büyük Bağlı Plan (`v11.5.0` CANLI!)** | **`52` Rust `1.101.0` Crate · `22` Blood `0.0.26` Paketi · `98` MCP Aracı · `72/72` QA** | **`53/53` Faz ✅ CANLI DOĞRULANDI** | **Tek Birleşik Yaşayan Ana Plan (`Rev 24.1`)** |
 
 ---
 
@@ -109,29 +111,36 @@ flowchart TD
 
 ---
 
-## 5. Dalga 0 (`BASEMASKA` Toolchain) + 8 Dalgalı Strangler-Fig Geçiş Haritası
+## 5. 11 Dalgalı Ultra-Aşamalı Evrim Yol Haritası (`Dalga 0 → Dalga 11` · Toplam `78` Yeni Alt Aşama!)
 
 ```mermaid
 flowchart LR
-    W0["Dalga 0\nRust 1.101.0 + MSVC +\nlld + sccache + nextest +\nBlood Toolchain (WSL/LLVM)\n+ Acil Veri Temizliği"]
-    W1["Dalga 1 (AP-1)\nhajjbot-core + rmcp 3.15\n+ Zenoh + Blood verify FSM"]
-    W2["Dalga 2 (AP-1)\nhajjbot-brain (fastembed\n+ sqlite-vec + tantivy)\n+ hajjbot-wasm (Extism)"]
-    W3["Dalga 3 (AP-2)\nwreq BoringSSL + Blood\n.wasm Kazıyıcılar +\n3-Katman Dedupe"]
-    W4["Dalga 4 (AP-3)\nwindows-capture GPU +\nWinOCR + uiautomation +\n0-LLM KÖPRÜ + Blood Lease"]
-    W5["Dalga 5 (AP-4)\n@opencode/plugin +\nBlood Agent Forge (0.2s) +\n30 Skill + 20 Otomasyon"]
-    W6["Dalga 6 (AP-5)\najan-nexusd + DuckDB +\nAxum/Tauri2/Blood-HUD/TUI\n+ XBASEMX Mesh"]
-    W7["Dalga 7 (AP-5)\nKaos QA (nextest+proptest\n+blood verify) + Kontrollü\nKademeli Aktivasyon"]
+    W07["Dalga 0–7 ✅ CANLI\n(v1.0 -> v10.0.0)\n43 Rust · 15 Blood · 88 MCP\n48/48 qa-v10 · GitHub v10.0"]
+    W8["Dalga 8 🔥 (v11.0 Faz 1–4)\nhajjbot-neural-tr · WAL Zero-Drift\nhajjbot-domain-guardian\nhajjbot-fresh-pulse (16 Alt Aşama)"]
+    W9["Dalga 9 🔥 (v11.0 Faz 5–10)\nFreshness-First · SEARX 5.5x\nWA-DOGRULA v11 · Context Governor\nBlood #16 · 56/56 QA (26 Alt Aşama)"]
+    W10["Dalga 10 ⚡ (v11.5 Faz A–D)\nhajjbot-zero-copy (rkyv/simd)\nhajjbot-redb-store · daachorse\ntantivy+ort RRF · Blood #17–#18\n(.Proved + Linear · 18 Alt Aşama)"]
+    W11["Dalga 11 ⚡ (v11.5 Faz E–H)\nBlood #19–#22 (Effects · wasm32\n--fuzz · hjb-audit.exe · @budget)\nhajjbot-blood-bridge (<1ms reload)\nproptest · 72/72 QA · v11.5 (18 Alt Aşama)"]
 
-    W0 --> W1 --> W2 --> W3 --> W4 --> W5 --> W6 --> W7
+    W07 --> W8 --> W9 --> W10 --> W11
 ```
 
-> **Windows Blood Kurulum Notu (`BASEMASKA` Gerçekçiliği):** Blood (`anomalyco/blood`) Windows x86-64 / Clang-LLVM veya WSL2 üzerinde çalışır ve **`--target wasm`** çıktısı işletim sisteminden bağımsız olarak Windows üzerindeki Rust `Wasmtime`/`Extism` host'una doğrudan yüklenir! Dalga 0'da hem native Windows Clang/LLVM hem de gerekirse WSL2 Blood derleme hattı kurulup `blood check` (`0.2s`) + `bgrep`/`bjq`/`bfd` doğrulanır.
+### Dalga Bazlı Alt-Aşama İlerleme Kapıları (`Dalga 8 → Dalga 11`)
+
+| Dalga | Sürüm & Fazlar | Alt Aşama Sayısı | Zorunlu Çıkış Kapısı (Geçmeden Sonraki Dalgaya Geçilmez!) |
+|---|---|---|---|
+| **Dalga 0–7** | `v1.0 → v10.0.0` (AP 1–5) | `35` Faz ✅ | **TAMAMLANDI:** `43` Rust · `15` Blood (`49` VM) · `88` MCP · `48/48` QA · `Doctor 96/100` · GitHub `v10.0.0` |
+| **Dalga 8** | **`v11.0 PHOENIX` Faz 1–4** (`1.1→4.4`) | **`16` Alt Aşama** | `TÜRKİYE İLİTAMLILAR` kurtarıldı · `lists_drift=0` WAL trigger aktif · `gruplinkleri.com` `QuarantinedHijacked` · YT Community Tab + `telegra.ph` canlı |
+| **Dalga 9** | **`v11.0 PHOENIX` Faz 5–10** (`5.1→10.5`) | **`26` Alt Aşama** | `SEARX-RS <12s` · `WA-DOGRULA v11` `modal_desc` + Open-Chat Fast-Lane · **`Doctor 100/100`** · `16/16` Blood (`55/55` VM) · **`56/56 qa-v11 PASS`** · GitHub `v11.0.0` |
+| **Dalga 10** | **`v11.5 HYPER` Faz A–D** (`A.1→D.4`) | **`18` Alt Aşama** | `rkyv <50 µs` · `redb 2 <50 µs` · `daachorse >=10x` · `tantivy+vec` RRF · **Blood `#17` `pkg/verify` 4x `.Proved` + 4x mutant yakalama** · Blood `#18` saf `linear` kasa |
+| **Dalga 11** | **`v11.5 HYPER` Faz E–H** (`E.1→H.4`) | **`18` Alt Aşama** | Blood `#19–#22` (`MemFs`, `wasm32`, `--fuzz`, `hjb-audit.exe`, `@budget`) · `wasmtime 31` `<1 ms` Blood hot-reload · `proptest` `0`-diff · **`52` Rust · `22` Blood · `98` MCP · `72/72` QA PASS · GitHub `v11.5.0`** |
+
+> **Windows Blood Kurulum Notu (`BASEMASKA` Doğrulandı):** `blood 0.0.26 (#2be6ca2d)` doğrudan **native Windows x86-64** üzerinde kurulu ve canlı çalışmaktadır (`blood check`, `blood lint`, `blood test --engine vm/native --fuzz --seeds --guard`, `blood build --release --lto thin --target wasm32 / --emit cdylib`, `blood bench`, `blood profile`).
 
 ---
 
 ## 6. Yaşayan Plan Yönetişimi & Revizyon Günlüğü
 
-- **Sürekli Büyüme Protokolü:** Her dalga sonunda gerçek ölçümler (hız `ms`, RAM `MB`, token/sa, `TR join/gün`, `blood check` süresi, `verify` kanıt sayısı) bu Ana Plana işlenir; yeni keşfedilen fırsatlar `ALT-PLAN-6+` olarak bağlanır.
-- **`Rev 1.0` (`22:12`):** Rust `1.101.0` + OpenCode 5 Alt Plan temel iskeleti.
-- **`Rev 2.0` (`22:20`):** `fastembed`+`sqlite-vec`+`tantivy` RRF, `Extism`/`Wasmtime` WASM, `Zenoh`, `DuckDB`, `Tauri 2`, `Ratatui`, Retire/Merge/Split/Rename matrisi.
-- **`Rev 3.0` (`22:30`):** Gerçek **`Blood` (`anomalyco/blood` by OpenCode)** araştırması (`0.2s blood check`, linear types, `needs`/`fails` algebraic effects, `verify` model checker, `bgrep`/`bjq`/`bfd`/`bdu`/`bawk`, `pkg/ui wgpu-native`, WASM target) + **`Rust 1.101.0` (`#[optimize]`, `!` never type)** entegre edildi; her alt plan **`>=5` Büyük Yazılım · `>=5` Büyük Skill · `>=5` Büyük Özellik · `>=5` Büyük Tool · `7` Alt Faz** şartıyla devleştirildi!
+- **Sürekli Büyüme Protokolü:** Her dalga sonunda gerçek ölçümler (hız `ms`, RAM `MB`, token/sa, `TR join/gün`, `blood check` süresi, `.Proved` model sayısı) bu Ana Plana işlenir; yeni fırsatlar ek plan olarak bağlanır.
+- **`Rev 1.0 → Rev 3.0` (`21–29 Ara`):** Rust `1.101.0` × Blood `0.0.26` 5 Alt Plan temel mimarisi ve canlı kurulumu.
+- **`Rev 4.0 → Rev 23.0` (`29–30 Ara`):** `v5.0 → v10.0.0` (`43` Rust crate, `15/15` Blood, `88` MCP, `48/48` QA, `K-01..K-98` %100 çözüm, GitHub `v10.0.0` Release).
+- **`Rev 24.0 → Rev 24.1` (`30 Ara 21:55 → 23:00+03:00` — CANLI UYGULANDI & DOĞRULANDI ✅):** `MASTER PLAN v11.0 — PHOENIX` (`K-99..K-105`) + `EK PLAN v11.5 — HYPER-RUST 1.101 × BLOOD 0.0.26` sıfırdan uygulandı ve canlı doğrulandı: **`52` Rust `1.101.0` crate (`0` uyarı, ThinLTO)** · **`22/22` Blood `0.0.26` paketi (`66/66` VM + `36,696` `--fuzz`, `0` lint)** · **canlı `data/wasm/blood_hot_scorers.wasm` (`676` B, `wasmtime 31` `21.9 µs`, `0` diff `proptest`)** · **`98` MCP aracı** · **`daachorse 29.01x`** · **`SEARX-RS 69s→10.07s` (`6.85x`)** · **WAL `drift=0`** · **6 saf TR İslami grup canlı kurtarıldı** · **`36/36` aktif otomasyon (`TAZE-NABIZ` dahil)** · **`72/72 qa-v115 PASS`** · **GitHub `v11.5.0` Release!**

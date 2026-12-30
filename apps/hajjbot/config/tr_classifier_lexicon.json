@@ -1,5 +1,5 @@
 {
-  "version": "10.0.0",
+  "version": "11.0.0",
   "min_score": 18.0,
   "primary_phrases": [
     ["evrensel hafiz", 26.0],
@@ -59,7 +59,15 @@
     ["zikir halkasi", 24.0],
     ["salavat zinciri", 24.0],
     ["helal gida", 20.0],
-    ["milli gorus", 22.0]
+    ["milli gorus", 22.0],
+    ["oabt dkab", 26.0],
+    ["kpss dkab", 26.0],
+    ["din gorevlisi", 24.0],
+    ["din gorevlileri", 24.0],
+    ["imam hatip ortaokulu", 22.0],
+    ["kuran egitimi", 24.0],
+    ["ilahiyat istisare", 26.0],
+    ["bayan ilahiyat", 24.0]
   ],
   "primary_stems": [
     ["umre", 28.0, true],
@@ -207,7 +215,17 @@
     ["insallah", 18.0, false],
     ["bismillah", 20.0, true],
     ["subhanallah", 20.0, true],
-    ["elhamdulillah", 20.0, true]
+    ["elhamdulillah", 20.0, true],
+    ["ilitam", 26.0, true],
+    ["iho", 20.0, false],
+    ["aihl", 22.0, false],
+    ["hafize", 22.0, true],
+    ["hatime", 20.0, false],
+    ["vaize", 20.0, true],
+    ["muezzin", 20.0, true],
+    ["imamlik", 20.0, true],
+    ["mukabeleler", 22.0, true],
+    ["ilmihalci", 20.0, true]
   ],
   "supporting_terms": [
     ["sohbet", 12.0],
@@ -242,7 +260,8 @@
     "hafiz", "whatshafiz", "tecvid", "tasavvuf", "risale", "semerkand", "ismailaga", "menzil",
     "kudus", "filistin", "gazze", "peygamber", "sahabe", "ayet", "sure", "salavat", "zikir", "esma",
     "dhbt", "mbsts", "dkab", "mekke", "medine", "kabe", "ravza", "tavaf", "ihram", "haremeyn",
-    "camii", "cami", "mescid", "cemaat", "ihvan", "sadaka", "infak", "zekat", "kurban", "dini"
+    "camii", "cami", "mescid", "cemaat", "ihvan", "sadaka", "infak", "zekat", "kurban", "dini",
+    "ilitam", "ilitamlilar", "iho", "aihl", "istisare", "muzakere", "calisma"
   ],
   "open_chat_positive": [
     "sohbet", "soru cevap", "soru cozum", "soru", "cevap", "hatim", "hatim paylasim",
@@ -268,7 +287,9 @@
     "pozitif zeka", "travma sonrasi", "saglik yonetimi", "veli bilgilendirme", "sinif veli",
     "otel firsat", "emadder", "silayolu", "arac alim", "lastikci", "balikcilik", "satranc",
     "jandarma", "uzman erbas", "kilise", "hristiyan", "jesus", "gesu", "eem 3", "eem 2", "eem 1",
-    "super lig", "toptan satis", "oyuncak", "ariza bakim"
+    "super lig", "toptan satis", "oyuncak", "ariza bakim",
+    "konaklama isletmeciligi", "saglik kurumlari", "egzersiz ve spor", "changemaker",
+    "coderspace", "dijital finans", "balast", "sintine", "duniatogel", "togel", "slot gacor"
   ],
   "foreign_blocklist": [
     "indonesian", "malaysia", "jakarta", "bandung", "surabaya", "peluang", "bisnis",

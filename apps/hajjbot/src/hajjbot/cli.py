@@ -1050,6 +1050,11 @@ def _exec_token_economy(args):
             return token_economy.per_turn_token_diet_report(conn=conn, hours=hrs), True
         finally:
             conn.close()
+    if getattr(args, "auto_compact", False):
+        return token_economy.auto_compact_over_budget_workers(
+            dry_run=bool(getattr(args, "dry_run", False)),
+            max_per_run=int(getattr(args, "max_per_run", 3) or 3),
+        ), True
     if getattr(args, "compaction_plan", False):
         return token_economy.session_compaction_plan(hours=hrs), True
     if getattr(args, "budgets", False):
@@ -2880,6 +2885,13 @@ def build_parser():
         action="store_true",
         help="Baglam butcesini asan oturumlar icin /compact eylem plani (Round 9)",
     )
+    tep.add_argument(
+        "--auto-compact",
+        action="store_true",
+        help="K-105 v11.0 Context Governor: Bosta sisen isci oturumlarini epizodik hafiza + resmi API ile compact et (KOMUTAN korumali)",
+    )
+    tep.add_argument("--dry-run", action="store_true", help="--auto-compact icin kuru calistirma")
+    tep.add_argument("--max-per-run", type=int, default=3, help="--auto-compact tur basi en fazla oturum")
     tep.set_defaults(fn=h_token_economy)
 
     docp = sub.add_parser("doctor", help="18-degismezli kok teshis ve guvenli oto-onarim doktoru (Round 6 A23)")

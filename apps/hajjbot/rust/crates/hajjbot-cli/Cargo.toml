@@ -48,5 +48,14 @@ hajjbot-wreq-spider = { path = "../hajjbot-wreq-spider" }
 hajjbot-xray = { path = "../hajjbot-xray" }
 hajjbot-youtube-deep = { path = "../hajjbot-youtube-deep" }
 hajjbot-youtube-miner = { path = "../hajjbot-youtube-miner" }
+hajjbot-neural-tr = { path = "../hajjbot-neural-tr" }
+hajjbot-domain-guardian = { path = "../hajjbot-domain-guardian" }
+hajjbot-fresh-pulse = { path = "../hajjbot-fresh-pulse" }
+hajjbot-zero-copy = { path = "../hajjbot-zero-copy" }
+hajjbot-redb-store = { path = "../hajjbot-redb-store" }
+hajjbot-ac-simd = { path = "../hajjbot-ac-simd" }
+hajjbot-rrf-search = { path = "../hajjbot-rrf-search" }
+hajjbot-blood-bridge = { path = "../hajjbot-blood-bridge" }
+hajjbot-chaos-proptest = { path = "../hajjbot-chaos-proptest" }
 serde_json.workspace = true
 tokio.workspace = true

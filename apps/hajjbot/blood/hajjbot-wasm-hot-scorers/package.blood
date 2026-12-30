@@ -1,0 +1,8 @@
+Package {
+    name: "hajjbot_wasm_hot_scorers"
+    version: "11.5.0"
+    entry: "hajjbot_wasm_hot_scorers.main"
+    ffi: Ffi {
+        symbols: ["hb_*"]
+    }
+}

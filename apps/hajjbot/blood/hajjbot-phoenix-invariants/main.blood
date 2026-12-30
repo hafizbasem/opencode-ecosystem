@@ -1,0 +1,181 @@
+namespace hajjbot_phoenix_invariants
+
+// ============================================================================
+// HajjBot v11.0 PHOENIX — Blood Package #16: `hajjbot-phoenix-invariants`
+// Formal Compile-Time & VM Proofs for K-99..K-105:
+//   1. Linear `ZeroDriftProof` — cannot be discarded until `db_seq == csv_seq`!
+//   2. `DomainHealthState` FSM — gambling/hijack immediately trips `QuarantinedHijacked`.
+//   3. `HybridClassifyVerdict` — neural rescue NEVER bypasses foreign/spam blocks!
+//   4. `ContextGovernorDecision` — KOMUTAN (`coordinator`) NEVER auto-compacts!
+// ============================================================================
+
+@derive(Copy)
+pub enum DomainHealthState {
+    Closed
+    HalfOpen
+    QuarantinedHijacked
+    Dead
+}
+
+@derive(Copy)
+pub struct FetchOutcome {
+    pub status_code: i64
+    pub hijack_detected: bool
+    pub prev_fail_streak: i64
+}
+
+@derive(Copy)
+pub struct HybridSignals {
+    pub lexicon_ok: bool
+    pub foreign_blocked: bool
+    pub spam_blocked: bool
+    pub tr_signal: bool
+    pub neural_pos_bps: i64
+    pub neural_margin_bps: i64
+}
+
+@derive(Copy)
+pub enum HybridVerdict {
+    AcceptedLexicon
+    AcceptedNeuralRescue
+    BlockedHard
+    RejectedWeak
+}
+
+@derive(Copy)
+pub struct SessionSnapshot {
+    pub is_coordinator: bool
+    pub is_busy: bool
+    pub ctx_tokens: i64
+    pub budget_tokens: i64
+}
+
+@derive(Copy)
+pub enum GovernorAction {
+    ProtectCoordinator
+    SkipBusy
+    KeepUnderBudget
+    CompactAfterEpisode
+}
+
+pub linear struct ZeroDriftProof {
+    pub db_seq: i64
+    pub csv_seq: i64
+}
+
+pub fn begin_wal_sync(db_seq: i64, csv_seq: i64) -> ZeroDriftProof {
+    ZeroDriftProof { db_seq: db_seq, csv_seq: csv_seq }
+}
+
+pub fn apply_reactive_csv_write(move proof: ZeroDriftProof) -> ZeroDriftProof {
+    let ZeroDriftProof { db_seq, csv_seq } = move proof
+    let synced = if csv_seq < db_seq { db_seq } else { csv_seq }
+    ZeroDriftProof { db_seq: db_seq, csv_seq: synced }
+}
+
+pub fn verify_and_close_drift(move proof: ZeroDriftProof) -> bool {
+    let ZeroDriftProof { db_seq, csv_seq } = move proof
+    db_seq == csv_seq
+}
+
+pub fn transition_domain(out: FetchOutcome) -> DomainHealthState {
+    if out.hijack_detected {
+        return .QuarantinedHijacked
+    }
+    if out.status_code == 0 || out.status_code >= 500 || out.status_code == 404 {
+        let streak = out.prev_fail_streak + 1
+        if streak >= 3 {
+            return .Dead
+        }
+        return .HalfOpen
+    }
+    .Closed
+}
+
+pub fn judge_hybrid_tr(sig: HybridSignals) -> HybridVerdict {
+    if sig.foreign_blocked || sig.spam_blocked {
+        return .BlockedHard
+    }
+    if sig.lexicon_ok {
+        return .AcceptedLexicon
+    }
+    if sig.tr_signal && sig.neural_pos_bps >= 4200 && sig.neural_margin_bps >= 1000 {
+        return .AcceptedNeuralRescue
+    }
+    .RejectedWeak
+}
+
+pub fn decide_context_governor(s: SessionSnapshot) -> GovernorAction {
+    if s.is_coordinator {
+        return .ProtectCoordinator
+    }
+    if s.is_busy {
+        return .SkipBusy
+    }
+    if s.ctx_tokens * 10 >= s.budget_tokens * 9 {
+        return .CompactAfterEpisode
+    }
+    .KeepUnderBudget
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = begin_wal_sync(12, 10)
+    let p2 = apply_reactive_csv_write(move p)
+    let zero_drift = verify_and_close_drift(move p2)
+    let dom = transition_domain(FetchOutcome { status_code: 200, hijack_detected: true, prev_fail_streak: 0 })
+    let hyb = judge_hybrid_tr(HybridSignals {
+        lexicon_ok: false, foreign_blocked: false, spam_blocked: false,
+        tr_signal: true, neural_pos_bps: 7400, neural_margin_bps: 2200,
+    })
+    let gov = decide_context_governor(SessionSnapshot {
+        is_coordinator: true, is_busy: false, ctx_tokens: 200000, budget_tokens: 220000,
+    })
+    let all_ok = zero_drift && (dom is .QuarantinedHijacked) && (hyb is .AcceptedNeuralRescue) && (gov is .ProtectCoordinator)
+    std.sys.Stdio.write_out("{\"ok\":${all_ok},\"pkg\":\"hajjbot_phoenix_invariants\",\"zero_drift\":${zero_drift}}\n")?
+}
+
+test "k100_linear_zero_drift_proof_closes_gap" {
+    let p = begin_wal_sync(62, 0)
+    let p2 = apply_reactive_csv_write(move p)
+    assert verify_and_close_drift(move p2)
+}
+
+test "k101_hijack_immediately_quarantines_domain" {
+    let st = transition_domain(FetchOutcome { status_code: 200, hijack_detected: true, prev_fail_streak: 0 })
+    assert st is .QuarantinedHijacked
+}
+
+test "k101_dead_domain_trips_after_three_failures" {
+    let s1 = transition_domain(FetchOutcome { status_code: 0, hijack_detected: false, prev_fail_streak: 0 })
+    let s3 = transition_domain(FetchOutcome { status_code: 0, hijack_detected: false, prev_fail_streak: 2 })
+    assert s1 is .HalfOpen
+    assert s3 is .Dead
+}
+
+test "k99_neural_rescue_accepts_ilitam_and_blocks_foreign" {
+    let ok_v = judge_hybrid_tr(HybridSignals {
+        lexicon_ok: false, foreign_blocked: false, spam_blocked: false,
+        tr_signal: true, neural_pos_bps: 7400, neural_margin_bps: 2200,
+    })
+    assert ok_v is .AcceptedNeuralRescue
+
+    let bad_v = judge_hybrid_tr(HybridSignals {
+        lexicon_ok: false, foreign_blocked: true, spam_blocked: false,
+        tr_signal: true, neural_pos_bps: 9000, neural_margin_bps: 5000,
+    })
+    assert bad_v is .BlockedHard
+}
+
+test "k105_context_governor_never_compacts_komutan" {
+    let act = decide_context_governor(SessionSnapshot {
+        is_coordinator: true, is_busy: false, ctx_tokens: 300000, budget_tokens: 220000,
+    })
+    assert act is .ProtectCoordinator
+}
+
+test "k105_context_governor_compacts_idle_bloated_worker" {
+    let act = decide_context_governor(SessionSnapshot {
+        is_coordinator: false, is_busy: false, ctx_tokens: 195000, budget_tokens: 85000,
+    })
+    assert act is .CompactAfterEpisode
+}

@@ -1,0 +1,116 @@
+namespace hajjbot_linear_vault
+
+// ============================================================================
+// HajjBot v11.5 HYPER-BLOOD — Blood Package #18: `hajjbot-linear-vault`
+// Pure Linear Type Resource Vault (`linear` = compile-time `linear_not_consumed`):
+//   1. `LinearTabLease`     — WhatsApp single-owner tab lease
+//   2. `LinearDesktopLock`  — Layer-1 agent<->agent desktop mutex
+//   3. `LinearRunSlot`      — Agent concurrency slot (`agent finish` guaranteed!)
+//   4. `LinearCsvTxn`       — Atomic temp+rename CSV transaction
+//   5. `LinearRatePermit`   — 3500ms token-bucket HTTP permit
+// Dropping ANY of these without calling its canonical release/commit is a COMPILE ERROR!
+// ============================================================================
+
+pub linear struct LinearTabLease {
+    pub owner_id: i64
+    pub tab_id: i64
+}
+
+pub linear struct LinearDesktopLock {
+    pub owner_id: i64
+    pub generation: i64
+}
+
+pub linear struct LinearRunSlot {
+    pub agent_id: i64
+    pub run_seq: i64
+}
+
+pub linear struct LinearCsvTxn {
+    pub write_seq: i64
+    pub row_count: i64
+}
+
+pub linear struct LinearRatePermit {
+    pub wait_ms: i64
+}
+
+pub fn acquire_tab(owner_id: i64, tab_id: i64) -> LinearTabLease {
+    LinearTabLease { owner_id: owner_id, tab_id: tab_id }
+}
+
+pub fn release_tab(move l: LinearTabLease) -> i64 {
+    let LinearTabLease { owner_id, tab_id } = move l
+    owner_id + tab_id
+}
+
+pub fn acquire_desktop(owner_id: i64, generation: i64) -> LinearDesktopLock {
+    LinearDesktopLock { owner_id: owner_id, generation: generation }
+}
+
+pub fn release_desktop(move d: LinearDesktopLock) -> i64 {
+    let LinearDesktopLock { owner_id, generation } = move d
+    owner_id + generation
+}
+
+pub fn begin_run(agent_id: i64, run_seq: i64) -> LinearRunSlot {
+    LinearRunSlot { agent_id: agent_id, run_seq: run_seq }
+}
+
+pub fn finish_run(move r: LinearRunSlot) -> i64 {
+    let LinearRunSlot { agent_id, run_seq } = move r
+    agent_id + run_seq
+}
+
+pub fn begin_csv_txn(write_seq: i64, row_count: i64) -> LinearCsvTxn {
+    LinearCsvTxn { write_seq: write_seq, row_count: row_count }
+}
+
+pub fn commit_csv_txn(move tx: LinearCsvTxn) -> i64 {
+    let LinearCsvTxn { write_seq, row_count } = move tx
+    write_seq * 10000 + row_count
+}
+
+pub fn take_rate_permit(wait_ms: i64) -> LinearRatePermit {
+    let safe_ms = if wait_ms < 3500 { 3500 } else { wait_ms }
+    LinearRatePermit { wait_ms: safe_ms }
+}
+
+pub fn spend_rate_permit(move p: LinearRatePermit) -> i64 {
+    let LinearRatePermit { wait_ms } = move p
+    wait_ms
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let t = acquire_tab(1, 99)
+    let r1 = release_tab(move t)
+    let d = acquire_desktop(1, 7)
+    let r2 = release_desktop(move d)
+    let s = begin_run(14, 500)
+    let r3 = finish_run(move s)
+    let c = begin_csv_txn(42, 2937)
+    let r4 = commit_csv_txn(move c)
+    let p = take_rate_permit(200)
+    let r5 = spend_rate_permit(move p)
+    std.sys.Stdio.write_out("{\"ok\":true,\"pkg\":\"hajjbot_linear_vault\",\"tokens_consumed\":5,\"sum\":${r1 + r2 + r3 + r4 + r5}}\n")?
+}
+
+test "all_five_linear_resources_consumed_cleanly" {
+    assert release_tab(move acquire_tab(2, 100)) == 102
+    assert release_desktop(move acquire_desktop(3, 9)) == 12
+    assert finish_run(move begin_run(7, 88)) == 95
+    assert commit_csv_txn(move begin_csv_txn(3, 2937)) == 32937
+    assert spend_rate_permit(move take_rate_permit(100)) == 3500
+}
+
+test "linear_vec_pool_drains_every_run_slot" {
+    let pool = Vec.new_linear<LinearRunSlot>()
+    pool.push_linear(move begin_run(1, 10))
+    pool.push_linear(move begin_run(2, 20))
+    pool.push_linear(move begin_run(3, 30))
+    let total: i64 = 0
+    Vec.drain_with(move pool) { move slot =>
+        total = total + finish_run(move slot)
+    }
+    assert total == 66
+}

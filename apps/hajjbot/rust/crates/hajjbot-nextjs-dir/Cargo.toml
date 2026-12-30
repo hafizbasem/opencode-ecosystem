@@ -7,6 +7,7 @@ edition.workspace = true
 anyhow.workspace = true
 chrono.workspace = true
 hajjbot-db = { path = "../hajjbot-db" }
+hajjbot-domain-guardian = { path = "../hajjbot-domain-guardian" }
 hajjbot-parse = { path = "../hajjbot-parse" }
 hajjbot-smart-ingest = { path = "../hajjbot-smart-ingest" }
 regex.workspace = true

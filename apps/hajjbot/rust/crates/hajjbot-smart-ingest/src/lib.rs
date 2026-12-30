@@ -1163,6 +1163,10 @@ pub struct ModalVerifiedInput {
     pub source: String,
     #[serde(default)]
     pub modal_text: String,
+    #[serde(default)]
+    pub modal_desc: String,
+    #[serde(default)]
+    pub open_chat_prob: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1196,6 +1200,7 @@ pub fn ingest_verified_modal_items(
     let shield = db.build_already_member_shield(&conn)?;
     let member_names = db.load_member_names(&conn)?;
     let sem_index = SemanticMemberIndex::build(&member_names);
+    let neural_eng = hajjbot_neural_tr::NeuralTrEngine::from_db(db).unwrap_or_else(|_| hajjbot_neural_tr::NeuralTrEngine::from_fallback());
     let now_iso = Utc::now().to_rfc3339();
 
     let mut accepted_tr = 0usize;
@@ -1267,23 +1272,49 @@ pub fn ingest_verified_modal_items(
                             format!("wa_modal_v85:shield({})", if am3.is_already_member { am3.layer } else { "L4_vec_384".into() }),
                         )
                     } else {
-                        let cls = classify_tr_unified(&title, "", &it.modal_text, "tr");
-                        if cls.ok {
-                            let open_bonus = compute_open_chat_bonus(&title, &it.modal_text);
-                            let eff = cls.score + open_bonus;
+                        let desc_src = if !it.modal_desc.trim().is_empty() {
+                            it.modal_desc.as_str()
+                        } else {
+                            it.modal_text.as_str()
+                        };
+                        let cls = classify_tr_unified(&title, "", desc_src, "tr");
+                        let neural = if !cls.ok && !cls.foreign_blocked && !cls.spam_blocked {
+                            Some(neural_eng.classify(&title, desc_src, apply))
+                        } else {
+                            None
+                        };
+                        let accepted = cls.ok || neural.as_ref().is_some_and(|n| n.accepted);
+                        if accepted {
+                            let open_bonus = compute_open_chat_bonus(&title, desc_src);
+                            let fast_lane = it.open_chat_prob.unwrap_or(55) >= 70 || open_bonus >= 18.0;
+                            let base_sc = if cls.ok {
+                                cls.score
+                            } else {
+                                neural.as_ref().map(|n| n.combined_score).unwrap_or(30.0)
+                            };
+                            let eff = base_sc + open_bonus + if fast_lane { 12.0 } else { 0.0 };
+                            let why = if cls.ok {
+                                cls.reason.clone()
+                            } else {
+                                neural.as_ref().map(|n| n.reason.clone()).unwrap_or_else(|| "neural_rescued".into())
+                            };
                             accepted_tr += 1;
                             accepted_items.push(SmartIngestItem {
                                 code_masked: masked,
                                 og_title: title.clone(),
                                 verdict: "pending_check".into(),
                                 score: eff,
-                                reason: format!("{} | open_bonus={:+.0}", cls.reason, open_bonus),
+                                reason: format!("{why} | open_bonus={open_bonus:+.0} | fast_lane={fast_lane}"),
                             });
-                            ("pending_check", "tr", format!("wa_modal_v85:tr_ok({eff:.1},open={open_bonus:+.0})"))
+                            (
+                                "pending_check",
+                                "tr",
+                                format!("wa_modal_v11:tr_ok({eff:.1},open={open_bonus:+.0},fast={fast_lane})"),
+                            )
                         } else {
                             routed_irrelevant += 1;
                             let lg = if cls.foreign_blocked { "mul" } else { "tr" };
-                            ("skipped_irrelevant", lg, format!("wa_modal_v85:{}", cls.reason))
+                            ("skipped_irrelevant", lg, format!("wa_modal_v11:{}", cls.reason))
                         }
                     }
                 }
@@ -1353,7 +1384,7 @@ pub fn ingest_verified_modal_items(
 
     Ok(ModalIngestReport {
         ok: true,
-        engine: "rust-v9.5-wa-modal-poison-immune".into(),
+        engine: "rust-v11.0-wa-modal-openchat-neural".into(),
         apply,
         processed: items.len(),
         accepted_tr,

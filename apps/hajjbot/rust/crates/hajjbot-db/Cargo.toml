@@ -6,6 +6,7 @@ edition.workspace = true
 [dependencies]
 anyhow.workspace = true
 chrono.workspace = true
+csv.workspace = true
 hajjbot-brain = { path = "../hajjbot-brain" }
 hajjbot-types = { path = "../hajjbot-types" }
 hajjbot-vec = { path = "../hajjbot-vec" }

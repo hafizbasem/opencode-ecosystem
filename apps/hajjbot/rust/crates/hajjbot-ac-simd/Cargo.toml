@@ -1,0 +1,9 @@
+[package]
+name = "hajjbot-ac-simd"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+daachorse = { workspace = true }
+hajjbot-lexicon = { path = "../hajjbot-lexicon" }
+serde = { workspace = true }

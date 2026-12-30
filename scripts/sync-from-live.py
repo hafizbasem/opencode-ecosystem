@@ -215,7 +215,7 @@ def main() -> int:
     stats: dict[str, int] = {}
     print(f"[SYNC] Exporting clean OpenCode ecosystem -> {REPO_ROOT}")
 
-    # 1. HajjBot v8.5.0 (Rust 43 crates, Blood 15 pkgs, Browser JS, Python engine, Scripts, Config, Tests, WASM-src)
+    # 1. HajjBot v11.5.0 (Rust 52 crates, Blood 22 pkgs, Browser JS, Python engine, Scripts, Config, Tests, WASM-src)
     stats["apps/hajjbot"] = copy_tree_clean(
         LIVE_ROOT / "whatsapp-groups",
         REPO_ROOT / "apps" / "hajjbot",
@@ -236,6 +236,12 @@ def main() -> int:
         LIVE_ROOT / "whatsapp-groups" / "config.json",
         REPO_ROOT / "apps" / "hajjbot" / "config.example.json",
     ):
+        stats["apps/hajjbot"] += 1
+    abi_src = LIVE_ROOT / "whatsapp-groups" / "data" / "wasm" / "blood_hot_scorers_abi.rs"
+    if abi_src.exists():
+        abi_dst = REPO_ROOT / "apps" / "hajjbot" / "data" / "wasm" / "blood_hot_scorers_abi.rs"
+        abi_dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(abi_src, abi_dst)
         stats["apps/hajjbot"] += 1
 
     # 2. SearXNG Hydra v8.0.0
@@ -317,6 +323,8 @@ def main() -> int:
         "DENETIM-1007-VE-PLAN-v9.0.md",
         "DENETIM-1148-VE-PLAN-v9.5.md",
         "DENETIM-1814-VE-PLAN-v10.0.md",
+        "DENETIM-2139-VE-PLAN-v11.0.md",
+        "EK-PLAN-v11.5-HYPER-RUST-BLOOD-2026.md",
         "CANLI-KUSURLAR-VE-IYILESTIRME-PLANI-v5.0.md",
     ]
     plan_count = 0

@@ -8,15 +8,16 @@
 //!   Tier 3: Queues any JS-countdown `/git/<slug>` URLs into `data/wpg_git_queue.json` for 0-LLM Chrome resolver!
 
 use anyhow::Result;
-use chrono::Utc;
+use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use hajjbot_db::HajjDb;
+use hajjbot_domain_guardian::DomainGuardian;
 use hajjbot_parse::fast_scan_bytes;
 use hajjbot_smart_ingest::{SmartIngestReport, smart_ingest_text};
 use regex::Regex;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
@@ -51,17 +52,46 @@ pub fn verified_wpg_category_urls() -> Vec<String> {
         "https://whatsappgruplari.com/kategori/sohbet?sayfa=2".into(),
         "https://whatsappgruplari.com/kategori/egitim".into(),
         "https://whatsappgruplari.com/kategori/kitap-okuma".into(),
-        // K-67 & K-92 v10.0: 10 Turkish WhatsApp group directories + deep pagination!
-        "https://whatsappgruplari.net/".into(),
-        "https://whatsappgruplari.net/kategori/dini-whatsapp-gruplari/".into(),
-        "https://whatsappgruplari.net/kategori/dini-whatsapp-gruplari/page/2/".into(),
-        "https://wpgruplari.com/".into(),
-        "https://gruplinkleri.com/".into(),
-        "https://grupbul.net/".into(),
-        "https://whatsappgrup.net/".into(),
-        "https://whatsappgruplinkleri.com/".into(),
+        // K-101 v11.0 PHOENIX: Removed hijacked gambling site (`gruplinkleri.com`) and 5 dead directories!
+        // Expanded verified live `whatsappgruplari.com` categories where İlahiyat/İLİTAM/DHBT/Arapça live:
+        "https://whatsappgruplari.com/kategori/universite".into(),
+        "https://whatsappgruplari.com/kategori/kpss".into(),
+        "https://whatsappgruplari.com/kategori/dil-ogrenme".into(),
         "https://www.sefernur.com/blog/bireysel-umre-whatsapp-gruplari-2026".into(),
     ]
+}
+
+/// K-101 v11.0: Load `wpg_git_done.json` with 7-day TTL (supports both legacy Vec<String> and new {url: iso_ts} map).
+pub fn load_done_urls_with_ttl(path: &str, ttl_days: i64) -> HashSet<String> {
+    let cutoff = Utc::now() - ChronoDuration::days(ttl_days.max(1));
+    let Ok(raw) = std::fs::read_to_string(path) else {
+        return HashSet::new();
+    };
+    if let Ok(map) = serde_json::from_str::<HashMap<String, String>>(&raw) {
+        return map
+            .into_iter()
+            .filter(|(_, ts)| {
+                DateTime::parse_from_rfc3339(ts)
+                    .map(|dt| dt.with_timezone(&Utc) >= cutoff)
+                    .unwrap_or(false)
+            })
+            .map(|(u, _)| u)
+            .collect();
+    }
+    // Legacy Vec<String>: keep only if file mtime is within TTL days
+    let file_fresh = std::fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|st| st.elapsed().ok())
+        .map(|el| el.as_secs() < (ttl_days.max(1) as u64) * 86_400)
+        .unwrap_or(false);
+    if !file_fresh {
+        return HashSet::new();
+    }
+    serde_json::from_str::<Vec<String>>(&raw)
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
 }
 
 /// K-92 v10.0: Deterministic Tier-0 Islamic/Open-Chat slug scoring with hard gaming/spam blocklist!
@@ -134,14 +164,18 @@ pub async fn run_nextjs_dir_crawl(
 ) -> Result<NextJsDirReport> {
     let t0 = Instant::now();
     let client = Client::builder().timeout(Duration::from_secs(24)).build()?;
-    let cats = verified_wpg_category_urls();
+    let mut guardian = DomainGuardian::load_default();
+    let cats: Vec<String> = verified_wpg_category_urls()
+        .into_iter()
+        .filter(|u| guardian.is_allowed(u))
+        .collect();
 
     let mut raw_blob = String::new();
     let mut git_urls = Vec::new();
     let mut seen_git = HashSet::new();
     let mut category_pages_fetched = 0usize;
 
-    // Tier 1: BoringSSL primp batch fetch of real verified categories
+    // Tier 1: BoringSSL primp batch fetch of real verified categories (guarded by DomainGuardian!)
     let req_body = json!({ "urls": cats, "timeout": 10, "include_html": true });
     if let Ok(resp) = client.post(format!("{PROXY_BASE}/fetch_batch")).json(&req_body).send().await
         && resp.status().is_success()
@@ -149,11 +183,18 @@ pub async fn run_nextjs_dir_crawl(
         && let Some(items) = v.get("items").and_then(|x| x.as_array())
     {
         for it in items {
+            let u = it.get("url").and_then(|x| x.as_str()).unwrap_or("");
+            let final_u = it.get("final_url").and_then(|x| x.as_str()).unwrap_or(u);
+            let status_u16 = it.get("status").and_then(|x| x.as_u64()).unwrap_or(0) as u16;
+            let html = it.get("html").and_then(|x| x.as_str()).unwrap_or("");
+            let dom_state = guardian.record_fetch(u, status_u16, final_u, html);
+            if dom_state == hajjbot_domain_guardian::DomainState::QuarantinedHijacked {
+                continue;
+            }
             if it.get("ok").and_then(|x| x.as_bool()).unwrap_or(false) {
                 category_pages_fetched += 1;
             }
-            let u = it.get("url").and_then(|x| x.as_str()).unwrap_or("");
-            if let Some(html) = it.get("html").and_then(|x| x.as_str()) {
+            if !html.is_empty() {
                 raw_blob.push_str(html);
                 raw_blob.push('\n');
                 for g in extract_wpg_git_slugs(u, html) {
@@ -164,15 +205,11 @@ pub async fn run_nextjs_dir_crawl(
             }
         }
     }
+    let _ = guardian.save();
 
-    // K-92 v10.0: Filter out already-resolved URLs (`wpg_git_done.json`), merge any pending high-score URLs,
+    // K-101 v11.0: Filter out recently resolved URLs (`wpg_git_done.json` 7-day TTL!), merge pending high-score URLs,
     // and sort strictly by `slug_islamic_score` DESC so golden TR Islamic groups are ALWAYS resolved FIRST!
-    let done_set: HashSet<String> = std::fs::read_to_string(GIT_DONE_PATH)
-        .ok()
-        .and_then(|s| serde_json::from_str::<Vec<String>>(&s).ok())
-        .unwrap_or_default()
-        .into_iter()
-        .collect();
+    let done_set = load_done_urls_with_ttl(GIT_DONE_PATH, 7);
     if let Ok(prev_raw) = std::fs::read_to_string(GIT_QUEUE_PATH)
         && let Ok(prev_v) = serde_json::from_str::<Value>(&prev_raw)
         && let Some(prev_arr) = prev_v.get("urls").and_then(|x| x.as_array())
@@ -251,8 +288,8 @@ pub async fn run_nextjs_dir_crawl(
     let smart_ingest = smart_ingest_text(
         db,
         &raw_blob,
-        "nextjs-dir-v10",
-        "v10 Tier-0 Islamic /git/ + 10-TR-Dir + Jina L2",
+        "nextjs-dir-v11",
+        "v11 Domain-Guardian + 7d TTL + TR Islamic /git/",
         apply,
         max_validate,
     )
@@ -260,7 +297,7 @@ pub async fn run_nextjs_dir_crawl(
 
     Ok(NextJsDirReport {
         ok: true,
-        engine: "rust-v10.0-nextjs-dir".into(),
+        engine: "rust-v11.0-nextjs-dir".into(),
         category_pages_fetched,
         islamic_slugs_found,
         jina_l2_attempted,

@@ -1,13 +1,14 @@
-# 🚀 OpenCode Computer-Use Ecosystem (`v10.0.0 SUPPLY-EXPLOSION · OPEN-CHAT ENGINE · ZERO-429-BYPASS`)
+# 🚀 OpenCode Computer-Use Ecosystem (`v11.5.0 PHOENIX · HYPER-RUST 1.101 × BLOOD 0.0.26`)
 
-> **Rust `1.101.0` × Blood (`v0.0.26` by OpenCode) × OpenCode `v2.6.6`**  
-> Tam otonom, sıfır-sızıntılı, açık-sohbet öncelikli, çok-motorlu masaüstü/tarayıcı/WhatsApp otomasyon, keşif, doğrulama ve kontrol düzlemi yazılım ekosistemi.
+> **Rust `1.101.0` × Blood (`v0.0.26` by OpenCode) × Wasmtime `31` × OpenCode `v2.6.6`**  
+> Tam otonom, sıfır-sızıntılı, nöral+SIMD hibrit, canlı Blood-WASM hot-reload'lu, çok-motorlu masaüstü/tarayıcı/WhatsApp otomasyon, keşif, doğrulama ve kontrol düzlemi yazılım ekosistemi.
 
-[![Version](https://img.shields.io/badge/version-v10.0.0--SUPPLY--EXPLOSION-blue.svg)](#sürüm-özeti)
-[![Rust](https://img.shields.io/badge/Rust-43%20Crates%20%7C%200%20Warnings-orange.svg)](apps/hajjbot/rust/Cargo.toml)
-[![Blood](https://img.shields.io/badge/Blood-15%20Formal%20Packages%20%7C%2049%2F49%20VM-crimson.svg)](apps/hajjbot/blood/)
-[![MCP](https://img.shields.io/badge/Native%20MCP-88%20Tools%20%2B%20Warroom%20v10.0-purple.svg)](apps/hajjbot/rust/crates/hajjbot-mcp/src/lib.rs)
-[![OpenCode](https://img.shields.io/badge/OpenCode-20%20Agents%20%7C%2062%20Skills%20%7C%2021%20Commands-green.svg)](opencode/)
+[![Version](https://img.shields.io/badge/version-v11.5.0--PHOENIX--HYPER-blue.svg)](#sürüm-özeti)
+[![Rust](https://img.shields.io/badge/Rust-52%20Crates%20%7C%200%20Warnings-orange.svg)](apps/hajjbot/rust/Cargo.toml)
+[![Blood](https://img.shields.io/badge/Blood-22%20Packages%20%7C%2066%2F66%20VM%20%7C%2036k%20Fuzz-crimson.svg)](apps/hajjbot/blood/)
+[![MCP](https://img.shields.io/badge/Native%20MCP-98%20Tools%20%2B%20Wasmtime%2031-purple.svg)](apps/hajjbot/rust/crates/hajjbot-mcp/src/lib.rs)
+[![QA](https://img.shields.io/badge/QA%20Gates-72%2F72%20PASS-brightgreen.svg)](apps/hajjbot/scripts/qa-v115.ps1)
+[![OpenCode](https://img.shields.io/badge/OpenCode-20%20Agents%20%7C%2036%20Automations-green.svg)](opencode/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ---
@@ -20,14 +21,14 @@ flowchart TD
         AGENTS["20 Özel Ajan\n(KOMUTAN, KATILIM, KÖPRÜ, KAŞİF, HİCAZ, DEMİRCİ-BLD, DENETÇİ...)"]
         SKILLS["62 Özel Skill & 21 Slash Komut\n(research-*, commander-*, blood-fsm-verify, r16-plane-guard)"]
         PLUGINS["2 Yerel OpenCode Eklentisi\n(hajjbot-native + ajan-guardian)"]
-        AUTOS["35+ Otonom Zamanlanmış Otomasyon\n(0-LLM Code-Gate + T2/T3 Uzmanlar)"]
+        AUTOS["36 Aktif Otonom Otomasyon (0 Fail)\n(TAZE-NABIZ + 0-LLM Code-Gate + Context Governor v11)"]
     end
 
-    subgraph RUST["⚙️ HajjBot v10.0.0 Çift-Motorlu Çekirdek (apps/hajjbot/)"]
-        DAEMON["hajjbotd (:8766)\nAxum 0.8 + 88 Native MCP Aracı + Inline Warroom v10.0"]
-        CLI["hj CLI (43 Rust Crate)\nTier-0 /git/ + 64-YT + Jina-L2 Bio + Open-Chat Mutator + Mutex+fs4 SHA-256 Ledger"]
-        BLOOD["15 Blood Formal Paketi (49/49 VM, 0 Lint)\nLineer Kilitler, Pace FSM, TR Purity, ModalLease, SlugSignal, OpenChatSignal"]
-        JS["Browser Akışları (browser/*.js)\nWA-DOGRULA v9.5 · SOSYAL-DERIN v10 (6 /git/ + Open-Chat) · LINK Staging Join · Bridge v5"]
+    subgraph RUST["⚙️ HajjBot v11.5.0 Çift-Motorlu Çekirdek (apps/hajjbot/)"]
+        DAEMON["hajjbotd (:8766)\nAxum 0.8 + 98 Native MCP + WAL Zero-Drift Daemon + Wasmtime 31"]
+        CLI["hj CLI (52 Rust 1.101 Crates · 0 Warnings · ThinLTO)\nneural-tr · domain-guardian · fresh-pulse · rkyv · redb · daachorse 29x · tantivy RRF · proptest"]
+        BLOOD["22 Blood 0.0.26 Paketi (66/66 VM · 36,696 Fuzz · 0 Lint)\nVerify Modelleri · Linear Vault · Algebraic MemFs · WASM Hot Scorers (21.9us)"]
+        JS["Browser Akışları (browser/*.js)\nWA-DOGRULA v11 (modal_desc) · SOSYAL-DERIN v11 (7d TTL) · LINK Staging Join · Bridge v5"]
     end
 
     subgraph SEARCH["🔎 SearXNG Hydra v8.0.0 (apps/searxng-hydra/)"]

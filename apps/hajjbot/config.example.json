@@ -1,6 +1,6 @@
 {
   "name": "hajjbot",
-  "version": "10.0.0",
+  "version": "11.5.0",
   "timezone": "Europe/Istanbul",
   "timezone_offset_hours": 3,
   "paths": {
@@ -468,6 +468,12 @@
       "interval_minutes": 6,
       "role": "wa_modal_val",
       "enabled": true
+    },
+    "taze_nabiz": {
+      "automation_id": "aut_2c8781ece001Q5j6UY0WqvRRx3",
+      "interval_minutes": 15,
+      "role": "taze_nabiz",
+      "name": "🔥 [T1-CODE] TAZE-NABIZ · 0-LLM v11.5 YT Community Tab & telegra.ph/Notion (15 dk)"
     }
   },
   "automation_bindings": {

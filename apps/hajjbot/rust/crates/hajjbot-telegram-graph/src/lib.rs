@@ -181,6 +181,25 @@ fn extract_max_msg_id(html: &str) -> u64 {
         .unwrap_or(0)
 }
 
+fn extract_min_msg_id(html: &str) -> u64 {
+    static RE_POST_MIN: OnceLock<Regex> = OnceLock::new();
+    let re = RE_POST_MIN.get_or_init(|| Regex::new(r#"data-post="[^"/]+/(\d+)""#).unwrap());
+    re.captures_iter(html)
+        .filter_map(|c| c[1].parse::<u64>().ok())
+        .min()
+        .unwrap_or(0)
+}
+
+fn extract_channel_bio(html: &str) -> String {
+    static RE_BIO: OnceLock<Regex> = OnceLock::new();
+    let re = RE_BIO.get_or_init(|| {
+        Regex::new(r#"(?is)class="tgme_channel_info_description"[^>]*>(.*?)</div>"#).unwrap()
+    });
+    re.captures(html)
+        .map(|c| c[1].to_string())
+        .unwrap_or_default()
+}
+
 pub async fn run_telegram_mine(
     db: &HajjDb,
     apply: bool,
@@ -190,8 +209,9 @@ pub async fn run_telegram_mine(
     let t0 = Instant::now();
     let mut state = load_graph();
 
-    // K-60 FIX: Auto-prune dead Telegram channels (`alive == false && scans >= 2`) so 100% of bandwidth hits live channels!
-    state.channels.retain(|_, n| n.alive || n.scans < 2);
+    // K-102 v11.0 PHOENIX: Immediately prune dead Telegram channels (`alive == false && scans >= 1`)
+    // so 100% of bandwidth focuses on live TR channels!
+    state.channels.retain(|_, n| n.alive || n.scans < 1);
 
     // K-93B v10.0: Prioritize unscanned (`scans == 0`) fresh channels FIRST, then high-hit, then least-scanned!
     let mut nodes_sorted: Vec<(bool, u32, u32, String)> = state
@@ -238,18 +258,25 @@ pub async fn run_telegram_mine(
     let mut new_channels_discovered = 0usize;
     let mut raw_blob = String::new();
 
+    let mut deep_archive_targets: Vec<(String, u64)> = Vec::new();
     for (h, html) in &fetched {
         let is_alive = html.contains("tgme_widget_message");
         if is_alive {
             channels_alive += 1;
         }
         let max_id = extract_max_msg_id(html);
+        let min_id = extract_min_msg_id(html);
+        let bio_html = extract_channel_bio(html);
         let scan = fast_scan_bytes(html);
-        let hit_cnt = scan.group_codes.len() as u32;
-        for c in scan.group_codes {
+        let bio_scan = fast_scan_bytes(&bio_html);
+        let hit_cnt = (scan.group_codes.len() + bio_scan.group_codes.len()) as u32;
+        for c in scan.group_codes.into_iter().chain(bio_scan.group_codes.into_iter()) {
             raw_blob.push_str("https://chat.whatsapp.com/");
             raw_blob.push_str(&c);
             raw_blob.push('\n');
+        }
+        if is_alive && hit_cnt == 0 && min_id > 5 && deep_archive_targets.len() < 6 {
+            deep_archive_targets.push((h.clone(), min_id));
         }
         if let Some(node) = state.channels.get_mut(h) {
             node.scans += 1;
@@ -260,8 +287,13 @@ pub async fn run_telegram_mine(
             }
         }
         if is_alive {
-            // K-93B v10.0: Feed 2-hop bio-hub/directory URLs from alive Telegram posts into Bio-Hopper!
-            let bio_hops = extract_tg_bio_hops(html);
+            // K-102 v11.0: Extract bio-hub/directory URLs from BOTH posts and `tgme_channel_info_description`!
+            let mut bio_hops = extract_tg_bio_hops(html);
+            for bh in extract_tg_bio_hops(&bio_html) {
+                if !bio_hops.contains(&bh) {
+                    bio_hops.push(bh);
+                }
+            }
             if apply && !bio_hops.is_empty() {
                 if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(HOP_QUEUE_PATH) {
                     use std::io::Write;
@@ -290,6 +322,42 @@ pub async fn run_telegram_mine(
         }
     }
 
+    // K-102 v11.0 PHOENIX: Deep archive 1-page pagination (`?before=<min_msg_id>`) for alive channels with 0 hits on page 1!
+    if !deep_archive_targets.is_empty() {
+        let deep_pages: Vec<(String, String)> = stream::iter(deep_archive_targets.into_iter())
+            .map(|(h, before_id)| {
+                let cli = client.clone();
+                async move {
+                    let url = format!("https://t.me/s/{h}?before={before_id}");
+                    let html = match cli.get(&url).send().await {
+                        Ok(r) if r.status().is_success() => r.text().await.unwrap_or_default(),
+                        _ => String::new(),
+                    };
+                    (h, html)
+                }
+            })
+            .buffer_unordered(6)
+            .collect()
+            .await;
+        for (h, dhtml) in deep_pages {
+            if dhtml.is_empty() {
+                continue;
+            }
+            let dscan = fast_scan_bytes(&dhtml);
+            let dhits = dscan.group_codes.len() as u32;
+            for c in dscan.group_codes {
+                raw_blob.push_str("https://chat.whatsapp.com/");
+                raw_blob.push_str(&c);
+                raw_blob.push('\n');
+            }
+            if dhits > 0
+                && let Some(node) = state.channels.get_mut(&h)
+            {
+                node.hits += dhits;
+            }
+        }
+    }
+
     if apply {
         save_graph(&state);
     }
@@ -298,8 +366,8 @@ pub async fn run_telegram_mine(
     let smart_ingest = smart_ingest_text(
         db,
         &raw_blob,
-        "telegram-graph-v7",
-        &format!("v7 TR Telegram BFS ({channels_alive}/{channels_scanned} alive)"),
+        "telegram-graph-v11",
+        &format!("v11 TR Telegram Deep Bio+Archive ({channels_alive}/{channels_scanned} alive)"),
         apply,
         max_validate,
     )
@@ -308,7 +376,7 @@ pub async fn run_telegram_mine(
     let _ = Path::new(GRAPH_PATH);
     Ok(TelegramMineReport {
         ok: true,
-        engine: "rust-v7.0-telegram-bfs-graph".into(),
+        engine: "rust-v11.0-telegram-deep-archive".into(),
         total_known_channels: total_known.max(state.channels.len()),
         channels_scanned,
         channels_alive,

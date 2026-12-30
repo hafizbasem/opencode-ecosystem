@@ -1,0 +1,83 @@
+namespace hajjbot_algebraic_pipeline
+
+// ============================================================================
+// HajjBot v11.5 HYPER-BLOOD — Blood Package #19: `hajjbot-algebraic-pipeline`
+// Koka-Style Algebraic Effects (`needs` / `fails` / `provide { std.sys.MemFs }`):
+//   - Every external side effect (`std.sys.Fs`) is explicitly tracked in signatures.
+//   - Pure core functions run at VM speed; effectful sinks declare `needs { std.sys.Fs }`!
+// ============================================================================
+
+@derive(Copy)
+pub enum PipelineVerdict {
+    AcceptedFreshTr
+    QuarantinedHijack
+    DroppedStaleOrBad
+}
+
+pub fn has_str(hay: str, needle: str) -> bool {
+    let r = try { hay.find_from(needle, 0)? }
+    match r {
+        .Ok(_) => true
+        .Err(_) => false
+    }
+}
+
+pub fn classify_page_pure(url: str, body: str, age_days: i64) -> PipelineVerdict {
+    if has_str(url, "duniatogel") || has_str(body, "slot gacor") || has_str(body, "togel") {
+        return .QuarantinedHijack
+    }
+    if age_days > 45 {
+        return .DroppedStaleOrBad
+    }
+    if (has_str(body, "ilitam") || has_str(body, "ilahiyat") || has_str(body, "umre") || has_str(body, "hatim"))
+        && has_str(body, "chat.whatsapp.com/")
+    {
+        return .AcceptedFreshTr
+    }
+    .DroppedStaleOrBad
+}
+
+pub fn verdict_label(v: PipelineVerdict) -> str {
+    match v {
+        .AcceptedFreshTr => "accepted_fresh_tr"
+        .QuarantinedHijack => "quarantined_hijack"
+        .DroppedStaleOrBad => "dropped_stale_or_bad"
+    }
+}
+
+pub fn persist_verdict_effect(path: str, label: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.write_text(path, label)?
+}
+
+pub fn read_verdict_effect(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    std.sys.Fs.read_text(path)?
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let v = classify_page_pure(
+        "https://telegra.ph/turkiye-ilitam-2026",
+        "turkiye ilitam sohbet https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv",
+        3,
+    )
+    let lbl = verdict_label(v)
+    let echoed = provide { std.sys.MemFs } {
+        persist_verdict_effect("boot.txt", lbl)?
+        read_verdict_effect("boot.txt")?
+    }
+    let ok = echoed == "accepted_fresh_tr"
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_algebraic_pipeline\",\"label\":\"${echoed}\"}\n")?
+}
+
+test "pure_pipeline_classifies_hijack_fresh_and_stale" {
+    let v1 = classify_page_pure("https://gruplinkleri.com", "duniatogel slot gacor", 1)
+    assert v1 is .QuarantinedHijack
+    assert verdict_label(v1) == "quarantined_hijack"
+
+    let v2 = classify_page_pure("https://telegra.ph/hatim", "online hatim https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv", 5)
+    assert v2 is .AcceptedFreshTr
+    assert verdict_label(v2) == "accepted_fresh_tr"
+
+    let v3 = classify_page_pure("https://old.example", "umre https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQrStUv", 120)
+    assert v3 is .DroppedStaleOrBad
+    assert verdict_label(v3) == "dropped_stale_or_bad"
+}

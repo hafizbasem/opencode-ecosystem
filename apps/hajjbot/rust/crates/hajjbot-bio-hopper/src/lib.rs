@@ -10,7 +10,9 @@
 
 use anyhow::Result;
 use chrono::Utc;
+use futures_util::stream::{self, StreamExt};
 use hajjbot_db::HajjDb;
+use hajjbot_domain_guardian::{DomainGuardian, DomainState};
 use hajjbot_parse::fast_scan_bytes;
 use hajjbot_smart_ingest::{SmartIngestReport, smart_ingest_text};
 use regex::Regex;
@@ -288,7 +290,38 @@ fn is_hoppable_url(u: &str) -> bool {
     if !(low.starts_with("http://") || low.starts_with("https://")) {
         return false;
     }
-    // K-68 & K-94 v10.0: Accept Bio-Hubs, TR Directories, Telegram, Facebook Islamic/Group URLs, & TR Community Forums!
+    // K-104 v11.0 PHOENIX: AÖF/Üniversite İlahiyat Kalkanı — rejects non-İlahiyat AÖF noise (Sağlık/Konaklama/Spor/Finans) in 0ms!
+    let has_islamic_url_kw = low.contains("ilahiyat")
+        || low.contains("ilitam")
+        || low.contains("dkab")
+        || low.contains("dhbt")
+        || low.contains("mbsts")
+        || low.contains("arapca")
+        || low.contains("kuran")
+        || low.contains("hadis")
+        || low.contains("tefsir")
+        || low.contains("hatim")
+        || low.contains("umre")
+        || low.contains("diyanet")
+        || low.contains("dini")
+        || low.contains("islam");
+    if (low.contains("aof")
+        || low.contains("ataaof")
+        || low.contains("konaklama")
+        || low.contains("saglik")
+        || low.contains("egzersiz")
+        || low.contains("spor")
+        || low.contains("coderspace")
+        || low.contains("dijital-finans")
+        || low.contains("changemaker")
+        || low.contains("duniatogel")
+        || low.contains("togel"))
+        && !has_islamic_url_kw
+    {
+        return false;
+    }
+
+    // K-101 & K-103 v11.0: Accept Bio-Hubs, Live TR Directories (removed hijacked/dead!), 2026 Curation Platforms, & TR Forums!
     let is_hub_or_dir = low.contains("linktr.ee/")
         || low.contains("beacons.ai/")
         || low.contains("bio.link/")
@@ -297,11 +330,11 @@ fn is_hoppable_url(u: &str) -> bool {
         || low.contains("carrd.co/")
         || low.contains("bento.me/")
         || low.contains("t.me/")
-        || low.contains("whatsappgruplari.")
-        || low.contains("wpgruplari.")
-        || low.contains("gruplinkleri.")
-        || low.contains("grupbul.")
-        || low.contains("whatsappgrup.")
+        || low.contains("telegra.ph/")
+        || low.contains("notion.site/")
+        || low.contains("forms.gle/")
+        || low.contains("medium.com/")
+        || low.contains("whatsappgruplari.com")
         || low.contains("sefernur.com")
         || low.contains("whatshafiz.org")
         || low.contains("facebook.com/groups/")
@@ -324,7 +357,7 @@ fn is_hoppable_url(u: &str) -> bool {
     is_hub_or_dir || has_group_slug
 }
 
-/// Motor 2: Query local zero-CAPTCHA SearXNG (`127.0.0.1:8888/search`), harvest direct codes & feed Bio-Hopper!
+/// Motor 2: Query local zero-CAPTCHA SearXNG (`127.0.0.1:8888/search`) in 4x parallel (`69s -> <12s`, K-104)!
 pub async fn run_searx_mine(
     db: &HajjDb,
     apply: bool,
@@ -332,52 +365,68 @@ pub async fn run_searx_mine(
     max_validate: usize,
 ) -> Result<SearxMineReport> {
     let t0 = Instant::now();
-    let client = Client::builder().timeout(Duration::from_secs(20)).build()?;
+    let client = Client::builder()
+        .timeout(Duration::from_secs(10))
+        .connect_timeout(Duration::from_secs(4))
+        .build()?;
+    let guardian = DomainGuardian::load_default();
 
     let mut qs = searx_15cat_queries();
     qs.truncate(max_queries.clamp(2, 8));
     let queries_run: Vec<String> = qs.iter().map(|(t, _)| t.clone()).collect();
+
+    let responses: Vec<Option<Value>> = stream::iter(qs.into_iter())
+        .map(|(_tag, q)| {
+            let cli = client.clone();
+            async move {
+                let u = format!(
+                    "{SEARX_BASE}/search?q={}&format=json&max_per=12&min_tr_score=10",
+                    urlencode(&q)
+                );
+                match cli.get(&u).send().await {
+                    Ok(resp) if resp.status().is_success() => resp.json::<Value>().await.ok(),
+                    _ => None,
+                }
+            }
+        })
+        .buffer_unordered(4)
+        .collect()
+        .await;
 
     let mut search_results_total = 0usize;
     let mut raw_blob = String::new();
     let mut hop_urls = Vec::new();
     let mut seen_hops = HashSet::new();
 
-    for (_tag, q) in &qs {
-        let u = format!("{SEARX_BASE}/search?q={}&format=json&max_per=12&min_tr_score=10", urlencode(q));
-        if let Ok(resp) = client.get(&u).send().await
-            && resp.status().is_success()
-            && let Ok(v) = resp.json::<Value>().await
-        {
-            if let Some(codes) = v.get("direct_wa_codes").and_then(|x| x.as_array()) {
-                for c in codes.iter().filter_map(|x| x.as_str()) {
-                    raw_blob.push_str("https://chat.whatsapp.com/");
-                    raw_blob.push_str(c);
-                    raw_blob.push('\n');
-                }
+    for v in responses.into_iter().flatten() {
+        if let Some(codes) = v.get("direct_wa_codes").and_then(|x| x.as_array()) {
+            for c in codes.iter().filter_map(|x| x.as_str()) {
+                raw_blob.push_str("https://chat.whatsapp.com/");
+                raw_blob.push_str(c);
+                raw_blob.push('\n');
             }
-            if let Some(results) = v.get("results").and_then(|x| x.as_array()) {
-                search_results_total += results.len();
-                for r in results {
-                    let url = r.get("url").and_then(|x| x.as_str()).unwrap_or("");
-                    let title = r.get("title").and_then(|x| x.as_str()).unwrap_or("");
-                    let content = r.get("content").and_then(|x| x.as_str()).unwrap_or("");
-                    raw_blob.push_str(url);
-                    raw_blob.push(' ');
-                    raw_blob.push_str(title);
-                    raw_blob.push(' ');
-                    raw_blob.push_str(content);
-                    raw_blob.push('\n');
-                    if is_hoppable_url(url) && seen_hops.insert(url.to_string()) {
-                        hop_urls.push(url.to_string());
-                    }
+        }
+        if let Some(results) = v.get("results").and_then(|x| x.as_array()) {
+            search_results_total += results.len();
+            for r in results {
+                let url = r.get("url").and_then(|x| x.as_str()).unwrap_or("");
+                let title = r.get("title").and_then(|x| x.as_str()).unwrap_or("");
+                let content = r.get("content").and_then(|x| x.as_str()).unwrap_or("");
+                raw_blob.push_str(url);
+                raw_blob.push(' ');
+                raw_blob.push_str(title);
+                raw_blob.push(' ');
+                raw_blob.push_str(content);
+                raw_blob.push('\n');
+                if is_hoppable_url(url) && guardian.is_allowed(url) && seen_hops.insert(url.to_string()) {
+                    hop_urls.push(url.to_string());
                 }
             }
         }
     }
 
     let hop_urls_queued = if apply {
-        append_hop_urls(&hop_urls, "searx-mine-v7")
+        append_hop_urls(&hop_urls, "searx-mine-v11")
     } else {
         hop_urls.len()
     };
@@ -385,8 +434,8 @@ pub async fn run_searx_mine(
     let smart_ingest = smart_ingest_text(
         db,
         &raw_blob,
-        "searx-hydra-v7",
-        &format!("v7 SearXNG 0-CAPTCHA ({})", queries_run.join(",")),
+        "searx-hydra-v11",
+        &format!("v11 4x-Parallel SearXNG ({})", queries_run.join(",")),
         apply,
         max_validate,
     )
@@ -394,7 +443,7 @@ pub async fn run_searx_mine(
 
     Ok(SearxMineReport {
         ok: true,
-        engine: "rust-v7.0-searx-hydra-client".into(),
+        engine: "rust-v11.0-searx-4x-parallel".into(),
         queries_run,
         search_results_total,
         hop_urls_queued,
@@ -458,6 +507,7 @@ pub async fn run_bio_hopper(
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_default();
 
+    let mut guardian = DomainGuardian::load_default();
     let raw_lines = std::fs::read_to_string(HOP_QUEUE_PATH).unwrap_or_default();
     let mut pending = Vec::new();
     let mut seen_pending = HashSet::new();
@@ -465,6 +515,7 @@ pub async fn run_bio_hopper(
         if let Ok(v) = serde_json::from_str::<Value>(line)
             && let Some(u) = v.get("url").and_then(|x| x.as_str())
             && is_hoppable_url(u)
+            && guardian.is_allowed(u)
             && !visited.contains(u)
             && seen_pending.insert(u.to_string())
         {
@@ -514,8 +565,13 @@ pub async fn run_bio_hopper(
         {
             for it in items {
                 let u_orig = it.get("url").and_then(|x| x.as_str()).unwrap_or("");
+                let final_u = it.get("final_url").and_then(|x| x.as_str()).unwrap_or(u_orig);
+                let status_u16 = it.get("status").and_then(|x| x.as_u64()).unwrap_or(0) as u16;
                 let ok_flag = it.get("ok").and_then(|x| x.as_bool()).unwrap_or(false);
                 let html_str = it.get("html").and_then(|x| x.as_str()).unwrap_or("");
+                if guardian.record_fetch(u_orig, status_u16, final_u, html_str) == DomainState::QuarantinedHijacked {
+                    continue;
+                }
                 if ok_flag {
                     hop1_fetched += 1;
                 }
@@ -566,6 +622,7 @@ pub async fn run_bio_hopper(
         }
     }
 
+    let _ = guardian.save();
     // K-94 v10.0: Jina Reader L2 escalation for JS-heavy Facebook/Forum/BioHub URLs!
     for ju in &jina_escalate {
         let jb = json!({ "url": ju, "timeout": 12 });

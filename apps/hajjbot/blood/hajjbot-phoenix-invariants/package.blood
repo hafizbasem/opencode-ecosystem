@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_phoenix_invariants"
+    version: "11.0.0"
+    entry: "hajjbot_phoenix_invariants.main"
+}

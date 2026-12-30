@@ -1,0 +1,13 @@
+[package]
+name = "hajjbot-neural-tr"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+chrono = { workspace = true }
+hajjbot-db = { path = "../hajjbot-db" }
+hajjbot-lexicon = { path = "../hajjbot-lexicon" }
+hajjbot-vec = { path = "../hajjbot-vec" }
+serde = { workspace = true }
+serde_json = { workspace = true }

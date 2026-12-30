@@ -1,0 +1,12 @@
+[package]
+name = "hajjbot-blood-bridge"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+chrono = { workspace = true }
+parking_lot = { workspace = true }
+serde = { workspace = true }
+sha2 = { workspace = true }
+wasmtime = { workspace = true }

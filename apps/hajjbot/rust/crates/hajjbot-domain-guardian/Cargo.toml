@@ -1,0 +1,11 @@
+[package]
+name = "hajjbot-domain-guardian"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+chrono = { workspace = true }
+hajjbot-events = { path = "../hajjbot-events" }
+serde = { workspace = true }
+serde_json = { workspace = true }

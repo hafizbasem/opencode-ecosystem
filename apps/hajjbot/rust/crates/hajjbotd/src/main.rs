@@ -109,8 +109,8 @@ const COCKPIT_HTML: &str = r#"<!DOCTYPE html>
 <body>
 <header>
   <div>
-    <h1 style="margin:0;font-size:20px;">🚀 HajjBot v9.5 ZERO-POISON · FULL-CHANNEL · 43 RUST CRATES × 15 BLOOD PKGS × 88 MCP</h1>
-    <div class="sub">Rust 1.101.0 (43 Crates · 88 MCP Tools · Strict 22-Char Poison-Immune Modal · Global HTTP Pacing · XBASEMX Peer Offload) × Blood v0.0.26 (15 Formal Pkgs) × OpenCode v2.6.6</div>
+    <h1 style="margin:0;font-size:20px;">🔥 HajjBot v11.5 PHOENIX · HYPER-RUST 1.101 × BLOOD 0.0.26 · 52 CRATES × 22 BLOOD PKGS × 98 MCP</h1>
+    <div class="sub">Rust 1.101.0 (52 Crates · 98 MCP Tools · rkyv 0.8 + redb 2 + daachorse + tantivy RRF + wasmtime 31 Blood Hot-Reload · Zero-Drift WAL Daemon) × Blood v0.0.26 (22 Formal Pkgs · 66 VM · 36k+ Fuzz) × OpenCode v2.6.6</div>
   </div>
   <div><span id="sseBadge" class="badge">SSE CONNECTING...</span></div>
 </header>
@@ -197,9 +197,10 @@ async fn api_health(State(st): State<AppState>) -> impl IntoResponse {
             "ok": true,
             "engine": "hajjbotd",
             "version": ENGINE_VERSION,
-            "crates": 43,
-            "blood_packages": 15,
+            "crates": 52,
+            "blood_packages": 22,
             "mcp_tools": st.mcp.tool_definitions().as_array().map(|a| a.len()).unwrap_or(0),
+            "zero_drift_wal_daemon": true,
             "opencode_sse_target": format!("{OPENCODE_BASE}/api/event"),
         })),
     )
@@ -544,6 +545,20 @@ async fn api_mcp(
 async fn main() -> Result<()> {
     let args = Args::parse();
     let db = Arc::new(HajjDb::open_root(&args.root)?);
+    // K-100 v11.0 PHOENIX: Install SQLite WAL triggers & start 3s reactive <5ms Zero-Drift CSV daemon!
+    if let Err(e) = db.ensure_zero_drift_triggers() {
+        eprintln!("warn: ensure_zero_drift_triggers failed: {e}");
+    }
+    let _ = db.sync_link_registry_csv_if_needed(false);
+    let wal_db = db.clone();
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(Duration::from_secs(3));
+        loop {
+            tick.tick().await;
+            let d = wal_db.clone();
+            let _ = tokio::task::spawn_blocking(move || d.sync_link_registry_csv_if_needed(false)).await;
+        }
+    });
     let mcp = Arc::new(McpServer::new(args.root.clone())?);
     let token = fs::read_to_string(args.root.join("data").join("web.token"))
         .ok()

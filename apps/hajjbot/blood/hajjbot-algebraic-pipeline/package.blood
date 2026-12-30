@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_algebraic_pipeline"
+    version: "11.5.0"
+    entry: "hajjbot_algebraic_pipeline.main"
+}

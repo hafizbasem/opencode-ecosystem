@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_verify_models"
+    version: "11.5.0"
+    entry: "hajjbot_verify_models.main"
+}

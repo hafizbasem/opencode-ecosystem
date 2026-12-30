@@ -1,0 +1,14 @@
+[package]
+name = "hajjbot-chaos-proptest"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+hajjbot-ac-simd = { path = "../hajjbot-ac-simd" }
+hajjbot-blood-bridge = { path = "../hajjbot-blood-bridge" }
+hajjbot-domain-guardian = { path = "../hajjbot-domain-guardian" }
+hajjbot-neural-tr = { path = "../hajjbot-neural-tr" }
+serde = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
