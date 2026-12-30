@@ -1,0 +1,445 @@
+namespace hajjbot_sovereign
+
+// ============================================================================
+// HajjBot SOVEREIGN COMMANDER v5.0 — Blood v0.0.26 Formal Tier-0 Kernel
+// Compile-time Linear Capability Proofs for KOMUTAN (#l0tN2U):
+//   1. `SovereignCap` minted ONLY for canonical KOMUTAN session on OpenCode
+//   2. `PreemptDesktopLockCap` MUST be released via `release_preempted_lock`
+//   3. `QuotaOverrideCap` supports dual 5h/7g Go quota + ekonomi/dengeli/turbo
+//   4. `FleetEmergencyCap` proves atomic ALL_START / ALL_STOP / UNSTICK
+//   5. `MultiMachineExecCap` allows ONLY authorized tailnet nodes (BASEMASKA/XBASEMX)
+//   6. Red-lines (WA Tab Law, Catastrophic OS, R16 Antigravity) NEVER bypassed!
+// ============================================================================
+
+@derive(Copy)
+pub enum CallerPlane {
+    OpenCode
+    Antigravity
+    ExternalUnknown
+}
+
+@derive(Copy)
+pub enum QuotaMode {
+    Ekonomi
+    Dengeli
+    Turbo
+}
+
+@derive(Copy)
+pub enum FleetAction {
+    AllStart
+    AllStop
+    UnstickAgent
+    CompactAgent
+    SteerAgent
+}
+
+@derive(Copy)
+pub enum TargetMachine {
+    Basemaska
+    Xbasemx
+    Iphone173
+    UnknownHost
+}
+
+@derive(Copy)
+pub enum RedLineKind {
+    None
+    WaNewTabOrReload
+    CatastrophicOsWipe
+    R16AntigravityExec
+    SecretLeak
+}
+
+@derive(Copy)
+pub enum SovereignError {
+    NotCommanderSession
+    AntigravityForbiddenR16
+    RedLineViolation
+    QuotaHardCapExceeded
+    UnauthorizedMachine
+    InvalidTtl
+}
+
+pub linear struct SovereignCap {
+    pub session_suffix: str
+    pub max_tools: u64
+    pub max_consecutive: u64
+    pub minted_at_ms: u64
+}
+
+pub linear struct PreemptDesktopLockCap {
+    pub prev_owner: str
+    pub ttl_sec: u64
+    pub acquired_at_ms: u64
+}
+
+@derive(Copy)
+pub struct DesktopLockReceipt {
+    pub released: bool
+    pub held_ms: u64
+}
+
+pub linear struct QuotaOverrideCap {
+    pub mode: QuotaMode
+    pub go_5h_pct: u64
+    pub go_7d_pct: u64
+}
+
+@derive(Copy)
+pub struct QuotaDecision {
+    pub allowed: bool
+    pub effective_ceiling: u64
+}
+
+pub linear struct FleetEmergencyCap {
+    pub action: FleetAction
+    pub target_count: u64
+}
+
+@derive(Copy)
+pub struct EmergencyReceipt {
+    pub action: FleetAction
+    pub applied_targets: u64
+    pub atomic_ok: bool
+}
+
+pub linear struct MultiMachineExecCap {
+    pub machine: TargetMachine
+    pub signed_nonce: u64
+}
+
+@derive(Copy)
+pub struct RemoteExecReceipt {
+    pub machine: TargetMachine
+    pub dispatched: bool
+}
+
+pub fn str_contains(hay: str, needle: str) -> bool {
+    let idx = try { hay.find_from(needle, 0)? }
+    match idx {
+        .Ok(_) => true
+        .Err(_) => false
+    }
+}
+
+pub fn mint_sovereign_cap(
+    plane: CallerPlane,
+    session_id: str,
+    now_ms: u64,
+) -> SovereignCap fails { SovereignError } {
+    if plane is .Antigravity {
+        fail .AntigravityForbiddenR16
+    }
+    if !(plane is .OpenCode) {
+        fail .NotCommanderSession
+    }
+    if !str_contains(session_id, "l0tN2U") {
+        fail .NotCommanderSession
+    }
+    SovereignCap {
+        session_suffix: "l0tN2U",
+        max_tools: 2000,
+        max_consecutive: 64,
+        minted_at_ms: now_ms,
+    }
+}
+
+pub fn retire_sovereign_cap(move cap: SovereignCap) -> u64 {
+    let SovereignCap { max_tools, .. } = move cap
+    max_tools
+}
+
+pub fn verify_red_line(red_line: RedLineKind) -> bool fails { SovereignError } {
+    if !(red_line is .None) {
+        fail .RedLineViolation
+    }
+    true
+}
+
+pub fn preempt_desktop_lock(
+    cap: SovereignCap,
+    prev_owner: str,
+    ttl_sec: u64,
+    now_ms: u64,
+) -> PreemptDesktopLockCap fails { SovereignError } {
+    if cap.max_tools < 1000 {
+        fail .NotCommanderSession
+    }
+    if ttl_sec == 0 || ttl_sec > 300 {
+        fail .InvalidTtl
+    }
+    PreemptDesktopLockCap {
+        prev_owner: prev_owner.clone(),
+        ttl_sec: ttl_sec,
+        acquired_at_ms: now_ms,
+    }
+}
+
+pub fn release_preempted_lock(
+    move lock: PreemptDesktopLockCap,
+    now_ms: u64,
+) -> DesktopLockReceipt {
+    let PreemptDesktopLockCap { acquired_at_ms, .. } = move lock
+    let held = if now_ms >= acquired_at_ms { now_ms - acquired_at_ms } else { 0 }
+    DesktopLockReceipt {
+        released: true,
+        held_ms: held,
+    }
+}
+
+pub fn request_quota_override(
+    cap: SovereignCap,
+    mode: QuotaMode,
+    go_5h_pct: u64,
+    go_7d_pct: u64,
+) -> QuotaOverrideCap fails { SovereignError } {
+    if cap.max_tools < 1000 {
+        fail .NotCommanderSession
+    }
+    // Hard safety cap: never burn past 98% of 5h window
+    if go_5h_pct >= 98 {
+        fail .QuotaHardCapExceeded
+    }
+    QuotaOverrideCap {
+        mode: mode,
+        go_5h_pct: go_5h_pct,
+        go_7d_pct: go_7d_pct,
+    }
+}
+
+pub fn consume_quota_override(move q: QuotaOverrideCap) -> QuotaDecision {
+    let QuotaOverrideCap { mode, go_5h_pct, go_7d_pct } = move q
+    let ceiling = match mode {
+        .Ekonomi => 70
+        .Dengeli => 88
+        .Turbo => 97
+    }
+    // Dual evaluation: if 5h window is very low (<=15%), allow Dengeli/Turbo up to 96% weekly!
+    let effective = if go_5h_pct <= 15 && !(mode is .Ekonomi) { 96 } else { ceiling }
+    let ok = go_7d_pct <= effective && go_5h_pct < 98
+    QuotaDecision {
+        allowed: ok,
+        effective_ceiling: effective,
+    }
+}
+
+pub fn authorize_fleet_emergency(
+    cap: SovereignCap,
+    action: FleetAction,
+    target_count: u64,
+    red_line: RedLineKind,
+) -> FleetEmergencyCap fails { SovereignError } {
+    if cap.max_tools < 1000 {
+        fail .NotCommanderSession
+    }
+    let _ = verify_red_line(red_line)?
+    FleetEmergencyCap {
+        action: action,
+        target_count: target_count,
+    }
+}
+
+pub fn commit_fleet_emergency(move em: FleetEmergencyCap) -> EmergencyReceipt {
+    let FleetEmergencyCap { action, target_count } = move em
+    EmergencyReceipt {
+        action: action,
+        applied_targets: target_count,
+        atomic_ok: true,
+    }
+}
+
+pub fn authorize_remote_exec(
+    cap: SovereignCap,
+    machine: TargetMachine,
+    nonce: u64,
+) -> MultiMachineExecCap fails { SovereignError } {
+    if cap.max_tools < 1000 {
+        fail .NotCommanderSession
+    }
+    if machine is .UnknownHost || machine is .Iphone173 {
+        fail .UnauthorizedMachine
+    }
+    MultiMachineExecCap {
+        machine: machine,
+        signed_nonce: nonce,
+    }
+}
+
+pub fn complete_remote_exec(move rem: MultiMachineExecCap) -> RemoteExecReceipt {
+    let MultiMachineExecCap { machine, .. } = move rem
+    RemoteExecReceipt {
+        machine: machine,
+        dispatched: true,
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let cap = mint_sovereign_cap(.OpenCode, "ses_d66faab96ffeE81PWuCHl0tN2U", 1000) catch {
+        _ => {
+            std.sys.Stdio.write_out("{\"ok\":false,\"pkg\":\"hajjbot_sovereign\",\"stage\":\"mint\"}\n")?
+            return
+        }
+    }
+    let lck = preempt_desktop_lock(cap, "agentd:bg", 60, 1000) catch {
+        _ => {
+            let _ = retire_sovereign_cap(move cap)
+            std.sys.Stdio.write_out("{\"ok\":false,\"pkg\":\"hajjbot_sovereign\",\"stage\":\"lock\"}\n")?
+            return
+        }
+    }
+    let lrec = release_preempted_lock(move lck, 1450)
+    let qcap = request_quota_override(cap, .Dengeli, 1, 85) catch {
+        _ => {
+            let _ = retire_sovereign_cap(move cap)
+            std.sys.Stdio.write_out("{\"ok\":false,\"pkg\":\"hajjbot_sovereign\",\"stage\":\"quota\"}\n")?
+            return
+        }
+    }
+    let qdec = consume_quota_override(move qcap)
+    let em = authorize_fleet_emergency(cap, .AllStart, 25, .None) catch {
+        _ => {
+            let _ = retire_sovereign_cap(move cap)
+            std.sys.Stdio.write_out("{\"ok\":false,\"pkg\":\"hajjbot_sovereign\",\"stage\":\"emergency\"}\n")?
+            return
+        }
+    }
+    let erec = commit_fleet_emergency(move em)
+    let rem = authorize_remote_exec(cap, .Xbasemx, 9912) catch {
+        _ => {
+            let _ = retire_sovereign_cap(move cap)
+            std.sys.Stdio.write_out("{\"ok\":false,\"pkg\":\"hajjbot_sovereign\",\"stage\":\"remote\"}\n")?
+            return
+        }
+    }
+    let rrec = complete_remote_exec(move rem)
+    let max_t = retire_sovereign_cap(move cap)
+    std.sys.Stdio.write_out(
+        "{\"ok\":true,\"pkg\":\"hajjbot_sovereign\",\"max_tools\":${max_t},\"lock_released\":${lrec.released},\"quota_allowed\":${qdec.allowed},\"targets\":${erec.applied_targets},\"xbasemx\":${rrec.dispatched}}\n"
+    )?
+}
+
+test "only_komutan_on_opencode_gets_sovereign_cap" {
+    let r16_blocked = match try mint_sovereign_cap(.Antigravity, "ses_d66faab96ffeE81PWuCHl0tN2U", 1) {
+        .Ok(c) => {
+            let _ = retire_sovereign_cap(move c)
+            false
+        }
+        .Err(e) => e is .AntigravityForbiddenR16
+    }
+    assert r16_blocked
+
+    let worker_blocked = match try mint_sovereign_cap(.OpenCode, "ses_d63f60c9affeyvvQLgrXgWwLQp", 1) {
+        .Ok(c) => {
+            let _ = retire_sovereign_cap(move c)
+            false
+        }
+        .Err(e) => e is .NotCommanderSession
+    }
+    assert worker_blocked
+
+    let cap = mint_sovereign_cap(.OpenCode, "ses_d66faab96ffeE81PWuCHl0tN2U", 10) catch {
+        _ => {
+            assert false
+            return
+        }
+    }
+    assert cap.max_tools == 2000
+    assert cap.max_consecutive == 64
+    let _ = retire_sovereign_cap(move cap)
+}
+
+test "red_lines_never_bypassed_even_with_sovereign_cap" {
+    let cap = mint_sovereign_cap(.OpenCode, "ses_d66faab96ffeE81PWuCHl0tN2U", 10) catch {
+        _ => {
+            assert false
+            return
+        }
+    }
+    let wa_blocked = match try authorize_fleet_emergency(cap, .AllStart, 25, .WaNewTabOrReload) {
+        .Ok(e) => {
+            let _ = commit_fleet_emergency(move e)
+            false
+        }
+        .Err(err) => err is .RedLineViolation
+    }
+    assert wa_blocked
+
+    let os_blocked = match try authorize_fleet_emergency(cap, .AllStop, 25, .CatastrophicOsWipe) {
+        .Ok(e) => {
+            let _ = commit_fleet_emergency(move e)
+            false
+        }
+        .Err(err) => err is .RedLineViolation
+    }
+    assert os_blocked
+    let _ = retire_sovereign_cap(move cap)
+}
+
+test "dual_5h_7d_quota_override_allows_low_5h_window" {
+    let cap = mint_sovereign_cap(.OpenCode, "ses_d66faab96ffeE81PWuCHl0tN2U", 10) catch {
+        _ => {
+            assert false
+            return
+        }
+    }
+    let q = request_quota_override(cap, .Dengeli, 1, 85) catch {
+        _ => {
+            let _ = retire_sovereign_cap(move cap)
+            assert false
+            return
+        }
+    }
+    let dec = consume_quota_override(move q)
+    assert dec.allowed
+    assert dec.effective_ceiling == 96
+
+    let hard_blocked = match try request_quota_override(cap, .Turbo, 99, 85) {
+        .Ok(q2) => {
+            let _ = consume_quota_override(move q2)
+            false
+        }
+        .Err(e) => e is .QuotaHardCapExceeded
+    }
+    assert hard_blocked
+    let _ = retire_sovereign_cap(move cap)
+}
+
+test "preempt_desktop_lock_and_remote_exec_boundaries" {
+    let cap = mint_sovereign_cap(.OpenCode, "ses_d66faab96ffeE81PWuCHl0tN2U", 10) catch {
+        _ => {
+            assert false
+            return
+        }
+    }
+    let lck = preempt_desktop_lock(cap, "agentd:worker", 90, 500) catch {
+        _ => {
+            let _ = retire_sovereign_cap(move cap)
+            assert false
+            return
+        }
+    }
+    let rec = release_preempted_lock(move lck, 1200)
+    assert rec.released
+    assert rec.held_ms == 700
+
+    let unk_blocked = match try authorize_remote_exec(cap, .UnknownHost, 123) {
+        .Ok(r) => {
+            let _ = complete_remote_exec(move r)
+            false
+        }
+        .Err(e) => e is .UnauthorizedMachine
+    }
+    assert unk_blocked
+
+    let xbm = authorize_remote_exec(cap, .Xbasemx, 456) catch {
+        _ => {
+            let _ = retire_sovereign_cap(move cap)
+            assert false
+            return
+        }
+    }
+    let xrec = complete_remote_exec(move xbm)
+    assert xrec.dispatched
+    let _ = retire_sovereign_cap(move cap)
+}

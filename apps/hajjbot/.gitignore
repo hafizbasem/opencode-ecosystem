@@ -1,0 +1,85 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+
+# Live SQLite DB, WAL/SHM, secrets, runtime locks/loops & backups (never commit live DB, tokens, or raw invites)
+data/*.sqlite3
+data/*.sqlite3-wal
+data/*.sqlite3-shm
+data/web.token
+data/web.token.tmp
+data/mcp_epoch.json
+data/topics.json
+data/pinned_sessions.json
+data/linked_devices_baseline.json
+data/campaign_ledger.jsonl
+data/campaign_optout.json
+data/daily_digest_state.json
+data/wa_scan_checkpoint.json
+data/inbox_ledger.jsonl
+data/outbox_ledger.jsonl
+STOP-COORDINATOR.txt
+data/backups/
+data/archives/
+data/loops/
+data/imports/
+data/agent_inbox/
+data/screenshot_audit_cache.json
+lists/
+
+# Operational inbox, generated reports & runtime logs (keep template md)
+inbox/
+reports/
+logs/*
+!logs/opencode-usage-template.md
+*.log
+result.json
+
+# Ephemeral handoff scratchpads (keep ANTIGRAVITY-DEVIR.md & ANTIGRAVITYBULGULAR.md tracked)
+ANTIGRAVITY-GOREV.md
+ANTIGRAVITY-EK-GOREV.md
+SORUNLAR-VE-EKSIKLER.md
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.tmp
+
+# Round-14 iletisim/otonomi runtime dosyalari
+data/agent_presence.json
+data/bus_threads.json
+data/nudge_queue.jsonl
+data/agents_chat_mirror_ledger.jsonl
+data/m5_approval_queue.json
+data/agent_goals/
+data/agent_peer_memory/
+logs/autonomy-decisions.jsonl
+logs/conflict-decisions.jsonl
+logs/daily-standup.jsonl
+logs/automation-migration-plan.json
+logs/round14-progress.json
+logs/round14-full-mesh-matrix.json
+logs/round14-autonomy-proofs.json
+logs/web-daemon.log*
+
+# Round-19/20 arama & pencere runtime dosyalari
+data/search_cache.json
+data/search_engines_state.json
+data/search_fts.sqlite3
+data/search_fts.sqlite3-wal
+data/search_fts.sqlite3-shm
+data/search_domain_rep.json
+data/workspace_snapshots.json
+
+# APEX-FLEET v3.0 (Rust 1.101.0 + Blood v0.0.26 + Wasmtime) build artifacts & runtime state
+rust/target/
+rust/target_stage/
+skills/wasm-src/*/target/
+blood/*/.blood/
+blood/*/*.exe
+logs/runtime/
+logs/hajjbot-plugin.jsonl
+logs/alarms-resolved.jsonl

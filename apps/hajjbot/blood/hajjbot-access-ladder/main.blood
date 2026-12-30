@@ -1,0 +1,113 @@
+namespace hajjbot_access_ladder
+
+// ============================================================================
+// HajjBot v8.0 APEX-OMNI-15X — Blood v0.0.26 Formal 4-Tier Access Ladder Proof
+// Guarantees:
+//   1. Linear `FetchPermit` MUST be consumed into a `TierAction`
+//   2. Strictly monotonic escalation: L1_Primp -> L2_Jina -> L3_Archive -> L4_Chrome -> Exhausted
+//   3. PERMANENT WA TAB LAW: NEVER opens or reloads `web.whatsapp.com` / `chat.whatsapp.com` tabs!
+// ============================================================================
+
+@derive(Copy)
+pub enum AccessTier {
+    L1PrimpBoringSsl
+    L2JinaReader
+    L3ArchiveCdx
+    L4ChromeCdp
+    Exhausted
+}
+
+@derive(Copy)
+pub enum LadderError {
+    WaTabLawViolation
+    MaxHopsExceeded
+}
+
+@derive(Copy)
+pub struct FetchRequest {
+    pub current_tier: AccessTier
+    pub http_status: u64
+    pub html_bytes: u64
+    pub is_whatsapp_origin: bool
+    pub hop_depth: u64
+}
+
+pub linear struct FetchPermit {
+    pub req: FetchRequest
+}
+
+@derive(Copy)
+pub struct LadderDecision {
+    pub next_tier: AccessTier
+    pub should_retry: bool
+}
+
+pub fn request_escalation(req: FetchRequest) -> FetchPermit fails { LadderError } {
+    if req.is_whatsapp_origin {
+        fail .WaTabLawViolation
+    }
+    if req.hop_depth > 3 {
+        fail .MaxHopsExceeded
+    }
+    FetchPermit { req: req }
+}
+
+pub fn decide_and_consume(move permit: FetchPermit) -> LadderDecision {
+    let FetchPermit { req } = move permit
+    if req.http_status >= 200 && req.http_status < 300 && req.html_bytes >= 1024 {
+        return LadderDecision { next_tier: req.current_tier, should_retry: false }
+    }
+    match req.current_tier {
+        .L1PrimpBoringSsl => LadderDecision { next_tier: .L2JinaReader, should_retry: true }
+        .L2JinaReader => LadderDecision { next_tier: .L3ArchiveCdx, should_retry: true }
+        .L3ArchiveCdx => LadderDecision { next_tier: .L4ChromeCdp, should_retry: true }
+        .L4ChromeCdp => LadderDecision { next_tier: .Exhausted, should_retry: false }
+        .Exhausted => LadderDecision { next_tier: .Exhausted, should_retry: false }
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = request_escalation(FetchRequest {
+        current_tier: .L1PrimpBoringSsl,
+        http_status: 403,
+        html_bytes: 0,
+        is_whatsapp_origin: false,
+        hop_depth: 1,
+    }) catch {
+        _ => {
+            std.sys.Stdio.write_out("{\"ok\":false}\n")?
+            return
+        }
+    }
+    let d = decide_and_consume(move p)
+    std.sys.Stdio.write_out("{\"ok\":true,\"pkg\":\"hajjbot_access_ladder\",\"retry\":${d.should_retry}}\n")?
+}
+
+test "escalates_l1_to_l2_on_403" {
+    let p = request_escalation(FetchRequest {
+        current_tier: .L1PrimpBoringSsl, http_status: 403, html_bytes: 0,
+        is_whatsapp_origin: false, hop_depth: 1,
+    }) catch { _ => { assert false; return } }
+    let d = decide_and_consume(move p)
+    assert d.next_tier is .L2JinaReader && d.should_retry
+}
+
+test "blocks_whatsapp_origin_tab_violation" {
+    let blocked = match try request_escalation(FetchRequest {
+        current_tier: .L1PrimpBoringSsl, http_status: 200, html_bytes: 0,
+        is_whatsapp_origin: true, hop_depth: 1,
+    }) {
+        .Ok(p) => { let _ = decide_and_consume(move p); false }
+        .Err(e) => e is .WaTabLawViolation
+    }
+    assert blocked
+}
+
+test "stops_cleanly_at_exhausted" {
+    let p = request_escalation(FetchRequest {
+        current_tier: .L4ChromeCdp, http_status: 0, html_bytes: 0,
+        is_whatsapp_origin: false, hop_depth: 2,
+    }) catch { _ => { assert false; return } }
+    let d = decide_and_consume(move p)
+    assert d.next_tier is .Exhausted && !d.should_retry
+}

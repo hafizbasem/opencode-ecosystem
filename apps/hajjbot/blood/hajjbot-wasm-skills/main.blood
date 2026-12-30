@@ -1,0 +1,83 @@
+namespace hajjbot_wasm_skills
+
+// ============================================================================
+// HajjBot v6.0 — Blood v0.0.26 Hot-Reloadable Skill Scorer (WASM + Bench Ready)
+// Pure deterministic TR Islamic & invite URL quality scorer.
+// ============================================================================
+
+@derive(Copy)
+pub struct CandidateInput {
+    pub has_tr_char: bool
+    pub is_tr_lang: bool
+}
+
+@derive(Copy)
+pub struct SkillScore {
+    pub score: i64
+    pub accept: bool
+    pub spam: bool
+}
+
+pub fn has_substr(hay: str, needle: str) -> bool {
+    let idx = try { hay.find_from(needle, 0)? }
+    match idx {
+        .Ok(_) => true
+        .Err(_) => false
+    }
+}
+
+pub fn score_tr_candidate(norm_title: str, inp: CandidateInput) -> SkillScore {
+    if has_substr(norm_title, "forex")
+        || has_substr(norm_title, "kripto")
+        || has_substr(norm_title, "bahis")
+        || has_substr(norm_title, "sciparadigm")
+        || has_substr(norm_title, "veli ")
+        || has_substr(norm_title, "gazete")
+        || has_substr(norm_title, "pasar")
+        || has_substr(norm_title, "toserba")
+    {
+        return SkillScore { score: -100, accept: false, spam: true }
+    }
+
+    let s: i64 = 0
+    let domain_ok = false
+    if has_substr(norm_title, "umre") { s = s + 28; domain_ok = true }
+    if has_substr(norm_title, "hac") { s = s + 24; domain_ok = true }
+    if has_substr(norm_title, "mekke") || has_substr(norm_title, "medine") { s = s + 25; domain_ok = true }
+    if has_substr(norm_title, "kuran") || has_substr(norm_title, "hatim") { s = s + 22; domain_ok = true }
+    if has_substr(norm_title, "secde") || has_substr(norm_title, "namaz") { s = s + 20; domain_ok = true }
+    if has_substr(norm_title, "islam") || has_substr(norm_title, "ilahiyat") { s = s + 20; domain_ok = true }
+    if has_substr(norm_title, "diyanet") || has_substr(norm_title, "kafile") { s = s + 20; domain_ok = true }
+    if has_substr(norm_title, "hadis") || has_substr(norm_title, "tefsir") { s = s + 20; domain_ok = true }
+    if has_substr(norm_title, "kudus") || has_substr(norm_title, "filistin") { s = s + 18; domain_ok = true }
+    if has_substr(norm_title, "agd") || has_substr(norm_title, "mahmud sami") { s = s + 20; domain_ok = true }
+
+    let tr_ok = false
+    if inp.has_tr_char { s = s + 18; tr_ok = true }
+    if inp.is_tr_lang { s = s + 12; tr_ok = true }
+    if has_substr(norm_title, "turkiye") || has_substr(norm_title, "grubu") { s = s + 10; tr_ok = true }
+
+    let accept = domain_ok && tr_ok && s >= 28
+    SkillScore { score: s, accept: accept, spam: false }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let r = score_tr_candidate("alinlar secdeye kuran sohbeti", CandidateInput { has_tr_char: true, is_tr_lang: true })
+    std.sys.Stdio.write_out(
+        "{\"ok\":true,\"pkg\":\"hajjbot_wasm_skills\",\"accept\":${r.accept},\"score\":${r.score}}\n"
+    )?
+}
+
+test "wasm_skill_accepts_turkish_islamic_and_rejects_spam_or_secular" {
+    let g1 = score_tr_candidate("alinlar secdeye", CandidateInput { has_tr_char: true, is_tr_lang: true })
+    assert g1.accept && g1.score >= 40
+
+    let g2 = score_tr_candidate("bireysel umre rehberi mekke medine", CandidateInput { has_tr_char: true, is_tr_lang: true })
+    assert g2.accept && g2.score >= 70
+
+    let b1 = score_tr_candidate("sciparadigm bilim felsefe sohbet grubu", CandidateInput { has_tr_char: true, is_tr_lang: true })
+    assert !b1.accept && b1.spam
+
+    let b2 = score_tr_candidate("pasar umroh jakarta", CandidateInput { has_tr_char: false, is_tr_lang: false })
+    assert !b2.accept && b2.spam
+}

@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_pace_fsm"
+    version: "7.0.0"
+    entry: "hajjbot_pace_fsm.main"
+}

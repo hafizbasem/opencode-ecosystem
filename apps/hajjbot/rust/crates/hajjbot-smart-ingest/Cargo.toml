@@ -1,0 +1,20 @@
+[package]
+name = "hajjbot-smart-ingest"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+futures-util = "0.3"
+hajjbot-db = { path = "../hajjbot-db" }
+hajjbot-lexicon = { path = "../hajjbot-lexicon" }
+hajjbot-parse = { path = "../hajjbot-parse" }
+hajjbot-types = { path = "../hajjbot-types" }
+hajjbot-vec = { path = "../hajjbot-vec" }
+regex.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip", "brotli", "http2"] }
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

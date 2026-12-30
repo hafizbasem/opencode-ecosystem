@@ -1,0 +1,39 @@
+[package]
+name = "hajjbotd"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "hajjbotd"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+axum = "0.8"
+clap.workspace = true
+futures-util = "0.3"
+hajjbot-analytics-duck = { path = "../hajjbot-analytics-duck" }
+hajjbot-brain = { path = "../hajjbot-brain" }
+hajjbot-cdp = { path = "../hajjbot-cdp" }
+hajjbot-core = { path = "../hajjbot-core" }
+hajjbot-db = { path = "../hajjbot-db" }
+hajjbot-discovery = { path = "../hajjbot-discovery" }
+hajjbot-events = { path = "../hajjbot-events" }
+hajjbot-hygiene = { path = "../hajjbot-hygiene" }
+hajjbot-mcp = { path = "../hajjbot-mcp" }
+hajjbot-mcp-app = { path = "../hajjbot-mcp-app" }
+hajjbot-mission-dag = { path = "../hajjbot-mission-dag" }
+hajjbot-nexus = { path = "../hajjbot-nexus" }
+hajjbot-omni-bridge = { path = "../hajjbot-omni-bridge" }
+hajjbot-opencode-sse = { path = "../hajjbot-opencode-sse" }
+hajjbot-pulse-push = { path = "../hajjbot-pulse-push" }
+hajjbot-security = { path = "../hajjbot-security" }
+hajjbot-sovereign-os = { path = "../hajjbot-sovereign-os" }
+hajjbot-types = { path = "../hajjbot-types" }
+hajjbot-wasm = { path = "../hajjbot-wasm" }
+hajjbot-win = { path = "../hajjbot-win" }
+hajjbot-xray = { path = "../hajjbot-xray" }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-stream = "0.1"

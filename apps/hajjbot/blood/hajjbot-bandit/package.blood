@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_bandit"
+    version: "4.6.0"
+    entry: "hajjbot_bandit.main"
+}

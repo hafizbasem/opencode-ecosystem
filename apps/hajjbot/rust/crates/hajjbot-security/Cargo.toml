@@ -1,0 +1,13 @@
+[package]
+name = "hajjbot-security"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+chrono.workspace = true
+hajjbot-types = { path = "../hajjbot-types" }
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+windows-sys.workspace = true

@@ -1,0 +1,90 @@
+namespace hajjbot_hydra_budget
+
+// ============================================================================
+// HajjBot v7.0 HYDRA-10X — Blood v0.0.26 Formal 10-Engine Budget Allocator
+// ============================================================================
+
+@derive(Copy)
+pub enum BudgetAction {
+    Boost2x
+    Normal1x
+    Explore
+    Cooldown24h
+}
+
+@derive(Copy)
+pub struct ArmMetrics {
+    pub total_attempts: u64
+    pub wins_tr: u64
+    pub open_chat_wins: u64
+    pub queue_depth: u64
+}
+
+pub linear struct EnginePermit {
+    pub metrics: ArmMetrics
+}
+
+@derive(Copy)
+pub struct BudgetDecision {
+    pub action: BudgetAction
+    pub max_pages: u64
+    pub open_chat_priority_bonus: u64
+}
+
+pub fn issue_permit(m: ArmMetrics) -> EnginePermit {
+    EnginePermit { metrics: m }
+}
+
+pub fn allocate_and_consume(move permit: EnginePermit) -> BudgetDecision {
+    let EnginePermit { metrics } = move permit
+    if metrics.queue_depth >= 400 {
+        return BudgetDecision { action: .Explore, max_pages: 4, open_chat_priority_bonus: 25 }
+    }
+    if metrics.total_attempts < 10 {
+        return BudgetDecision { action: .Explore, max_pages: 12, open_chat_priority_bonus: 15 }
+    }
+    let win_pct = (metrics.wins_tr * 100) / metrics.total_attempts
+    if metrics.total_attempts >= 30 && win_pct < 3 {
+        return BudgetDecision { action: .Cooldown24h, max_pages: 0, open_chat_priority_bonus: 0 }
+    }
+    if win_pct >= 30 {
+        let bonus = if metrics.open_chat_wins * 2 >= metrics.wins_tr { 25 } else { 15 }
+        return BudgetDecision { action: .Boost2x, max_pages: 24, open_chat_priority_bonus: bonus }
+    }
+    BudgetDecision { action: .Normal1x, max_pages: 12, open_chat_priority_bonus: 10 }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = issue_permit(ArmMetrics {
+        total_attempts: 25,
+        wins_tr: 12,
+        open_chat_wins: 8,
+        queue_depth: 20,
+    })
+    let d = allocate_and_consume(move p)
+    std.sys.Stdio.write_out("{\"ok\":true,\"pkg\":\"hajjbot_hydra_budget\",\"max_pages\":${d.max_pages},\"bonus\":${d.open_chat_priority_bonus}}\n")?
+}
+
+test "boost_winning_engine" {
+    let p = issue_permit(ArmMetrics {
+        total_attempts: 20, wins_tr: 9, open_chat_wins: 6, queue_depth: 10,
+    })
+    let d = allocate_and_consume(move p)
+    assert d.action is .Boost2x && d.max_pages == 24 && d.open_chat_priority_bonus == 25
+}
+
+test "cooldown_dead_engine" {
+    let p = issue_permit(ArmMetrics {
+        total_attempts: 50, wins_tr: 1, open_chat_wins: 0, queue_depth: 5,
+    })
+    let d = allocate_and_consume(move p)
+    assert d.action is .Cooldown24h && d.max_pages == 0
+}
+
+test "backpressure_throttles_when_queue_full" {
+    let p = issue_permit(ArmMetrics {
+        total_attempts: 20, wins_tr: 15, open_chat_wins: 10, queue_depth: 450,
+    })
+    let d = allocate_and_consume(move p)
+    assert d.action is .Explore && d.max_pages == 4
+}

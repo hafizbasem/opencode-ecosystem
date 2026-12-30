@@ -1,0 +1,9 @@
+[package]
+name = "hajjbot-vec"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+petgraph.workspace = true
+serde.workspace = true
+unicode-normalization.workspace = true

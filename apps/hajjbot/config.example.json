@@ -1,0 +1,467 @@
+{
+  "name": "hajjbot",
+  "version": "7.0.0",
+  "timezone": "Europe/Istanbul",
+  "timezone_offset_hours": 3,
+  "paths": {
+    "db": "data/hajjbot.sqlite3",
+    "events": "logs/events.jsonl",
+    "log": "logs/log.txt",
+    "research_log": "logs/research-log.jsonl",
+    "report": "logs/report-latest.md",
+    "inbox": "inbox",
+    "reports_dir": "reports",
+    "agent_prompt": "research/AGENT_TEMPLATE.md"
+  },
+  "pace": {
+    "min_interval_seconds": 195,
+    "jitter_seconds": 30,
+    "daily_cap": 120,
+    "max_codes_per_run": 6,
+    "rate_limit_cooldown_hours": 6,
+    "lock_lease_seconds": 420,
+    "research_lock_lease_seconds": 900,
+    "join_wait_budget_seconds": 65
+  },
+  "validation": {
+    "threads": 12,
+    "timeout_sec": 10,
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+  },
+  "research": {
+    "default_batch_size": 5,
+    "queue_saturation_cap": 800
+  },
+  "queue_priority": {
+    "enabled": true,
+    "block_off_topic": true,
+    "tr_only_join": true,
+    "max_same_lang_per_batch": 3,
+    "expire_risk_days": 7,
+    "stale_penalty_days": 14,
+    "lang_weights": {
+      "tr": 40,
+      "ar": 22,
+      "en": 18,
+      "id": 12,
+      "ur": 12,
+      "fr": 10,
+      "ru": 10,
+      "bn": 8,
+      "hi": 8,
+      "ms": 8,
+      "ml": 8,
+      "mul": 10
+    }
+  },
+  "staging": {
+    "enabled": true,
+    "chat_name": "LINK",
+    "chat_match": "LINK",
+    "fallback_direct": false
+  },
+  "channels": {
+    "enabled": true,
+    "comptia_retired": true,
+    "allow_legacy_fallback": false,
+    "legacy_chat": "CompTIA",
+    "groups": {
+      "staging": {
+        "chat_name": "LINK",
+        "match_prefixes": [
+          "LINK"
+        ],
+        "icon_file": "C:\\COMPUTERUSEAGENT\\hajjbot-assets\\icon-link.png",
+        "temp_icon_file": "hajjbot-icons\\icon-link.png",
+        "purpose": "Davet linki yapistirma, sohbetten hizli tiklama (~21sn) ve tur sonucu",
+        "created": true,
+        "icon_set": true
+      },
+      "celebrations": {
+        "chat_name": "HajjBot · Katılımlar",
+        "match_prefixes": [
+          "HajjBot · Katılımlar",
+          "HajjBot Katilimlar",
+          "Katılımlar"
+        ],
+        "icon_file": "C:\\COMPUTERUSEAGENT\\hajjbot-assets\\icon-katilimlar.png",
+        "temp_icon_file": "hajjbot-icons\\icon-katilimlar.png",
+        "purpose": "Yeni sohbet acik (joined) grup katilim kutlamalari",
+        "created": true,
+        "icon_set": true
+      },
+      "status": {
+        "chat_name": "HajjBot · Durum & Rapor",
+        "match_prefixes": [
+          "HajjBot · Durum & Rapor",
+          "HajjBot Durum",
+          "Durum & Rapor"
+        ],
+        "icon_file": "C:\\COMPUTERUSEAGENT\\hajjbot-assets\\icon-durum.png",
+        "temp_icon_file": "hajjbot-icons\\icon-durum.png",
+        "purpose": "Periyodik durum ozetleri, kuyruk metrikleri ve gunluk raporlar",
+        "created": true,
+        "icon_set": true
+      },
+      "alerts": {
+        "chat_name": "HajjBot · Uyarı & Watchdog",
+        "match_prefixes": [
+          "HajjBot · Uyarı & Watchdog",
+          "HajjBot Uyari",
+          "Uyarı & Watchdog"
+        ],
+        "icon_file": "C:\\COMPUTERUSEAGENT\\hajjbot-assets\\icon-uyari.png",
+        "temp_icon_file": "hajjbot-icons\\icon-uyari.png",
+        "purpose": "Rate limit, validate_alarm, split-brain pause ve watchdog alarmlari",
+        "created": true,
+        "icon_set": true
+      },
+      "command": {
+        "chat_name": "HajjBot · Komut",
+        "match_prefixes": [
+          "HajjBot · Komut",
+          "HajjBot Komut"
+        ],
+        "icon_file": "C:\\COMPUTERUSEAGENT\\hajjbot-assets\\icon-komut.png",
+        "temp_icon_file": "hajjbot-icons\\icon-komut.png",
+        "purpose": "Kullanici ile iki yonlu komut ve sohbet kanali (CompTIA yerine)",
+        "created": true,
+        "icon_set": true
+      },
+      "research": {
+        "chat_name": "HajjBot · Araştırma",
+        "match_prefixes": [
+          "HajjBot · Araştırma",
+          "HajjBot Arastirma"
+        ],
+        "icon_file": "C:\\COMPUTERUSEAGENT\\hajjbot-assets\\icon-arastirma.png",
+        "temp_icon_file": "hajjbot-icons\\icon-arastirma.png",
+        "purpose": "17 arastirma paketinin yeni kaynak, verim ve yuksek-dupe ozetleri",
+        "created": true,
+        "icon_set": true
+      },
+      "opencode": {
+        "chat_name": "OpenCode · Kullanım",
+        "match_prefixes": [
+          "OpenCode · Kullanım",
+          "OpenCode"
+        ],
+        "icon_file": "C:\\COMPUTERUSEAGENT\\hajjbot-assets\\icon-opencode.png",
+        "temp_icon_file": "hajjbot-icons\\icon-opencode.png",
+        "purpose": "OpenCode token ve Go kullanimi bildirimleri (saatlik, 10M esikleri)",
+        "created": true,
+        "icon_set": false
+      },
+      "agents_chat": {
+        "chat_name": "🤖 Ajanlar Konuşuyor",
+        "match_prefixes": [
+          "Ajanlar",
+          "🤖 Ajanlar Konuşuyor",
+          "Ajanlar Konuşuyor",
+          "Ajanlar Konusuyor"
+        ],
+        "icon_file": "C:\\COMPUTERUSEAGENT\\hajjbot-assets\\icon-ajanlar.png",
+        "temp_icon_file": "hajjbot-icons\\icon-ajanlar.png",
+        "purpose": "Ajanlar arasi cift yonlu koordinasyon sohbeti (davet gelmeden grup arama/olusturma YASAK)",
+        "created": true,
+        "icon_set": true,
+        "invite_pending": true
+      }
+    }
+  },
+  "maintenance": {
+    "backup_keep": 14,
+    "backup_keep_manual": 10,
+    "log_max_bytes": 2097152,
+    "log_keep": 3,
+    "mask_file_logs": true
+  },
+  "tabs": {
+    "whatsapp": "wa-web",
+    "whatsapp_group": "wa-join",
+    "whatsapp_named_id": "wa-join",
+    "research": "research",
+    "research_group": "wa-research",
+    "extra_group": "wa-fb"
+  },
+  "browse_policy": {
+    "window": "current",
+    "grouping": "shared",
+    "groupCollapse": "off",
+    "idleMinutes": 10,
+    "muteTabs": "on",
+    "handoffNotifications": "always",
+    "wa_keep_open": true,
+    "wa_keep_visible": true,
+    "wa_allowed_origins": [
+      "https://web.whatsapp.com",
+      "https://chat.whatsapp.com"
+    ]
+  },
+  "screen_layout": {
+    "default_profile": "tri-command",
+    "never_minimize_chrome": true,
+    "max_chrome_windows": 1,
+    "single_foreground_owner": true,
+    "dwm_border_compensation": true
+  },
+  "automation": {
+    "name": "HajjBot · Join Ajanı (5 dk, ayrı oturum)",
+    "interval_minutes": 5
+  },
+  "web": {
+    "host": "127.0.0.1",
+    "port": 8765,
+    "auth_required": true
+  },
+  "agent_schedules": {
+    "join": {
+      "automation_id": "aut_29c36a289001UFTf4ZRW5QJ5WO",
+      "session": "ses_d63f60c9affeyvvQLgrXgWwLQp",
+      "label": "🤝 [T2] KATILIM · TR Akıllı Join (5 dk, Code-Gate)",
+      "interval_minutes": 5,
+      "action_type": "code",
+      "role": "join",
+      "note": "R18 CODE-GATE: 5 dk (=300s guard) · WA sekmesi Agents disindayken 0 LLM token, baglaninca aninda KATILIM uyandirir"
+    },
+    "research": {
+      "automation_id": "aut_29c36ae720010Drop7PBOQDKW8",
+      "session": "ses_d63f60c93ffeyNUbYrt1yDdyTc",
+      "label": "🧭 [T2] KAŞİF · 17-Paket & Çok-Konulu Araştırma (5 dk, Code-Gate)",
+      "interval_minutes": 45,
+      "action_type": "code",
+      "role": "arastirma",
+      "note": "R18 CODE-GATE: Kuyruk>=800 veya Go>=%75 iken 0 LLM token; uygunsa KASIF'i uyandirir"
+    },
+    "validate": {
+      "automation_id": "aut_29c0bce76001UwMjXjepx2UeNj",
+      "session": "ses_d63f60c8effeCawdrKZTGSba3n",
+      "label": "🧪 [T1-CODE] DOĞRULAMA · Sıfır-Token Link Testi (6 dk)",
+      "interval_minutes": 6,
+      "action_type": "code",
+      "role": "validate",
+      "note": "R18 CODE-MODE: 0 LLM token · deterministik outbox+HTTP dogrulama"
+    },
+    "report": {
+      "automation_id": "aut_29c0bb925001QJ5MgTtzJFVRcv",
+      "session": "ses_d63f60c89ffeD1LwlrN1WkZb1G",
+      "label": "📊 [T1-CODE] RAPOR · Sıfır-Token Özet & Standup (30 dk)",
+      "interval_minutes": 30,
+      "action_type": "code",
+      "role": "rapor",
+      "note": "R18 CODE-MODE: 0 LLM token · delta rapor + maskeli ozet"
+    },
+    "comptia_bridge": {
+      "automation_id": "aut_29c0bed5300169seo3ADkvEDo2",
+      "session": "ses_d63f5cbd2ffe7ji32HTtwIXyz7",
+      "label": "🌉 [T2] KÖPRÜ · Çok-Kanallı WA I/O (2 dk, Code-Gate)",
+      "interval_minutes": 2,
+      "action_type": "code",
+      "role": "kopru",
+      "note": "R18 CODE-GATE (#1 token tuketicisi 399M->0 idle!): 2 dk · pending>0 VE active_targets>0 olunca KOPRU uyandirir"
+    },
+    "comptia_chat": {
+      "automation_id": "aut_29c0bb34b001nIxF88nk1MZMp1",
+      "session": "ses_d63f60c84ffefBwzOVyXd4MC2A",
+      "label": "💬 [T1-CODE] KOMUT · Sıfır-Token Sohbet & NFKC (2 dk)",
+      "interval_minutes": 2,
+      "action_type": "code",
+      "role": "komut",
+      "note": "R18 CODE-MODE: 0 LLM token (yalniz LLM gerektiren serbest soruda uyandirir)"
+    },
+    "auditor": {
+      "automation_id": "aut_29c6011650017OG0BqYTIhul9J",
+      "session": "ses_d63a02f6effeU79vfp0SCCxItY",
+      "label": "🛡️ [T2] DENETÇİ · 7/24 Trend & Oto-Onarım (15 dk)",
+      "interval_minutes": 15,
+      "action_type": "prompt",
+      "role": "denetci",
+      "note": "R18: 15 dk · trend + watchdog heal + peer compact"
+    },
+    "wa_scan": {
+      "automation_id": "aut_29c416cff001ewve6ji8V5ZkMS",
+      "session": "ses_d63beb1e1ffet0oaD9CvTZtvm8",
+      "label": "🔎 [T1-CODE] TARAYICI-WA · 0-LLM TR-Only Kartopu (15 dk)",
+      "interval_minutes": 15,
+      "action_type": "prompt",
+      "role": "wa-tarama",
+      "note": "Gunluk >=20 TR katilim hedefi: 15 dk · 6 sohbet/tur Media->Links kartopu + hj.exe ingest-smart --apply, 0 yeni WA sekmesi"
+    },
+    "supervisor": {
+      "automation_id": "aut_29d7367d7001kPzwX6LfRGiWid",
+      "session": "ses_d63f5ca72ffeR0RkM3pQQr6qgL",
+      "label": "💓 [T1-CODE] NABIZ · 3dk Sıfır-Token Süpervizör",
+      "interval_minutes": 3,
+      "action_type": "code",
+      "role": "supervizor",
+      "note": "R18 CODE-MODE: 0 LLM token / 0 baglam sismesi (<250ms nabiz)"
+    },
+    "tr_research": {
+      "automation_id": "aut_29c369d0b001F4cvjMG4jJCS1u",
+      "session": "ses_d63c9732fffeK0FJPYQBE9edd8",
+      "label": "🕌 [T2] HİCAZ · TR Hac-Umre Uzmanı (6 dk, Code-Gate)",
+      "interval_minutes": 30,
+      "action_type": "code",
+      "role": "tr-hac",
+      "note": "R18 CODE-GATE: 6 dk · kuyruk/kota kapaliysa 0 LLM token, aciksa HICAZ'i MCP-only uyandirir"
+    },
+    "opencode_usage": {
+      "automation_id": "aut_29d73977f001Epnr2zviTCw73j",
+      "session": "ses_d63f5ca4cffejlf1g3zhFxdSTb",
+      "label": "⚡ [T1-CODE] KOTA · Sıfır-Token Burn-Rate (20 dk)",
+      "interval_minutes": 20,
+      "action_type": "code",
+      "role": "izleme",
+      "note": "R18 CODE-MODE: 0 LLM token · burn-rate ETA + Go kota freni"
+    },
+    "liste": {
+      "automation_id": "aut_2a6f66f54001CAd9siIThNtDRF",
+      "session": "ses_d63bf4cf2ffeYNp8gB1TFYm5LG",
+      "label": "📋 [T1-CODE] ENVANTER · Sıfır-Token Liste & Drift (6 sa)",
+      "interval_minutes": 360,
+      "action_type": "code",
+      "role": "liste",
+      "note": "R18 CODE-MODE: 0 LLM token · 6sa envanter & drift denetimi"
+    },
+    "cleanup": {
+      "automation_id": "aut_2a6f67040001hY4ierj80QWhBn",
+      "session": "ses_d63aaebb1ffem6zcmW0danRPZG",
+      "label": "🧹 [T1-CODE] HİJYEN · 20-PIN Korumalı Temizlik (6 sa)",
+      "interval_minutes": 360,
+      "action_type": "code",
+      "role": "temizlik",
+      "note": "R18 CODE-MODE: 0 LLM token · 20-PIN kalkanli hijyen & kritik esik uyandirma"
+    },
+    "guvenlik": {
+      "automation_id": "aut_2a6f67120001vqtUChIFf2iBTm",
+      "session": "ses_d5909dfa2ffejzxj3lPx8k2x4G",
+      "label": "🔐 [T2] KALKAN · Güvenlik & R16 Kontrol Denetimi (30 dk, Code-Mode)",
+      "interval_minutes": 30,
+      "action_type": "code",
+      "role": "guvenlik",
+      "note": "R18 CODE-MODE: 30 dk · 0 LLM token S1..S10 + audit denetimi (acik varsa P0 uyandirma)"
+    },
+    "strateji": {
+      "automation_id": "aut_2a6f6721200140JWvX1DApHkJG",
+      "session": "ses_d5909dc25ffeSmgikgNTzRSdhK",
+      "label": "🚀 [T2] PUSULA · Çok-Konulu Strateji & Kampanya (2 sa)",
+      "interval_minutes": 120,
+      "action_type": "prompt",
+      "role": "strateji",
+      "note": "R18: 2 sa · cok-konulu ROI & kampanya stratejisi"
+    },
+    "tarayici": {
+      "automation_id": "aut_2a6f673200017sy67peo4SxKYq",
+      "session": "ses_d5909d8abffe5l9k5dQCUxKflU",
+      "label": "🖥️ [T2] RADAR · Chrome, Browse & Ekran (10 dk, Code-Mode)",
+      "interval_minutes": 10,
+      "action_type": "code",
+      "role": "tarayici",
+      "note": "R18 CODE-MODE: 10 dk · 0 LLM token Chrome/Browse relay gozetimi (kopuksa RADAR uyandirir)"
+    },
+    "testci": {
+      "automation_id": "aut_2a71189cd001Nn5tOzED3ebR42",
+      "session": "ses_d58eeadbdffeMBE11OO2pP8gYl",
+      "label": "🧬 [T2] DENEY · Canlı Stres Testi & Kaos (6 sa)",
+      "interval_minutes": 360,
+      "action_type": "prompt",
+      "role": "testci",
+      "note": "R18 YENI UZMAN: 6 sa (otomasyon tetikleyicisiyle hizalı) · 8-asama E2E + R16 kalkan regresyon QA"
+    },
+    "performans": {
+      "automation_id": "aut_2a7119c31001VACC9YL12wqxyN",
+      "session": "ses_d58eeb092ffem38Du0wu8OWMCn",
+      "label": "🏎️ [T2] TURBO · Oto-Compact Devre Kesici (30 dk, Code-Mode)",
+      "interval_minutes": 30,
+      "action_type": "code",
+      "role": "performans",
+      "note": "R18 YENI UZMAN CODE-MODE: 30 dk · >220K sismis oturumlari 0 tokenla otomatik /compact eder!"
+    },
+    "filo_ag": {
+      "automation_id": "aut_2a7119d6b001wG1tbqvSJyc2SA",
+      "session": "ses_d58eeab03ffenClwl2dpXBeDmS",
+      "label": "🌐 [T2] AĞ-KÖPRÜ · Çok-Makineli Sondaj (1 sa, Code-Mode)",
+      "interval_minutes": 60,
+      "action_type": "code",
+      "role": "filo-ag",
+      "note": "R18 YENI UZMAN CODE-MODE: 1 sa · BASEMASKA/XBASEMX/IPHONE173 0-token saglik sondaji"
+    },
+    "dizin_rs": {
+      "automation_id": "aut_2be480d89001lCaM1kXOgIc3o9",
+      "interval_minutes": 20,
+      "name": "🦀 [T1-CODE] DİZİN-RS · 0-LLM Rust Dizin & Telegram Avcısı (20 dk)"
+    },
+    "arsiv_rs": {
+      "automation_id": "aut_2c03686e0001ihKPYPsGArxSsz",
+      "interval_minutes": 60,
+      "name": "🕸️ [T1-CODE] ARŞİV-RS · 0-LLM Wayback/CommonCrawl/Reddit/GitHub Madencisi (60 dk)"
+    },
+    "sosyal_meta": {
+      "automation_id": "aut_2c03e9397001wgUfhGE9EIeZWr",
+      "interval_minutes": 25,
+      "name": "📸 [T1-CODE] SOSYAL-META · 0-LLM Çok-Sekmeli Google/FB/IG/YT/X/TG Avcısı (25 dk)"
+    },
+    "hafiza_vec": {
+      "automation_id": "aut_2c03e9542001iGcHK8i3yVokFy",
+      "interval_minutes": 30,
+      "name": "🧠 [T1-CODE] HAFIZA-VEC · 0-LLM SIMD-384 Semantik Kalkan & PageRank Grafı (30 dk)"
+    },
+    "goz_ocr": {
+      "automation_id": "aut_2c03e96c4001O9hafzuCa9mVgS",
+      "interval_minutes": 20,
+      "name": "👁️ [T1-CODE] GÖZ-OCR · 0-LLM Görsel Durum & QR/dHash Bekçisi (20 dk)"
+    },
+    "demirci_bld": {
+      "automation_id": "aut_2c03e9845001rUAkDb0Vz2rL6v",
+      "interval_minutes": 60,
+      "name": "⚒️ [T1-CODE] DEMİRCİ-BLD · 0-LLM Blood v0.0.26 4-Paket Formal Forge & Zincir (60 dk)"
+    },
+    "tr_kaynak": {
+      "automation_id": "aut_2c2b8c838001UxxfyfGSwHsuJh",
+      "interval_minutes": 15,
+      "session": "ses_d66faab96ffeE81PWuCHl0tN2U",
+      "role": "tr-kaynak",
+      "name": "🚀 [T1-CODE] HYDRA-KOORD · 0-LLM v7 Retry-Drain & Anlık (15 dk)"
+    },
+    "searx_rs": {
+      "automation_id": "aut_2c32a69e10016eT0EVpFtT7P16",
+      "interval_minutes": 6,
+      "name": "🔎 [T1-CODE] SEARX-RS · 0-LLM v7 0-CAPTCHA 15-Kat Meta-Arama (6 dk)"
+    },
+    "bio_hopper": {
+      "automation_id": "aut_2c32a6cc5001BedbLD0rGJdJLE",
+      "interval_minutes": 6,
+      "name": "🕸️ [T1-CODE] BIO-HOPPER · 0-LLM v7 2-Atlamalı Linktree/Forum Kazıyıcı (6 dk)"
+    },
+    "youtube_rs": {
+      "automation_id": "aut_2c32a6ad2001qnAW3qh69vFH0a",
+      "interval_minutes": 10,
+      "name": "📺 [T1-CODE] YOUTUBE-RS · 0-LLM v7 Innertube TR Madenci (10 dk)"
+    },
+    "telegram_rs": {
+      "automation_id": "aut_2c32a6be0001lwNfSE4W4HoQcd",
+      "interval_minutes": 12,
+      "name": "✈️ [T1-CODE] TELEGRAM-RS · 0-LLM v7 100+ TR Kanal Kartopu (12 dk)"
+    },
+    "bandit_v7": {
+      "automation_id": "aut_2c32a6dac001H5hYrjf17Q2tDz",
+      "interval_minutes": 30,
+      "name": "📈 [T1-CODE] BANDIT-V7 · 0-LLM v7 Thompson 10x + 15x81 Sorgu Yenile (30 dk)"
+    },
+    "sitemap_rs": {
+      "automation_id": "aut_2c384801c001RbYusKolc964o7",
+      "interval_minutes": 12,
+      "name": "🗺️ [T1-CODE] SITEMAP-RS · 0-LLM v8 Sefernur & 16 TR İslami Sitemap/RSS (12 dk)"
+    },
+    "jina_arsiv": {
+      "automation_id": "aut_2c38480d1001jzedHnqYE3Kdej",
+      "interval_minutes": 25,
+      "name": "📚 [T1-CODE] JINA-ARSIV · 0-LLM v8 Wayback CDX & CommonCrawl 2026 (25 dk)"
+    },
+    "sosyal_derin": {
+      "automation_id": "aut_2c384819d001xxeXm3wpZ6MJaa",
+      "interval_minutes": 8,
+      "name": "🌐 [T1-CODE] SOSYAL-DERIN · 0-LLM v8 Next.js /git/ & Facebook/Forum Çözücü (8 dk)"
+    }
+  }
+}

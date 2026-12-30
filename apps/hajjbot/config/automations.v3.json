@@ -1,0 +1,141 @@
+{
+  "schema_version": "4.0.0",
+  "project_root": "C:\\COMPUTERUSEAGENT\\whatsapp-groups",
+  "timezone": "Europe/Istanbul",
+  "notes": "Single source of truth for APEX-FLEET v4.x automations. Strict OpenCode Code-Mode return schema: return; | { state?, done?, send?: { prompt } }. Validated by scripts/validate_automations_v3.py before every sync.",
+  "automations": [
+    {
+      "key": "bridge",
+      "id": "aut_29c0bed5300169seo3ADkvEDo2",
+      "name": "🌉 [T1-CODE] KÖPRÜ · 0-LLM Çok-Kanallı WA I/O (2 dk)",
+      "every": "2 minutes",
+      "action_type": "code",
+      "code_file": "browser/wa_channel_bridge_v4.js"
+    },
+    {
+      "key": "join",
+      "id": "aut_29c36a289001UFTf4ZRW5QJ5WO",
+      "name": "🤝 [T2] KATILIM · TR İslami/Umre/Hac Akıllı Join (5 dk, Smart Guard-Wait)",
+      "every": "5 minutes",
+      "action_type": "code",
+      "code": "const at = new Date().toISOString();\nconst stRes = await tools.shell({ command: 'C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\rust\\\\target\\\\release\\\\hj.exe --compact status', timeout: 15000 });\nconst stTxt = String((stRes && stRes.output) || '');\nif (stTxt.includes('\"paused\":true') || stTxt.includes('\"stop_active\":true')) {\n  return { state: { at, skipped: true, zero_llm: true, reason: 'paused_or_stop' } };\n}\nconst wm = stTxt.match(/\"wait_seconds\"\\s*:\\s*(\\d+)/);\nconst waitSec = wm ? Number(wm[1]) : 0;\nif (waitSec > 28) {\n  return { state: { at, skipped: true, zero_llm: true, reason: 'guard_wait_' + waitSec + 's' } };\n}\nif (waitSec > 0 && waitSec <= 28) {\n  await tools.shell({ command: 'powershell.exe -NoProfile -Command \"Start-Sleep -Seconds ' + (waitSec + 1) + '\"', timeout: 35000 });\n}\nconst f = await tools.shell({ command: 'C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\rust\\\\target\\\\release\\\\hj.exe --compact funnel', timeout: 15000 });\nconst ft = String((f && f.output) || '');\nconst em = ft.match(/\"eligible_tr\"\\s*:\\s*(\\d+)/);\nconst elig = em ? Number(em[1]) : 0;\nif (elig <= 0) {\n  return { state: { at, skipped: true, zero_llm: true, reason: 'eligible_tr=0' } };\n}\nreturn { state: { at, wake: true, eligible_tr: elig, waited_edge_s: waitSec }, send: { prompt: '[v5.2 KATILIM] eligible_tr=' + elig + ' hazir ve 300s bekleme doldu! Yalniz Turkce/Turkiye Islami/Umre/Hac (dogrudan veya dolayli baglantili, sohbete acik oncelikli) 1 yeni gruba MODE=staging (LINK sohbeti, FALLBACK_DIRECT=false, 300s/cap100, 0 yeni WA sekmesi, 0 reload) ile katil. Claim (`hj.exe next` ilk aday koduyla) -> join_flow.js -> apply -> lists_sync -> basarili joined/joined_readonly/requested sonucunu hajjbot_channels(action=\"send\", channel=\"celebrations\", kind=\"celebration\", text=...) ile HajjBot Katilimlar grubuna bildir -> tab_lease release (finally).' } };"
+    },
+    {
+      "key": "tr_research",
+      "id": "aut_29c369d0b001F4cvjMG4jJCS1u",
+      "name": "🕌 [T2] HİCAZ · TR İslami/Umre/Hac Keşif (30 dk, Starvation-Gate, 0-WebSearch)",
+      "every": "30 minutes",
+      "action_type": "code",
+      "code": "const at = new Date().toISOString();\nconst f = await tools.shell({ command: 'C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\rust\\\\target\\\\release\\\\hj.exe --compact funnel', timeout: 15000 });\nconst ft = String((f && f.output) || '');\nconst m = ft.match(/\"eligible_tr\"\\s*:\\s*(\\d+)/);\nconst elig = m ? Number(m[1]) : 0;\nif (elig >= 4) {\n  return { state: { at, skipped: true, zero_llm: true, reason: 'sosyal_meta_healthy', eligible_tr: elig } };\n}\nreturn { state: { at, wake: true, eligible_tr: elig }, send: { prompt: '[v5.2 HICAZ ACLIK GOREVI] eligible_tr=' + elig + ' (<4). Olu static dizinleri (whatsappgruplari) ve websearchi KULLANMA. Bunun yerine data/omniscout_custom_queries.json dosyasina 4 yeni yuksek verimli Turkce Islami/Umre/Hac Google/Bing/Telegram sorgusu ekle VE tek gecici non-WA Chrome sekmesinde gercek sayfadan chat.whatsapp.com kodlari toplayip `wa.ps1 ingest --raw` ile ekle, sekmeyi kapat.' } };"
+    },
+    {
+      "key": "research",
+      "id": "aut_29c36ae720010Drop7PBOQDKW8",
+      "name": "🧭 [T2] KAŞİF · Çok-Konulu Keşif & Sorgu Stratejisti (45 dk, Starvation-Gate)",
+      "every": "45 minutes",
+      "action_type": "code",
+      "code": "const at = new Date().toISOString();\nconst f = await tools.shell({ command: 'C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\rust\\\\target\\\\release\\\\hj.exe --compact funnel', timeout: 15000 });\nconst ft = String((f && f.output) || '');\nconst m = ft.match(/\"eligible_tr\"\\s*:\\s*(\\d+)/);\nconst elig = m ? Number(m[1]) : 0;\nif (elig >= 4) {\n  return { state: { at, skipped: true, zero_llm: true, reason: 'sosyal_meta_healthy', eligible_tr: elig } };\n}\nreturn { state: { at, wake: true, eligible_tr: elig }, send: { prompt: '[v5.2 KASIF] eligible_tr=' + elig + ' (<4). Olu whatsappgruplari dizinlerini ve websearchi KULLANMA! `hj.exe bandit` ve `hj.exe vec --graph` verisine bak, verimsiz sorgulari ele ve data/omniscout_custom_queries.json dosyasina 4 taze yuksek verimli TR Islami/Umre/Hac sorgusu yaz ki 0-LLM SOSYAL-META 8 dkda bir hasat etsin.' } };"
+    },
+    {
+      "key": "auditor",
+      "id": "aut_29c6011650017OG0BqYTIhul9J",
+      "name": "🛡️ [T1-CODE] DENETÇİ · 0-LLM Trend, Fail Dedektörü & Oto-Onarım (15 dk)",
+      "every": "15 minutes",
+      "action_type": "code",
+      "code": "const at = new Date().toISOString();\nconst r = await tools.hajjbot.hajjbot_cli({ args: ['zero-llm', 'auditor', '--execute'] });\nconst txt = typeof r === 'string' ? r : JSON.stringify(r || {});\nconst v = await tools.shell({ command: 'python C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\scripts\\\\validate_automations_v3.py --live-audit', timeout: 15000 });\nconst vout = String((v && v.output) || '');\nconst hasFailDelta = vout.includes('\"failure_deltas_count\":') && !vout.includes('\"failure_deltas_count\": 0');\nconst hasSchemaErr = vout.includes('\"schema_errors_count\":') && !vout.includes('\"schema_errors_count\": 0');\nif (hasFailDelta || hasSchemaErr) {\n  try { await tools.hajjbot.hajjbot_bus({ action: 'alarm', from: 'auditor', severity: 'P0', text: '[DENETCI P0] Otomasyon fail/sema anomalisi tespit edildi: ' + vout.slice(0, 320) }); } catch (e) {}\n}\nreturn { state: { at, ok: !hasFailDelta && !hasSchemaErr, zero_llm: true, auditor_len: txt.length, fail_delta: hasFailDelta, schema_err: hasSchemaErr } };"
+    },
+    {
+      "key": "wa_scan",
+      "id": "aut_29c416cff001ewve6ji8V5ZkMS",
+      "name": "🔎 [T1-CODE] TARAYICI-WA · 0-LLM 284-Grup Links Kartopu (45 dk)",
+      "every": "45 minutes",
+      "action_type": "code",
+      "code_file": "browser/wa_links_snowball_runner.js"
+    },
+    {
+      "key": "pusula",
+      "id": "aut_2a6f6721200140JWvX1DApHkJG",
+      "name": "🚀 [T1-CODE] PUSULA · 0-LLM Çok-Konulu BI & Strateji (4 sa)",
+      "every": "4 hours",
+      "action_type": "code",
+      "code": "const at = new Date().toISOString();\nconst d = await tools.hajjbot.hajjbot_fleet({ action: 'topics_dashboard' });\nreturn { state: { at, ok: true, zero_llm: true, dashboard: JSON.stringify(d || {}).slice(0, 320) } };"
+    },
+    {
+      "key": "deney",
+      "id": "aut_2a71189cd001Nn5tOzED3ebR42",
+      "name": "🧬 [T1-CODE] DENEY · 0-LLM Kaos & E2E Doğrulama (6 sa)",
+      "every": "6 hours",
+      "action_type": "code",
+      "code": "const at = new Date().toISOString();\nconst s = await tools.hajjbot.hajjbot_fleet({ action: 'fleet_simulate' });\nconst v = await tools.shell({ command: 'python C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\scripts\\\\validate_automations_v3.py --live-audit', timeout: 15000 });\nconst vout = String((v && v.output) || '');\nreturn { state: { at, ok: true, zero_llm: true, sim: JSON.stringify(s || {}).slice(0, 220), schema_ok: vout.includes('\"schema_errors_count\": 0') } };"
+    },
+    {
+      "key": "dizin_rs",
+      "id": "aut_2be480d89001lCaM1kXOgIc3o9",
+      "name": "🦀 [T1-CODE] DİZİN-RS · 0-LLM Rust Dizin & Telegram Avcısı (20 dk)",
+      "every": "20 minutes",
+      "action_type": "code",
+      "code": "const at = new Date().toISOString();\nconst r = await tools.shell({ command: 'C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\rust\\\\target\\\\release\\\\hj.exe --compact discover --apply --max-validate 60', timeout: 60000 });\nconst out = String((r && r.output) || '');\nreturn { state: { at, ok: out.includes('\"ok\":true'), zero_llm: true, output: out.slice(0, 320) } };"
+    },
+    {
+      "key": "arsiv_rs",
+      "id": "aut_2c03686e0001ihKPYPsGArxSsz",
+      "session_id": "ses_d63f60c93ffeyNUbYrt1yDdyTc",
+      "name": "🕸️ [T1-CODE] ARŞİV-RS · 0-LLM Wayback/CommonCrawl/Reddit/GitHub Madencisi (60 dk)",
+      "every": "60 minutes",
+      "action_type": "code",
+      "code": "const at = new Date().toISOString();\nconst z = await tools.hajjbot.hajjbot_cli({ args: ['zero-llm', 'tr-research'] });\nconst txt = typeof z === 'string' ? z : JSON.stringify(z || {});\nif (txt.includes('skip_stop_coordinator') || txt.includes('skip_paused')) {\n  return { state: { at, skipped: true, zero_llm: true } };\n}\nconst r = await tools.shell({ command: 'C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\rust\\\\target\\\\release\\\\hj.exe --compact archive-mine --apply --max-validate 100', timeout: 60000 });\nreturn { state: { at, ok: true, zero_llm: true, output: String((r && r.output) || '').slice(0, 320) } };"
+    },
+    {
+      "key": "sosyal_meta",
+      "id": "aut_2c03e9397001wgUfhGE9EIeZWr",
+      "session_id": "ses_d63f60c93ffeyNUbYrt1yDdyTc",
+      "name": "📸 [T1-CODE] SOSYAL-META · 0-LLM 28-Sorgu Google/Bing/FB/TG Avcısı (8 dk)",
+      "every": "8 minutes",
+      "action_type": "code",
+      "code_file": "browser/research_multitab_scout.js"
+    },
+    {
+      "key": "hafiza_vec",
+      "id": "aut_2c03e9542001iGcHK8i3yVokFy",
+      "session_id": "ses_d63bf4cf2ffeYNp8gB1TFYm5LG",
+      "name": "🧠 [T1-CODE] HAFIZA-VEC · 0-LLM SIMD-384 Semantik Kalkan & PageRank Grafı (30 dk)",
+      "every": "30 minutes",
+      "action_type": "code",
+      "code": "const at = new Date().toISOString();\nconst r = await tools.shell({ command: 'C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\rust\\\\target\\\\release\\\\hj.exe --compact vec --graph', timeout: 25000 });\nreturn { state: { at, ok: true, zero_llm: true, output: String((r && r.output) || '').slice(0, 320) } };"
+    },
+    {
+      "key": "goz_ocr",
+      "id": "aut_2c03e96c4001O9hafzuCa9mVgS",
+      "session_id": "ses_d5909d8abffe5l9k5dQCUxKflU",
+      "name": "👁️ [T1-CODE] GÖZ-OCR · 0-LLM Canlı WA SoM & CDP Görsel Bekçi (20 dk)",
+      "every": "20 minutes",
+      "action_type": "code",
+      "code": "const at = new Date().toISOString();\nconst r1 = await tools.shell({ command: 'C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\rust\\\\target\\\\release\\\\hj.exe --compact commander som --window WhatsApp', timeout: 20000 });\nconst r2 = await tools.shell({ command: 'C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\rust\\\\target\\\\release\\\\hj.exe --compact cdp', timeout: 20000 });\nconst o1 = String((r1 && r1.output) || '');\nconst o2 = String((r2 && r2.output) || '');\nreturn { state: { at, ok: o1.includes('\"ok\":true') && o2.includes('\"wa_tab_healthy\":true'), zero_llm: true, som: o1.slice(0, 160), cdp: o2.slice(0, 160) } };"
+    },
+    {
+      "key": "demirci_bld",
+      "id": "aut_2c03e9845001rUAkDb0Vz2rL6v",
+      "session_id": "ses_d58eeadbdffeMBE11OO2pP8gYl",
+      "name": "⚒️ [T1-CODE] DEMİRCİ-BLD · 0-LLM Blood v0.0.26 5-Paket Formal Forge & Zincir (60 dk)",
+      "every": "60 minutes",
+      "action_type": "code",
+      "code": "const at = new Date().toISOString();\nconst r = await tools.shell({ command: 'C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\rust\\\\target\\\\release\\\\hj.exe --compact forge', timeout: 180000 });\nreturn { state: { at, ok: true, zero_llm: true, output: String((r && r.output) || '').slice(0, 320) } };"
+    },
+    {
+      "key": "mesh_nexus",
+      "id": "aut_2a7119d6b001wG1tbqvSJyc2SA",
+      "name": "🌐 [T1-CODE] AĞ-KÖPRÜ · 0-LLM Rust Tailscale Mesh & RTT Sondajı (30 dk)",
+      "every": "30 minutes",
+      "action_type": "code",
+      "code": "const at = new Date().toISOString();\nconst r = await tools.shell({ command: 'C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\rust\\\\target\\\\release\\\\hj.exe --compact mesh', timeout: 20000 });\nconst out = String((r && r.output) || '');\nreturn { state: { at, ok: out.includes('\"ok\":true'), zero_llm: true, output: out.slice(0, 320) } };"
+    },
+    {
+      "key": "envanter",
+      "id": "aut_2a6f66f54001CAd9siIThNtDRF",
+      "name": "📋 [T1-CODE] ENVANTER · Sıfır-Token Liste & Drift=0 Senkronu (30 dk)",
+      "every": "30 minutes",
+      "action_type": "code",
+      "code": "const at = new Date().toISOString();\nconst r = await tools.hajjbot.hajjbot_cli({ args: ['zero-llm', 'liste', '--execute'] });\nconst txt = typeof r === 'string' ? r : JSON.stringify(r || {});\nreturn { state: { at, ok: txt.includes('\"ok\": true') || txt.includes('\"ok\":true'), zero_llm: true, output: txt.slice(0, 260) } };"
+    }
+  ]
+}

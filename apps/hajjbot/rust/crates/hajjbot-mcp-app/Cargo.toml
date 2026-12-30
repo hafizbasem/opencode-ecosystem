@@ -1,0 +1,11 @@
+[package]
+name = "hajjbot-mcp-app"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+hajjbot-db = { path = "../hajjbot-db" }
+hajjbot-types = { path = "../hajjbot-types" }
+hajjbot-xray = { path = "../hajjbot-xray" }
+serde.workspace = true
+serde_json.workspace = true

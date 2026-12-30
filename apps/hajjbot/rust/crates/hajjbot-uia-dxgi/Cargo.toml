@@ -1,0 +1,12 @@
+[package]
+name = "hajjbot-uia-dxgi"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+hajjbot-sovereign-os = { path = "../hajjbot-sovereign-os" }
+hajjbot-win = { path = "../hajjbot-win" }
+serde.workspace = true
+serde_json.workspace = true

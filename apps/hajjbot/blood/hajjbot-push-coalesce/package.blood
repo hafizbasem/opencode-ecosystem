@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_push_coalesce"
+    version: "6.0.0"
+    entry: "hajjbot_push_coalesce.main"
+}

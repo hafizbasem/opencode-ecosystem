@@ -1,0 +1,143 @@
+namespace hajjbot_pace_fsm
+
+// ============================================================================
+// HajjBot v7.0 HYDRA-10X — Blood v0.0.26 Formal Adaptive Pace & Anti-Ban FSM
+// ============================================================================
+
+@derive(Copy)
+pub enum PaceVerdict {
+    Proceed
+    WaitInterval
+    Cooldown429
+    CapReached
+}
+
+@derive(Copy)
+pub enum PaceError {
+    InvalidIntervalBounds
+    InvalidCap
+}
+
+@derive(Copy)
+pub struct PaceState {
+    pub used_today: u64
+    pub daily_cap: u64
+    pub elapsed_since_last_sec: u64
+    pub base_interval_sec: u64
+    pub jitter_offset_sec: u64
+    pub rate_limited: bool
+    pub eligible_tr: u64
+}
+
+pub linear struct JoinSlot {
+    pub state: PaceState
+}
+
+@derive(Copy)
+pub struct PaceReceipt {
+    pub verdict: PaceVerdict
+    pub wait_sec: u64
+    pub effective_interval_sec: u64
+    pub can_join_now: bool
+}
+
+pub fn acquire_slot(st: PaceState) -> JoinSlot fails { PaceError } {
+    if st.base_interval_sec < 180 || st.base_interval_sec > 600 {
+        fail .InvalidIntervalBounds
+    }
+    if st.daily_cap == 0 || st.daily_cap > 200 {
+        fail .InvalidCap
+    }
+    JoinSlot { state: st }
+}
+
+pub fn evaluate_and_consume(move slot: JoinSlot) -> PaceReceipt {
+    let JoinSlot { state } = move slot
+    if state.rate_limited {
+        return PaceReceipt {
+            verdict: .Cooldown429,
+            wait_sec: 21600,
+            effective_interval_sec: 600,
+            can_join_now: false,
+        }
+    }
+    if state.used_today >= state.daily_cap {
+        return PaceReceipt {
+            verdict: .CapReached,
+            wait_sec: 3600,
+            effective_interval_sec: state.base_interval_sec,
+            can_join_now: false,
+        }
+    }
+    let eff = state.base_interval_sec + state.jitter_offset_sec
+    if state.elapsed_since_last_sec < eff {
+        let rem = eff - state.elapsed_since_last_sec
+        return PaceReceipt {
+            verdict: .WaitInterval,
+            wait_sec: rem,
+            effective_interval_sec: eff,
+            can_join_now: false,
+        }
+    }
+    PaceReceipt {
+        verdict: .Proceed,
+        wait_sec: 0,
+        effective_interval_sec: eff,
+        can_join_now: state.eligible_tr > 0,
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let slot = acquire_slot(PaceState {
+        used_today: 17,
+        daily_cap: 120,
+        elapsed_since_last_sec: 245,
+        base_interval_sec: 195,
+        jitter_offset_sec: 25,
+        rate_limited: false,
+        eligible_tr: 45,
+    }) catch {
+        _ => {
+            std.sys.Stdio.write_out("{\"ok\":false}\n")?
+            return
+        }
+    }
+    let rec = evaluate_and_consume(move slot)
+    std.sys.Stdio.write_out("{\"ok\":true,\"pkg\":\"hajjbot_pace_fsm\",\"can_join\":${rec.can_join_now},\"eff\":${rec.effective_interval_sec}}\n")?
+}
+
+test "proceed_adaptive_jitter" {
+    let slot = acquire_slot(PaceState {
+        used_today: 10, daily_cap: 120, elapsed_since_last_sec: 220,
+        base_interval_sec: 190, jitter_offset_sec: 20, rate_limited: false, eligible_tr: 12,
+    }) catch {
+        _ => { assert false; return }
+    }
+    let rec = evaluate_and_consume(move slot)
+    assert rec.verdict is .Proceed && rec.can_join_now && rec.wait_sec == 0
+}
+
+test "circuit_breaker_on_429" {
+    let slot = acquire_slot(PaceState {
+        used_today: 5, daily_cap: 120, elapsed_since_last_sec: 999,
+        base_interval_sec: 200, jitter_offset_sec: 10, rate_limited: true, eligible_tr: 50,
+    }) catch {
+        _ => { assert false; return }
+    }
+    let rec = evaluate_and_consume(move slot)
+    assert rec.verdict is .Cooldown429 && !rec.can_join_now && rec.wait_sec == 21600
+}
+
+test "rejects_unsafe_interval_under_180" {
+    let failed = match try acquire_slot(PaceState {
+        used_today: 0, daily_cap: 100, elapsed_since_last_sec: 500,
+        base_interval_sec: 60, jitter_offset_sec: 0, rate_limited: false, eligible_tr: 10,
+    }) {
+        .Ok(slot) => {
+            let _ = evaluate_and_consume(move slot)
+            false
+        }
+        .Err(e) => e is .InvalidIntervalBounds
+    }
+    assert failed
+}

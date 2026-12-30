@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_sovereign"
+    version: "5.0.0"
+    entry: "hajjbot_sovereign.main"
+}

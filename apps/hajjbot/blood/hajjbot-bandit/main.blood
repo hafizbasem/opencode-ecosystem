@@ -1,0 +1,144 @@
+namespace hajjbot_bandit
+
+// ============================================================================
+// HajjBot APEX-FLEET v4.6 — Formal Multi-Armed Bandit & 81-Province Query DSL
+// Fixed-point milli-precision (0..1000) for deterministic zero-drift proofs:
+//   - Exploration floor >= 150 (15.0%) — no arm can ever starve permanently
+//   - Auto-cooldown after 5 consecutive zero-yield runs
+//   - Deterministic 81-province x 6-keyword non-repeating query rotation
+// ============================================================================
+
+@derive(Copy)
+pub struct BanditArm {
+    pub arm_id: u64
+    pub alpha_milli: u64
+    pub beta_milli: u64
+    pub runs: u64
+    pub zero_streak: u64
+    pub cooled_down: bool
+}
+
+@derive(Copy)
+pub struct QuerySlot {
+    pub province_idx: u64
+    pub keyword_idx: u64
+    pub next_cursor: u64
+}
+
+pub fn new_arm(arm_id: u64) -> BanditArm {
+    BanditArm {
+        arm_id: arm_id,
+        alpha_milli: 1500,
+        beta_milli: 1500,
+        runs: 0,
+        zero_streak: 0,
+        cooled_down: false,
+    }
+}
+
+pub fn arm_priority_milli(arm: BanditArm) -> u64 {
+    if arm.cooled_down {
+        return 50
+    }
+    let denom = arm.alpha_milli + arm.beta_milli
+    let mean = if denom == 0 { 500 } else { (arm.alpha_milli * 1000) / denom }
+    let bonus = if arm.runs == 0 {
+        250
+    } else if arm.runs < 4 {
+        150
+    } else {
+        60
+    }
+    let raw = mean + bonus
+    let floored = if raw < 150 { 150 } else { raw }
+    if floored > 1000 { 1000 } else { floored }
+}
+
+pub fn update_arm(arm: BanditArm, raw_codes: u64, verified_tr: u64) -> BanditArm {
+    let reward: u64 = if verified_tr > 0 {
+        let capped = if verified_tr > 5 { 5 } else { verified_tr }
+        capped * 1000
+    } else if raw_codes > 0 {
+        250
+    } else {
+        0
+    }
+    let penalty: u64 = if verified_tr == 0 { 1000 } else { 100 }
+    let next_alpha_raw = (arm.alpha_milli * 92) / 100 + reward
+    let next_beta_raw = (arm.beta_milli * 92) / 100 + penalty
+    let next_alpha = if next_alpha_raw < 500 { 500 } else { next_alpha_raw }
+    let next_beta = if next_beta_raw < 500 { 500 } else { next_beta_raw }
+
+    let next_streak = if verified_tr == 0 && raw_codes == 0 {
+        arm.zero_streak + 1
+    } else {
+        0
+    }
+    BanditArm {
+        arm_id: arm.arm_id,
+        alpha_milli: next_alpha,
+        beta_milli: next_beta,
+        runs: arm.runs + 1,
+        zero_streak: next_streak,
+        cooled_down: next_streak >= 5,
+    }
+}
+
+pub fn next_query_slot(cursor: u64) -> QuerySlot {
+    let total_provinces: u64 = 81
+    let total_keywords: u64 = 6
+    let space = total_provinces * total_keywords
+    let c = cursor % space
+    QuerySlot {
+        province_idx: (c % total_provinces) + 1,
+        keyword_idx: c / total_provinces,
+        next_cursor: (c + 1) % space,
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let a = update_arm(new_arm(1), 12, 3)
+    let p = arm_priority_milli(a)
+    let q = next_query_slot(80)
+    std.sys.Stdio.write_out(
+        "{\"ok\":true,\"pkg\":\"hajjbot_bandit\",\"arm1_prio_milli\":$p,\"province\":${q.province_idx},\"kw\":${q.keyword_idx}}\n"
+    )?
+}
+
+test "bandit_rewards_high_yield_and_enforces_floor" {
+    let a0 = new_arm(1)
+    let a1 = update_arm(a0, 20, 4)
+    let p1 = arm_priority_milli(a1)
+    assert p1 >= 700
+    assert p1 <= 1000
+
+    let b0 = new_arm(2)
+    let b1 = update_arm(b0, 1, 0)
+    let b2 = update_arm(b1, 1, 0)
+    let p2 = arm_priority_milli(b2)
+    assert p2 >= 150
+}
+
+test "bandit_auto_cools_dead_arm_after_5_zero_runs" {
+    let a = new_arm(9)
+    let a = update_arm(a, 0, 0)
+    let a = update_arm(a, 0, 0)
+    let a = update_arm(a, 0, 0)
+    let a = update_arm(a, 0, 0)
+    assert !a.cooled_down
+    let a = update_arm(a, 0, 0)
+    assert a.cooled_down
+    assert arm_priority_milli(a) == 50
+}
+
+test "query_dsl_covers_all_81_provinces_without_repeats" {
+    let q0 = next_query_slot(0)
+    assert q0.province_idx == 1
+    assert q0.keyword_idx == 0
+    let q80 = next_query_slot(80)
+    assert q80.province_idx == 81
+    assert q80.keyword_idx == 0
+    let q81 = next_query_slot(81)
+    assert q81.province_idx == 1
+    assert q81.keyword_idx == 1
+}

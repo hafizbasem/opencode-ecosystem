@@ -1,0 +1,242 @@
+namespace hajjbot_research_pool
+
+// ============================================================================
+// HajjBot APEX-FLEET v4.6 OMNISCOUT — Blood v0.0.26 Formal Research Tab Pool
+// Compile-time proofs:
+//   1. Linear `ResearchTabSlot` (4..8 concurrent Non-WA tabs; MUST be closed!)
+//   2. `wa-join` Immunity: `web.whatsapp.com` / `chat.whatsapp.com` forbidden in pool
+//   3. Linear `SnowballCursorToken` (284-group Media->Links cursor never dropped)
+//   4. `classify_whatsapp_url`: strict `GroupInvite` vs `ChannelBroadcast` split
+// ============================================================================
+
+@derive(Copy)
+pub enum TopicKind {
+    HacUmre
+    TurkiyeGenel
+    Butce
+    Emlak
+}
+
+@derive(Copy)
+pub enum PlatformKind {
+    Telegram
+    YouTube
+    Instagram
+    Facebook
+    XTwitter
+    TikTok
+    Reddit
+    TrForums
+    Directories
+    Archives
+    MetaSearch
+    VisualQr
+}
+
+@derive(Copy)
+pub enum PoolError {
+    PoolFull
+    WaTabForbiddenInResearchPool
+    InvalidSlotId
+    SelfInviteForbidden
+}
+
+@derive(Copy)
+pub enum WaUrlKind {
+    GroupInvite
+    ChannelBroadcast
+    Other
+}
+
+pub linear struct ResearchTabSlot {
+    pub slot_id: u64
+    pub platform: PlatformKind
+    pub topic: TopicKind
+    pub opened_at_ms: u64
+}
+
+@derive(Copy)
+pub struct TabClosedReceipt {
+    pub slot_id: u64
+    pub duration_ms: u64
+    pub codes_found: u64
+}
+
+pub linear struct SnowballCursorToken {
+    pub offset: u64
+    pub total_chats: u64
+    pub batch_size: u64
+}
+
+@derive(Copy)
+pub struct CursorCommitted {
+    pub next_offset: u64
+    pub scanned: u64
+}
+
+pub fn str_contains(hay: str, needle: str) -> bool {
+    let idx = try { hay.find_from(needle, 0)? }
+    match idx {
+        .Ok(_) => true
+        .Err(_) => false
+    }
+}
+
+pub fn classify_whatsapp_url(url: str) -> WaUrlKind {
+    if str_contains(url, "whatsapp.com/channel/") {
+        return .ChannelBroadcast
+    }
+    if str_contains(url, "chat.whatsapp.com/") {
+        return .GroupInvite
+    }
+    .Other
+}
+
+pub fn open_research_tab(
+    active_slots: u64,
+    max_slots: u64,
+    slot_id: u64,
+    target_url: str,
+    platform: PlatformKind,
+    topic: TopicKind,
+    now_ms: u64,
+) -> ResearchTabSlot fails { PoolError } {
+    if slot_id == 0 {
+        fail .InvalidSlotId
+    }
+    if str_contains(target_url, "web.whatsapp.com") || str_contains(target_url, "chat.whatsapp.com") {
+        fail .WaTabForbiddenInResearchPool
+    }
+    let cap = if max_slots > 8 { 8 } else if max_slots < 1 { 1 } else { max_slots }
+    if active_slots >= cap {
+        fail .PoolFull
+    }
+    ResearchTabSlot {
+        slot_id: slot_id,
+        platform: platform,
+        topic: topic,
+        opened_at_ms: now_ms,
+    }
+}
+
+pub fn close_research_tab(
+    move slot: ResearchTabSlot,
+    now_ms: u64,
+    codes_found: u64,
+) -> TabClosedReceipt {
+    let ResearchTabSlot { slot_id, opened_at_ms, .. } = move slot
+    let dur = if now_ms >= opened_at_ms { now_ms - opened_at_ms } else { 0 }
+    TabClosedReceipt {
+        slot_id: slot_id,
+        duration_ms: dur,
+        codes_found: codes_found,
+    }
+}
+
+pub fn checkout_snowball_cursor(
+    offset: u64,
+    total_chats: u64,
+    batch_size: u64,
+    source_tag: str,
+) -> SnowballCursorToken fails { PoolError } {
+    if str_contains(source_tag, "wa-group-info") {
+        fail .SelfInviteForbidden
+    }
+    let total = if total_chats == 0 { 1 } else { total_chats }
+    let batch = if batch_size == 0 { 6 } else if batch_size > 15 { 15 } else { batch_size }
+    SnowballCursorToken {
+        offset: offset % total,
+        total_chats: total,
+        batch_size: batch,
+    }
+}
+
+pub fn commit_snowball_cursor(
+    move tok: SnowballCursorToken,
+    scanned: u64,
+) -> CursorCommitted {
+    let SnowballCursorToken { offset, total_chats, batch_size } = move tok
+    let step = if scanned > 0 { scanned } else { batch_size }
+    CursorCommitted {
+        next_offset: (offset + step) % total_chats,
+        scanned: scanned,
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let slot = open_research_tab(2, 6, 3, "https://t.me/s/umre_hac_bilgi", .Telegram, .HacUmre, 1000) catch {
+        _ => {
+            std.sys.Stdio.write_out("{\"ok\":false}\n")?
+            return
+        }
+    }
+    let rec = close_research_tab(move slot, 2450, 7)
+    let cur = checkout_snowball_cursor(280, 284, 6, "wa-chat-links-snowball") catch {
+        _ => {
+            std.sys.Stdio.write_out("{\"ok\":false}\n")?
+            return
+        }
+    }
+    let comm = commit_snowball_cursor(move cur, 6)
+    let is_ch = classify_whatsapp_url("https://whatsapp.com/channel/0029Va6hAXH0LKZKT4xwLm37") is .ChannelBroadcast
+    std.sys.Stdio.write_out(
+        "{\"ok\":true,\"pkg\":\"hajjbot_research_pool\",\"slot\":${rec.slot_id},\"dur_ms\":${rec.duration_ms},\"codes\":${rec.codes_found},\"next_cursor\":${comm.next_offset},\"ch_split\":$is_ch}\n"
+    )?
+}
+
+test "wa_tab_strictly_forbidden_in_research_pool" {
+    let blocked_web = match try open_research_tab(0, 6, 1, "https://web.whatsapp.com/", .Directories, .HacUmre, 100) {
+        .Ok(s) => {
+            let _ = close_research_tab(move s, 100, 0)
+            false
+        }
+        .Err(e) => e is .WaTabForbiddenInResearchPool
+    }
+    assert blocked_web
+
+    let blocked_invite = match try open_research_tab(0, 6, 2, "https://chat.whatsapp.com/AbCdEf1234567890", .Directories, .HacUmre, 100) {
+        .Ok(s) => {
+            let _ = close_research_tab(move s, 100, 0)
+            false
+        }
+        .Err(e) => e is .WaTabForbiddenInResearchPool
+    }
+    assert blocked_invite
+}
+
+test "pool_enforces_max_8_concurrent_tabs" {
+    let full = match try open_research_tab(8, 12, 9, "https://youtube.com/@umre", .YouTube, .HacUmre, 100) {
+        .Ok(s) => {
+            let _ = close_research_tab(move s, 100, 0)
+            false
+        }
+        .Err(e) => e is .PoolFull
+    }
+    assert full
+}
+
+test "channel_vs_group_url_split" {
+    assert classify_whatsapp_url("https://whatsapp.com/channel/0029Va6hAXH0LKZKT4xwLm37") is .ChannelBroadcast
+    assert classify_whatsapp_url("https://chat.whatsapp.com/AbCdEf1234567890GhIjKl") is .GroupInvite
+    assert classify_whatsapp_url("https://t.me/s/umre_hac_bilgi") is .Other
+}
+
+test "snowball_cursor_blocks_self_invite_and_wraps_cleanly" {
+    let blocked = match try checkout_snowball_cursor(0, 284, 6, "wa-group-info-invite") {
+        .Ok(c) => {
+            let _ = commit_snowball_cursor(move c, 0)
+            false
+        }
+        .Err(e) => e is .SelfInviteForbidden
+    }
+    assert blocked
+
+    let cur = checkout_snowball_cursor(282, 284, 6, "wa-chat-links-snowball") catch {
+        _ => {
+            assert false
+            return
+        }
+    }
+    let done = commit_snowball_cursor(move cur, 6)
+    assert done.next_offset == 4
+}

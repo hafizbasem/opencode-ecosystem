@@ -1,0 +1,47 @@
+[package]
+name = "hajjbot-mcp"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+hajjbot-analytics-duck = { path = "../hajjbot-analytics-duck" }
+hajjbot-bandit-v7 = { path = "../hajjbot-bandit-v7" }
+hajjbot-bio-hopper = { path = "../hajjbot-bio-hopper" }
+hajjbot-brain = { path = "../hajjbot-brain" }
+hajjbot-cdp = { path = "../hajjbot-cdp" }
+hajjbot-core = { path = "../hajjbot-core" }
+hajjbot-db = { path = "../hajjbot-db" }
+hajjbot-deep-crawl = { path = "../hajjbot-deep-crawl" }
+hajjbot-discovery = { path = "../hajjbot-discovery" }
+hajjbot-events = { path = "../hajjbot-events" }
+hajjbot-hygiene = { path = "../hajjbot-hygiene" }
+hajjbot-jina-archive = { path = "../hajjbot-jina-archive" }
+hajjbot-lexicon = { path = "../hajjbot-lexicon" }
+hajjbot-mcp-app = { path = "../hajjbot-mcp-app" }
+hajjbot-mission-dag = { path = "../hajjbot-mission-dag" }
+hajjbot-nextjs-dir = { path = "../hajjbot-nextjs-dir" }
+hajjbot-omni-bridge = { path = "../hajjbot-omni-bridge" }
+hajjbot-opencode-sse = { path = "../hajjbot-opencode-sse" }
+hajjbot-parse = { path = "../hajjbot-parse" }
+hajjbot-pulse-push = { path = "../hajjbot-pulse-push" }
+hajjbot-query-mutator = { path = "../hajjbot-query-mutator" }
+hajjbot-security = { path = "../hajjbot-security" }
+hajjbot-sitemap-rss = { path = "../hajjbot-sitemap-rss" }
+hajjbot-smart-ingest = { path = "../hajjbot-smart-ingest" }
+hajjbot-sovereign-os = { path = "../hajjbot-sovereign-os" }
+hajjbot-telegram-graph = { path = "../hajjbot-telegram-graph" }
+hajjbot-tui-hud = { path = "../hajjbot-tui-hud" }
+hajjbot-types = { path = "../hajjbot-types" }
+hajjbot-uia-dxgi = { path = "../hajjbot-uia-dxgi" }
+hajjbot-vec = { path = "../hajjbot-vec" }
+hajjbot-vision = { path = "../hajjbot-vision" }
+hajjbot-wasm = { path = "../hajjbot-wasm" }
+hajjbot-win = { path = "../hajjbot-win" }
+hajjbot-wreq-spider = { path = "../hajjbot-wreq-spider" }
+hajjbot-xray = { path = "../hajjbot-xray" }
+hajjbot-youtube-deep = { path = "../hajjbot-youtube-deep" }
+hajjbot-youtube-miner = { path = "../hajjbot-youtube-miner" }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

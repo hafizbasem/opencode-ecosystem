@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_fsm"
+    version: "3.0.0"
+    entry: "hajjbot_fsm.main"
+}

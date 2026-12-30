@@ -1,0 +1,88 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/hajjbot-types",
+    "crates/hajjbot-security",
+    "crates/hajjbot-events",
+    "crates/hajjbot-parse",
+    "crates/hajjbot-vec",
+    "crates/hajjbot-lexicon",
+    "crates/hajjbot-db",
+    "crates/hajjbot-core",
+    "crates/hajjbot-brain",
+    "crates/hajjbot-wasm",
+    "crates/hajjbot-discovery",
+    "crates/hajjbot-smart-ingest",
+    "crates/hajjbot-deep-crawl",
+    "crates/hajjbot-wreq-spider",
+    "crates/hajjbot-youtube-miner",
+    "crates/hajjbot-telegram-graph",
+    "crates/hajjbot-bio-hopper",
+    "crates/hajjbot-bandit-v7",
+    "crates/hajjbot-youtube-deep",
+    "crates/hajjbot-nextjs-dir",
+    "crates/hajjbot-sitemap-rss",
+    "crates/hajjbot-jina-archive",
+    "crates/hajjbot-query-mutator",
+    "crates/hajjbot-win",
+    "crates/hajjbot-vision",
+    "crates/hajjbot-cdp",
+    "crates/hajjbot-actor",
+    "crates/hajjbot-nexus",
+    "crates/hajjbot-xray",
+    "crates/hajjbot-pulse-push",
+    "crates/hajjbot-opencode-sse",
+    "crates/hajjbot-sovereign-os",
+    "crates/hajjbot-uia-dxgi",
+    "crates/hajjbot-hygiene",
+    "crates/hajjbot-mission-dag",
+    "crates/hajjbot-omni-bridge",
+    "crates/hajjbot-mcp-app",
+    "crates/hajjbot-analytics-duck",
+    "crates/hajjbot-worker",
+    "crates/hajjbot-tui-hud",
+    "crates/hajjbot-mcp",
+    "crates/hajjbot-cli",
+    "crates/hajjbotd",
+]
+
+[workspace.package]
+version = "8.5.0"
+edition = "2024"
+
+[workspace.dependencies]
+aho-corasick = "1.1"
+anyhow = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4.5", features = ["derive", "env"] }
+csv = "1.3"
+fs4 = "0.13"
+governor = "0.10"
+hmac = "0.12"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+nonzero_ext = "0.3"
+parking_lot = "0.12"
+petgraph = "0.7"
+r2d2 = "0.8"
+r2d2_sqlite = "0.28"
+regex = "1.11"
+rqrr = "0.9"
+rusqlite = { version = "0.35", features = ["bundled"] }
+schemars = "0.8"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0" }
+sha2 = "0.10"
+tantivy = "0.24"
+thiserror = "2.0"
+tokio = { version = "1.44", features = ["full"] }
+unicode-normalization = "0.1"
+uuid = { version = "1.16", features = ["v4"] }
+wasmtime = "31.0"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Dwm",
+] }

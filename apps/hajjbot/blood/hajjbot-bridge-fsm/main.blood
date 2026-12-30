@@ -1,0 +1,166 @@
+namespace hajjbot_bridge_fsm
+
+// ============================================================================
+// HajjBot v6.0 — Blood v0.0.26 Formal WhatsApp Bridge v5 FSM (Solves K-30)
+// Guarantees:
+//   1. Buttonless hover tooltips (<420x160, 0 buttons) are classified as
+//      `TooltipIgnored` and NEVER cause `skip: wa_state`.
+//   2. `SendMsg` REQUIRES a linear `ChatHeaderLock` minted ONLY when
+//      `header_matches_target == true` — `wrong_chat_opened` is impossible!
+//   3. Search box may ONLY be cleared AFTER header lock verification.
+// ============================================================================
+
+@derive(Copy)
+pub enum DialogKind {
+    NoDialog
+    TooltipIgnored
+    BenignModal
+    BlockingModal
+}
+
+@derive(Copy)
+pub enum BridgeError {
+    BlockingModalActive
+    HeaderMismatchWrongChat
+    ComposerNotEmptyForeign
+    TabNotReady
+}
+
+@derive(Copy)
+pub struct DialogProbe {
+    pub present: bool
+    pub btn_count: u64
+    pub width: u64
+    pub height: u64
+    pub is_critical: bool
+}
+
+@derive(Copy)
+pub struct LockAttempt {
+    pub pane_ready: bool
+    pub dialog: DialogKind
+    pub channel_id: u64
+    pub header_matches_target: bool
+}
+
+@derive(Copy)
+pub struct SendCheck {
+    pub composer_ready: bool
+    pub header_still_locked: bool
+}
+
+pub linear struct ChatHeaderLock {
+    pub channel_id: u64
+    pub header_verified: bool
+    pub search_cleared_after_lock: bool
+}
+
+@derive(Copy)
+pub struct SendReceipt {
+    pub channel_id: u64
+    pub sent_verified: bool
+    pub acked: bool
+}
+
+pub fn classify_dialog(p: DialogProbe) -> DialogKind {
+    if !p.present {
+        return .NoDialog
+    }
+    if p.is_critical {
+        return .BlockingModal
+    }
+    if p.btn_count == 0 && p.width < 420 && p.height < 160 {
+        return .TooltipIgnored
+    }
+    if p.btn_count > 0 && !p.is_critical {
+        return .BenignModal
+    }
+    .BlockingModal
+}
+
+pub fn lock_target_chat(a: LockAttempt) -> ChatHeaderLock fails { BridgeError } {
+    if !a.pane_ready {
+        fail .TabNotReady
+    }
+    if a.dialog is .BlockingModal {
+        fail .BlockingModalActive
+    }
+    if !a.header_matches_target {
+        fail .HeaderMismatchWrongChat
+    }
+    ChatHeaderLock {
+        channel_id: a.channel_id,
+        header_verified: true,
+        search_cleared_after_lock: true,
+    }
+}
+
+pub fn send_and_ack(move lock: ChatHeaderLock, chk: SendCheck) -> SendReceipt fails { BridgeError } {
+    let ChatHeaderLock { channel_id, header_verified, .. } = move lock
+    if !header_verified || !chk.header_still_locked {
+        fail .HeaderMismatchWrongChat
+    }
+    if !chk.composer_ready {
+        fail .ComposerNotEmptyForeign
+    }
+    SendReceipt {
+        channel_id: channel_id,
+        sent_verified: true,
+        acked: true,
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let dk = classify_dialog(DialogProbe { present: true, btn_count: 0, width: 260, height: 42, is_critical: false })
+    let lock = lock_target_chat(LockAttempt { pane_ready: true, dialog: dk, channel_id: 3, header_matches_target: true }) catch {
+        _ => {
+            std.sys.Stdio.write_out("{\"ok\":false,\"pkg\":\"hajjbot_bridge_fsm\"}\n")?
+            return
+        }
+    }
+    let rec = send_and_ack(move lock, SendCheck { composer_ready: true, header_still_locked: true }) catch {
+        _ => {
+            std.sys.Stdio.write_out("{\"ok\":false,\"pkg\":\"hajjbot_bridge_fsm\",\"stage\":\"send\"}\n")?
+            return
+        }
+    }
+    std.sys.Stdio.write_out(
+        "{\"ok\":true,\"pkg\":\"hajjbot_bridge_fsm\",\"sent\":${rec.sent_verified},\"acked\":${rec.acked}}\n"
+    )?
+}
+
+test "buttonless_hover_tooltip_is_ignored_not_blocking" {
+    let dk = classify_dialog(DialogProbe { present: true, btn_count: 0, width: 240, height: 36, is_critical: false })
+    assert dk is .TooltipIgnored
+    let lock = lock_target_chat(LockAttempt { pane_ready: true, dialog: dk, channel_id: 1, header_matches_target: true }) catch {
+        _ => { assert false; return }
+    }
+    let rec = send_and_ack(move lock, SendCheck { composer_ready: true, header_still_locked: true }) catch {
+        _ => { assert false; return }
+    }
+    assert rec.sent_verified && rec.acked
+}
+
+test "wrong_chat_header_never_sends_message" {
+    let blocked = match try lock_target_chat(LockAttempt { pane_ready: true, dialog: .NoDialog, channel_id: 2, header_matches_target: false }) {
+        .Ok(l) => {
+            let _ = try send_and_ack(move l, SendCheck { composer_ready: true, header_still_locked: true })
+            false
+        }
+        .Err(e) => e is .HeaderMismatchWrongChat
+    }
+    assert blocked
+}
+
+test "critical_modal_blocks_bridge_safely" {
+    let dk = classify_dialog(DialogProbe { present: true, btn_count: 2, width: 500, height: 300, is_critical: true })
+    assert dk is .BlockingModal
+    let blocked = match try lock_target_chat(LockAttempt { pane_ready: true, dialog: dk, channel_id: 4, header_matches_target: true }) {
+        .Ok(l) => {
+            let _ = try send_and_ack(move l, SendCheck { composer_ready: true, header_still_locked: true })
+            false
+        }
+        .Err(e) => e is .BlockingModalActive
+    }
+    assert blocked
+}

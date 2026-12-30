@@ -1,0 +1,18 @@
+[package]
+name = "hajjbot-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+fs4.workspace = true
+governor.workspace = true
+hajjbot-brain = { path = "../hajjbot-brain" }
+hajjbot-db = { path = "../hajjbot-db" }
+hajjbot-security = { path = "../hajjbot-security" }
+hajjbot-types = { path = "../hajjbot-types" }
+nonzero_ext.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true

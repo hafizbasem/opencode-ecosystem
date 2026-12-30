@@ -1,0 +1,13 @@
+[package]
+name = "hajjbot-tui-hud"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+hajjbot-db = { path = "../hajjbot-db" }
+hajjbot-pulse-push = { path = "../hajjbot-pulse-push" }
+hajjbot-sovereign-os = { path = "../hajjbot-sovereign-os" }
+hajjbot-xray = { path = "../hajjbot-xray" }
+serde.workspace = true
+serde_json.workspace = true

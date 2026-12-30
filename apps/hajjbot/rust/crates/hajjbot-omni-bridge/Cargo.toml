@@ -1,0 +1,18 @@
+[package]
+name = "hajjbot-omni-bridge"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+hajjbot-cdp = { path = "../hajjbot-cdp" }
+hajjbot-db = { path = "../hajjbot-db" }
+hajjbot-events = { path = "../hajjbot-events" }
+hajjbot-mission-dag = { path = "../hajjbot-mission-dag" }
+hajjbot-nexus = { path = "../hajjbot-nexus" }
+hajjbot-pulse-push = { path = "../hajjbot-pulse-push" }
+hajjbot-sovereign-os = { path = "../hajjbot-sovereign-os" }
+hajjbot-xray = { path = "../hajjbot-xray" }
+serde.workspace = true
+serde_json.workspace = true

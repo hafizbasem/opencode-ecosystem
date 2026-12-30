@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_parity"
+    version: "6.0.0"
+    entry: "hajjbot_parity.main"
+}

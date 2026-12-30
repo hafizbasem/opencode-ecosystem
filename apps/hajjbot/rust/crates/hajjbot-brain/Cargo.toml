@@ -1,0 +1,14 @@
+[package]
+name = "hajjbot-brain"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+csv.workspace = true
+hajjbot-lexicon = { path = "../hajjbot-lexicon" }
+hajjbot-types = { path = "../hajjbot-types" }
+serde.workspace = true
+serde_json.workspace = true
+tantivy.workspace = true
+unicode-normalization.workspace = true

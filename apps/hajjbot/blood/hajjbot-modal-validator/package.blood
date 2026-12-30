@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_modal_validator"
+    version: "8.5.0"
+    entry: "hajjbot_modal_validator.main"
+}

@@ -1,0 +1,442 @@
+namespace hajjbot_fsm
+
+// ============================================================================
+// HajjBot APEX-FLEET v3.0 — Blood v0.0.26 Linear-Type Formal Verifier
+// Zero-warning (`blood check` + `blood lint` + `blood test`) compile-time proofs:
+//   1. TabLease (wa-join single-owner mutex, KOPRU max_hold <= 45s, 0-new-WA-tab)
+//   2. JoinPermit (300s min_interval, daily_cap=100, JoinGateState struct)
+//   3. OutboxTicket (lost=0 delivery FSM: must ack or requeue, never drop)
+//   4. ControlPlaneProof (r16-strict-v1: Antigravity blocked from execution plane)
+//   5. InviteCodeScanner (high-speed chat.whatsapp.com/ extractor + masking)
+// ============================================================================
+
+@derive(Copy)
+pub enum OwnerKind {
+    Join
+    Bridge
+    Recovery
+    WaScan
+    Liste
+}
+
+@derive(Copy)
+pub enum PlaneKind {
+    OpenCode
+    Antigravity
+}
+
+@derive(Copy)
+pub enum LeaseError {
+    AlreadyLocked
+    Paused
+    StopActive
+    CapReached
+    IntervalActive
+    PlaneViolation
+    NewWaTabForbidden
+}
+
+@derive(Copy)
+pub struct JoinGateState {
+    pub paused: bool
+    pub stop_active: bool
+    pub used_today: u64
+    pub daily_cap: u64
+    pub elapsed_secs: u64
+    pub min_interval_secs: u64
+}
+
+pub linear struct TabLease {
+    pub owner: OwnerKind
+    pub tab_id: u64
+    pub lease_secs: u64
+    pub token_id: u64
+}
+
+@derive(Copy)
+pub struct TabLeaseResult {
+    pub tab_id: u64
+    pub released_token: u64
+    pub held_secs: u64
+}
+
+pub fn cap_lease_secs(owner: OwnerKind, requested: u64) -> u64 {
+    let clamped = if requested < 15 {
+        15
+    } else if requested > 600 {
+        600
+    } else {
+        requested
+    }
+    match owner {
+        .Bridge => if clamped > 45 { 45 } else { clamped }
+        .Join => clamped
+        .Recovery => clamped
+        .WaScan => if clamped > 120 { 120 } else { clamped }
+        .Liste => if clamped > 90 { 90 } else { clamped }
+    }
+}
+
+pub fn acquire_tab_lease(
+    plane: PlaneKind,
+    owner: OwnerKind,
+    currently_locked: bool,
+    existing_tab_id: u64,
+    requested_secs: u64,
+    token_id: u64,
+) -> TabLease fails { LeaseError } {
+    if plane is .Antigravity {
+        fail .PlaneViolation
+    }
+    if existing_tab_id == 0 {
+        fail .NewWaTabForbidden
+    }
+    if currently_locked {
+        fail .AlreadyLocked
+    }
+    let eff = cap_lease_secs(owner, requested_secs)
+    TabLease {
+        owner: owner,
+        tab_id: existing_tab_id,
+        lease_secs: eff,
+        token_id: token_id,
+    }
+}
+
+pub fn release_tab_lease(move lease: TabLease, held_secs: u64) -> TabLeaseResult {
+    let TabLease { tab_id, token_id, .. } = move lease
+    TabLeaseResult {
+        tab_id: tab_id,
+        released_token: token_id,
+        held_secs: held_secs,
+    }
+}
+
+pub linear struct JoinPermit {
+    pub candidate_id: u64
+    pub daily_used_after: u64
+}
+
+@derive(Copy)
+pub struct JoinApplied {
+    pub candidate_id: u64
+    pub daily_used: u64
+    pub joined: bool
+}
+
+pub fn request_join_permit(
+    plane: PlaneKind,
+    gate: JoinGateState,
+    candidate_id: u64,
+) -> JoinPermit fails { LeaseError } {
+    if plane is .Antigravity {
+        fail .PlaneViolation
+    }
+    if gate.paused {
+        fail .Paused
+    }
+    if gate.stop_active {
+        fail .StopActive
+    }
+    if gate.used_today >= gate.daily_cap {
+        fail .CapReached
+    }
+    if gate.elapsed_secs < gate.min_interval_secs {
+        fail .IntervalActive
+    }
+    JoinPermit {
+        candidate_id: candidate_id,
+        daily_used_after: gate.used_today + 1,
+    }
+}
+
+pub fn apply_join_permit(move permit: JoinPermit, joined: bool) -> JoinApplied {
+    let JoinPermit { candidate_id, daily_used_after } = move permit
+    JoinApplied {
+        candidate_id: candidate_id,
+        daily_used: daily_used_after,
+        joined: joined,
+    }
+}
+
+pub linear struct OutboxTicket {
+    pub msg_id: u64
+    pub attempts: u64
+}
+
+@derive(Copy)
+pub struct OutboxReceipt {
+    pub msg_id: u64
+    pub delivered: bool
+    pub total_attempts: u64
+}
+
+pub fn checkout_outbox(msg_id: u64, prev_attempts: u64) -> OutboxTicket {
+    OutboxTicket {
+        msg_id: msg_id,
+        attempts: prev_attempts + 1,
+    }
+}
+
+pub fn ack_outbox_sent(move ticket: OutboxTicket) -> OutboxReceipt {
+    let OutboxTicket { msg_id, attempts } = move ticket
+    OutboxReceipt {
+        msg_id: msg_id,
+        delivered: true,
+        total_attempts: attempts,
+    }
+}
+
+pub fn requeue_outbox_failed(move ticket: OutboxTicket) -> OutboxReceipt {
+    let OutboxTicket { msg_id, attempts } = move ticket
+    OutboxReceipt {
+        msg_id: msg_id,
+        delivered: false,
+        total_attempts: attempts,
+    }
+}
+
+pub fn is_alnum_byte(b: u8) -> bool {
+    let is_num = b >= 48 && b <= 57
+    let is_up = b >= 65 && b <= 90
+    let is_lo = b >= 97 && b <= 122
+    is_num || is_up || is_lo
+}
+
+pub fn is_valid_invite_code(code: str) -> bool {
+    let n = code.len()
+    if n < 14 || n > 24 {
+        return false
+    }
+    let has_upper = false
+    let has_lower = false
+    let has_digit = false
+    for i in 0..n {
+        let b = code.byte(i)
+        if !is_alnum_byte(b) {
+            return false
+        }
+        if b >= 65 && b <= 90 {
+            has_upper = true
+        } else if b >= 97 && b <= 122 {
+            has_lower = true
+        } else {
+            has_digit = true
+        }
+    }
+    (has_upper && has_lower) || (has_digit && (has_upper || has_lower))
+}
+
+pub fn mask_invite_code(code: str) -> str {
+    let n = code.len()
+    if n <= 6 {
+        return "****"
+    }
+    let tail = code[(n - 6)..n]
+    "****$tail"
+}
+
+pub fn extract_whatsapp_codes(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let seen: Set<str> = Set.new()
+    let needle = "chat.whatsapp.com/"
+    let nlen = needle.len()
+    let tlen = text.len()
+    let pos: u64 = 0
+    while pos < tlen {
+        let idx_opt = try { text.find_from(needle, pos)? }
+        let .Ok(found) = idx_opt else { break }
+        let start = found + nlen
+        let code_start = if start + 7 <= tlen && text[start..(start + 7)] == "invite/" {
+            start + 7
+        } else {
+            start
+        }
+        let end = code_start
+        while end < tlen && is_alnum_byte(text.byte(end)) {
+            end += 1
+        }
+        if end > code_start {
+            let cand = text[code_start..end].clone()
+            if is_valid_invite_code(cand) && !seen.contains(cand) {
+                seen.insert(cand.clone())
+                out.push(move cand)
+            }
+        }
+        pos = end
+    }
+    out
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    // Exercise every linear FSM end-to-end as a live self-verification run
+    let lease = acquire_tab_lease(.OpenCode, .Bridge, false, 1587446653, 180, 9001) catch {
+        _ => {
+            std.sys.Stdio.write_out("{\"ok\":false,\"error\":\"lease_failed\"}\n")?
+            return
+        }
+    }
+    let capped = lease.lease_secs
+    let rel = release_tab_lease(move lease, 12)
+
+    let gate = JoinGateState {
+        paused: false,
+        stop_active: false,
+        used_today: 5,
+        daily_cap: 100,
+        elapsed_secs: 305,
+        min_interval_secs: 300,
+    }
+    let permit = request_join_permit(.OpenCode, gate, 2039) catch {
+        _ => {
+            std.sys.Stdio.write_out("{\"ok\":false,\"error\":\"permit_failed\"}\n")?
+            return
+        }
+    }
+    let applied = apply_join_permit(move permit, true)
+
+    let t_ok = checkout_outbox(101, 0)
+    let r_ok = ack_outbox_sent(move t_ok)
+    let t_retry = checkout_outbox(102, 1)
+    let r_retry = requeue_outbox_failed(move t_retry)
+
+    let sample = "https://chat.whatsapp.com/L7iiTestCode1234567890 and https://chat.whatsapp.com/invite/HmoaValidCode987654321"
+    let codes = extract_whatsapp_codes(sample)
+    let first_masked = if codes.len() > 0 { mask_invite_code(codes[0]) } else { "none" }
+
+    std.sys.Stdio.write_out(
+        "{\"ok\":true,\"verifier\":\"blood-v0.0.26\",\"bridge_capped_secs\":$capped,\"released_token\":${rel.released_token},\"daily_used\":${applied.daily_used},\"outbox_ack\":${r_ok.delivered},\"outbox_retry_attempts\":${r_retry.total_attempts},\"extracted_codes\":${codes.len()},\"first_masked\":\"$first_masked\"}\n"
+    )?
+}
+
+// ============================================================================
+// FORMAL & UNIT TESTS
+// ============================================================================
+
+test "bridge_lease_capped_at_45s_and_linear_release" {
+    let lease = acquire_tab_lease(.OpenCode, .Bridge, false, 1587446653, 300, 42) catch {
+        _ => {
+            assert false
+            return
+        }
+    }
+    assert lease.lease_secs == 45
+    assert lease.tab_id == 1587446653
+    let res = release_tab_lease(move lease, 18)
+    assert res.released_token == 42
+    assert res.held_secs == 18
+}
+
+test "r16_strict_blocks_antigravity_tab_lease_and_join" {
+    let blocked_lease = match try acquire_tab_lease(.Antigravity, .Join, false, 1587446653, 120, 1) {
+        .Ok(l) => {
+            let _ = release_tab_lease(move l, 0)
+            false
+        }
+        .Err(e) => e is .PlaneViolation
+    }
+    assert blocked_lease
+
+    let gate = JoinGateState {
+        paused: false,
+        stop_active: false,
+        used_today: 0,
+        daily_cap: 100,
+        elapsed_secs: 305,
+        min_interval_secs: 300,
+    }
+    let blocked_join = match try request_join_permit(.Antigravity, gate, 1001) {
+        .Ok(p) => {
+            let _ = apply_join_permit(move p, false)
+            false
+        }
+        .Err(e) => e is .PlaneViolation
+    }
+    assert blocked_join
+}
+
+test "permanent_wa_tab_law_forbids_missing_tab_creation" {
+    let blocked = match try acquire_tab_lease(.OpenCode, .Join, false, 0, 120, 1) {
+        .Ok(l) => {
+            let _ = release_tab_lease(move l, 0)
+            false
+        }
+        .Err(e) => e is .NewWaTabForbidden
+    }
+    assert blocked
+}
+
+test "join_guard_enforces_300s_interval_and_cap100" {
+    let g_soon = JoinGateState {
+        paused: false,
+        stop_active: false,
+        used_today: 10,
+        daily_cap: 100,
+        elapsed_secs: 299,
+        min_interval_secs: 300,
+    }
+    let err_soon = match try request_join_permit(.OpenCode, g_soon, 77) {
+        .Ok(p) => {
+            let _ = apply_join_permit(move p, false)
+            false
+        }
+        .Err(e) => e is .IntervalActive
+    }
+    assert err_soon
+
+    let g_cap = JoinGateState {
+        paused: false,
+        stop_active: false,
+        used_today: 100,
+        daily_cap: 100,
+        elapsed_secs: 400,
+        min_interval_secs: 300,
+    }
+    let err_cap = match try request_join_permit(.OpenCode, g_cap, 77) {
+        .Ok(p) => {
+            let _ = apply_join_permit(move p, false)
+            false
+        }
+        .Err(e) => e is .CapReached
+    }
+    assert err_cap
+
+    let g_ok = JoinGateState {
+        paused: false,
+        stop_active: false,
+        used_today: 10,
+        daily_cap: 100,
+        elapsed_secs: 300,
+        min_interval_secs: 300,
+    }
+    let permit = request_join_permit(.OpenCode, g_ok, 77) catch {
+        _ => {
+            assert false
+            return
+        }
+    }
+    let applied = apply_join_permit(move permit, true)
+    assert applied.daily_used == 11
+    assert applied.joined
+}
+
+test "outbox_ticket_zero_loss_ack_and_requeue" {
+    let t1 = checkout_outbox(501, 0)
+    let r1 = ack_outbox_sent(move t1)
+    assert r1.delivered
+    assert r1.total_attempts == 1
+
+    let t2 = checkout_outbox(502, 2)
+    let r2 = requeue_outbox_failed(move t2)
+    assert !r2.delivered
+    assert r2.total_attempts == 3
+}
+
+test "invite_code_extraction_validation_and_masking" {
+    let txt = "Grup 1: https://chat.whatsapp.com/AbCdEf1234567890GhIjKl ve yedek https://chat.whatsapp.com/invite/XyZ9876543210AbCdEfGhI duplicate https://chat.whatsapp.com/AbCdEf1234567890GhIjKl gecersiz https://chat.whatsapp.com/short"
+    let codes = extract_whatsapp_codes(txt)
+    assert codes.len() == 2
+    assert codes[0] == "AbCdEf1234567890GhIjKl"
+    assert codes[1] == "XyZ9876543210AbCdEfGhI"
+    assert mask_invite_code("AbCdEf1234567890GhIjKl") == "****GhIjKl"
+}

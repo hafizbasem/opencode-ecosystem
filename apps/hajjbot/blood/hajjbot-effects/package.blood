@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_effects"
+    version: "4.6.0"
+    entry: "hajjbot_effects.main"
+}

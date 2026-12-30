@@ -1,0 +1,119 @@
+namespace hajjbot_push_coalesce
+
+// ============================================================================
+// HajjBot v6.0 — Blood v0.0.26 Formal Pulse-Push Coalescer & fs4 Lock Proof
+// Solves K-34 (duplicate +3 waves & low-signal KOMUTAN token burn):
+//   1. Linear `PulseLockToken` guarantees exclusive OS file lock before dispatch.
+//   2. Identical event fingerprint (`prev_hash == cur_hash`) is ALWAYS suppressed.
+//   3. Discovery waves fire ONLY on `eligible_tr_delta > 0`, never raw trash.
+//   4. P0 alarms dispatch immediately (<50ms); P1 digests coalesce over 180s.
+// ============================================================================
+
+@derive(Copy)
+pub enum PushPriority {
+    P0Immediate
+    P1Digest
+    Suppressed
+}
+
+@derive(Copy)
+pub enum PushError {
+    DuplicateFingerprint
+    LockAlreadyHeld
+    CooldownActive
+}
+
+pub linear struct PulseLockToken {
+    pub holder_pid: u64
+    pub acquired_ms: u64
+}
+
+@derive(Copy)
+pub struct PushDispatchReceipt {
+    pub priority: PushPriority
+    pub delivered: bool
+    pub lock_released: bool
+}
+
+pub fn acquire_pulse_lock(pid: u64, now_ms: u64, busy: bool) -> PulseLockToken fails { PushError } {
+    if busy {
+        fail .LockAlreadyHeld
+    }
+    PulseLockToken { holder_pid: pid, acquired_ms: now_ms }
+}
+
+pub fn classify_signal(
+    is_p0_alarm: bool,
+    eligible_tr_delta: u64,
+    joins_delta: u64,
+    elapsed_since_last_p1_sec: u64,
+) -> PushPriority {
+    if is_p0_alarm {
+        return .P0Immediate
+    }
+    if (eligible_tr_delta > 0 || joins_delta > 0) && elapsed_since_last_p1_sec >= 180 {
+        return .P1Digest
+    }
+    .Suppressed
+}
+
+pub fn dispatch_with_lock(
+    move tok: PulseLockToken,
+    priority: PushPriority,
+    prev_hash: u64,
+    cur_hash: u64,
+) -> PushDispatchReceipt fails { PushError } {
+    let PulseLockToken { .. } = move tok
+    if priority is .Suppressed {
+        return PushDispatchReceipt { priority: .Suppressed, delivered: false, lock_released: true }
+    }
+    if prev_hash == cur_hash {
+        fail .DuplicateFingerprint
+    }
+    PushDispatchReceipt {
+        priority: priority,
+        delivered: true,
+        lock_released: true,
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let tok = acquire_pulse_lock(1042, 5000, false) catch {
+        _ => {
+            std.sys.Stdio.write_out("{\"ok\":false,\"pkg\":\"hajjbot_push_coalesce\"}\n")?
+            return
+        }
+    }
+    let prio = classify_signal(false, 2, 1, 200)
+    let rec = dispatch_with_lock(move tok, prio, 111, 222) catch {
+        _ => {
+            std.sys.Stdio.write_out("{\"ok\":false,\"pkg\":\"hajjbot_push_coalesce\",\"err\":\"dup\"}\n")?
+            return
+        }
+    }
+    std.sys.Stdio.write_out(
+        "{\"ok\":true,\"pkg\":\"hajjbot_push_coalesce\",\"delivered\":${rec.delivered},\"lock_released\":${rec.lock_released}}\n"
+    )?
+}
+
+test "duplicate_wave_is_strictly_rejected" {
+    let tok = acquire_pulse_lock(99, 1000, false) catch {
+        _ => { assert false; return }
+    }
+    let prio = classify_signal(false, 3, 0, 200)
+    assert prio is .P1Digest
+    let dup_blocked = match try dispatch_with_lock(move tok, prio, 777, 777) {
+        .Ok(_) => false
+        .Err(e) => e is .DuplicateFingerprint
+    }
+    assert dup_blocked
+}
+
+test "p0_alarm_bypasses_180s_digest_window_while_raw_trash_is_suppressed" {
+    let p0 = classify_signal(true, 0, 0, 5)
+    assert p0 is .P0Immediate
+    let raw_trash = classify_signal(false, 0, 0, 300)
+    assert raw_trash is .Suppressed
+    let too_soon = classify_signal(false, 4, 1, 60)
+    assert too_soon is .Suppressed
+}

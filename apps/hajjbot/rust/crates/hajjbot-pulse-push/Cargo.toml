@@ -1,0 +1,15 @@
+[package]
+name = "hajjbot-pulse-push"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+fs4.workspace = true
+hajjbot-db = { path = "../hajjbot-db" }
+hajjbot-events = { path = "../hajjbot-events" }
+hajjbot-xray = { path = "../hajjbot-xray" }
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true

@@ -1,0 +1,124 @@
+namespace hajjbot_hygiene_policy
+
+// ============================================================================
+// HajjBot v6.0 — Blood v0.0.26 Formal Process Hygiene & Protected PID Kernel
+// Solves K-36 (16 orphan Python / 6 hj.exe / RAM 77%):
+//   Protected system roles (OpenCode, Antigravity, HajjBotd, WebPanel, ChromeWA)
+//   can NEVER be minted a `ProcessReapPermit`. Only stale orphan workers with
+//   idle_sec >= 600 and non-protected role may be reaped!
+// ============================================================================
+
+@derive(Copy)
+pub enum ProcessRole {
+    OpenCodeCore
+    AntigravityIde
+    HajjBotDaemon
+    WebPanel8765
+    ChromeWhatsApp
+    BrowseRelay
+    OrphanPythonMcp
+    OrphanPrevBinary
+    OrphanNodeWorker
+}
+
+@derive(Copy)
+pub enum HygieneError {
+    ProtectedProcessForbidden
+    NotIdleLongEnough
+    InvalidPid
+}
+
+pub linear struct ProcessReapPermit {
+    pub pid: u64
+    pub role: ProcessRole
+    pub idle_sec: u64
+}
+
+@derive(Copy)
+pub struct ReapReceipt {
+    pub pid: u64
+    pub reaped: bool
+}
+
+pub fn is_protected(role: ProcessRole) -> bool {
+    match role {
+        .OpenCodeCore => true
+        .AntigravityIde => true
+        .HajjBotDaemon => true
+        .WebPanel8765 => true
+        .ChromeWhatsApp => true
+        .BrowseRelay => true
+        .OrphanPythonMcp => false
+        .OrphanPrevBinary => false
+        .OrphanNodeWorker => false
+    }
+}
+
+pub fn request_reap_permit(
+    pid: u64,
+    role: ProcessRole,
+    idle_sec: u64,
+) -> ProcessReapPermit fails { HygieneError } {
+    if pid <= 4 {
+        fail .InvalidPid
+    }
+    if is_protected(role) {
+        fail .ProtectedProcessForbidden
+    }
+    if idle_sec < 600 {
+        fail .NotIdleLongEnough
+    }
+    ProcessReapPermit { pid: pid, role: role, idle_sec: idle_sec }
+}
+
+pub fn execute_reap(move permit: ProcessReapPermit) -> ReapReceipt {
+    let ProcessReapPermit { pid, .. } = move permit
+    ReapReceipt { pid: pid, reaped: true }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let perm = request_reap_permit(44210, .OrphanPythonMcp, 900) catch {
+        _ => {
+            std.sys.Stdio.write_out("{\"ok\":false,\"pkg\":\"hajjbot_hygiene_policy\"}\n")?
+            return
+        }
+    }
+    let rec = execute_reap(move perm)
+    std.sys.Stdio.write_out(
+        "{\"ok\":true,\"pkg\":\"hajjbot_hygiene_policy\",\"reaped_pid\":${rec.pid},\"reaped\":${rec.reaped}}\n"
+    )?
+}
+
+test "protected_daemons_and_chrome_wa_can_never_be_reaped" {
+    let p1 = match try request_reap_permit(1200, .OpenCodeCore, 99999) {
+        .Ok(perm) => { let _ = execute_reap(move perm); false }
+        .Err(e) => e is .ProtectedProcessForbidden
+    }
+    assert p1
+
+    let p2 = match try request_reap_permit(1300, .ChromeWhatsApp, 99999) {
+        .Ok(perm) => { let _ = execute_reap(move perm); false }
+        .Err(e) => e is .ProtectedProcessForbidden
+    }
+    assert p2
+
+    let p3 = match try request_reap_permit(1400, .HajjBotDaemon, 99999) {
+        .Ok(perm) => { let _ = execute_reap(move perm); false }
+        .Err(e) => e is .ProtectedProcessForbidden
+    }
+    assert p3
+}
+
+test "stale_orphan_mcp_gets_linear_permit_and_active_worker_is_spared" {
+    let active_spared = match try request_reap_permit(2200, .OrphanPythonMcp, 120) {
+        .Ok(perm) => { let _ = execute_reap(move perm); false }
+        .Err(e) => e is .NotIdleLongEnough
+    }
+    assert active_spared
+
+    let perm = request_reap_permit(2201, .OrphanPrevBinary, 1800) catch {
+        _ => { assert false; return }
+    }
+    let rec = execute_reap(move perm)
+    assert rec.reaped && rec.pid == 2201
+}

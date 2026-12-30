@@ -1,0 +1,1751 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HajjBot — Kontrol Paneli</title>
+<style>
+:root{
+  --bg:#0a0c0f; --bg-2:#0e1116; --panel:#11151b; --panel-2:#151a21; --panel-3:#1a2028;
+  --border:#1f2630; --border-2:#2a3340;
+  --text:#e8ecf1; --text-2:#c3cbd6; --muted:#8a95a3; --faint:#5d6876;
+  --accent:#5b8def; --accent-soft:rgba(91,141,239,.14);
+  --green:#3fb97a; --green-soft:rgba(63,185,122,.14);
+  --amber:#d9a441; --amber-soft:rgba(217,164,65,.14);
+  --red:#e06060; --red-soft:rgba(224,96,96,.14);
+  --violet:#9a8cf0; --violet-soft:rgba(154,140,240,.14);
+  --teal:#4ea8a8;
+  --radius:10px;
+  --font:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13.5px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-size:11.5px}
+.mut{color:var(--muted)}
+.faint{color:var(--faint)}
+.small{font-size:12px}
+.right{text-align:right}
+.nowrap{white-space:nowrap}
+h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-.01em}
+
+/* layout */
+.app{display:flex;min-height:100vh}
+.side{width:212px;flex:0 0 212px;background:var(--bg-2);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:18px 10px 12px}
+.brand{display:flex;align-items:center;gap:9px;padding:2px 10px 16px;margin-bottom:8px;border-bottom:1px solid var(--border)}
+.brand .mark{width:26px;height:26px;border-radius:7px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 26px}
+.brand b{display:block;font-size:14px;letter-spacing:-.01em}
+.brand span{display:block;font-size:10.5px;color:var(--faint);letter-spacing:.02em}
+nav{display:flex;flex-direction:column;gap:2px;flex:1;overflow:auto}
+nav button{display:flex;align-items:center;gap:9px;background:transparent;border:0;color:var(--muted);padding:8px 10px;border-radius:7px;font-size:13px;text-align:left;transition:background .12s,color .12s}
+nav button svg{width:16px;height:16px;flex:0 0 16px;opacity:.75}
+nav button:hover{background:var(--panel);color:var(--text-2)}
+nav button.active{background:var(--panel-3);color:var(--text)}
+nav button.active svg{opacity:1;color:var(--accent)}
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);padding:14px 10px 5px}
+.side-foot{border-top:1px solid var(--border);padding:10px 8px 0;margin-top:8px;font-size:11.5px;color:var(--muted);line-height:1.55}
+.side-foot b{color:var(--text-2);font-weight:500}
+.side-foot button{width:100%;margin-top:9px;padding:7px 9px;background:var(--panel);border:1px solid var(--border);border-radius:7px;color:var(--text-2);font-size:12px}
+.side-foot button:hover{border-color:var(--border-2);background:var(--panel-2)}
+main{flex:1;min-width:0;padding:20px 26px 48px;max-width:1500px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px;min-height:32px}
+.top h2{font-size:19px;font-weight:600}
+.pills{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:4px 9px;font-size:12px;color:var(--muted);white-space:nowrap}
+.pill b{color:var(--text);font-weight:600}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.pill.good .dot{background:var(--green)} .pill.good{color:var(--green)}
+.pill.bad .dot{background:var(--red)} .pill.bad{color:var(--red)}
+.pill.warn .dot{background:var(--amber)} .pill.warn{color:var(--amber)}
+.auto{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.auto input{accent-color:var(--accent)}
+
+/* panels, grids */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-bottom:14px}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.panel h3{font-size:13.5px;font-weight:600;color:var(--text);letter-spacing:0}
+.panel .sub{font-size:11.5px;color:var(--faint)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid-2-1{display:grid;grid-template-columns:1.55fr 1fr;gap:14px}
+@media(max-width:1180px){.grid2,.grid3,.grid-2-1{grid-template-columns:1fr}}
+.note{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.55}
+.note b{color:var(--text-2);font-weight:600}
+.errbox{background:var(--red-soft);border:1px solid rgba(224,96,96,.35);color:#f3b4b4;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:12.5px}
+
+/* KPI cards */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+@media(max-width:1100px){.cards{grid-template-columns:repeat(2,1fr)}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;cursor:pointer;transition:border-color .12s,background .12s;position:relative}
+.card:hover{border-color:var(--border-2);background:var(--panel-2)}
+.card .k{font-size:11.5px;color:var(--muted);letter-spacing:.01em}
+.card .v{font-size:27px;font-weight:600;letter-spacing:-.02em;margin-top:5px;line-height:1.15}
+.card .s{font-size:11.5px;color:var(--faint);margin-top:3px}
+.card.c-good .v{color:var(--green)} .card.c-acc .v{color:var(--accent)} .card.c-warn .v{color:var(--amber)} .card.c-bad .v{color:var(--red)} .card.c-pur .v{color:var(--violet)}
+.card.stat{cursor:default}
+.card .bar{height:4px;border-radius:2px;background:var(--panel-3);margin-top:9px;overflow:hidden}
+.card .bar i{display:block;height:100%;background:var(--accent);border-radius:2px}
+
+/* charts */
+.funnel{display:flex;height:26px;border-radius:6px;overflow:hidden;background:var(--panel-3);gap:1px}
+.funnel i{display:block;height:100%;min-width:2px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:5px 16px;margin-top:12px;font-size:12px}
+.legend .li{display:flex;align-items:center;gap:7px;color:var(--muted)}
+.legend .li b{margin-left:auto;color:var(--text);font-weight:500}
+.sw{width:8px;height:8px;border-radius:2px;flex:0 0 8px}
+.donut-wrap{display:flex;align-items:center;gap:18px}
+.donut{width:132px;height:132px;flex:0 0 132px}
+.donut text{fill:var(--text);font-family:var(--font)}
+.donut-list{flex:1;display:flex;flex-direction:column;gap:4px;font-size:12px;min-width:0}
+.donut-list .li{display:flex;align-items:center;gap:7px;color:var(--muted)}
+.donut-list .li b{margin-left:auto;color:var(--text);font-weight:500}
+.bars{display:flex;align-items:flex-end;gap:3px;height:96px;padding-top:8px}
+.bars .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.bars .col i{display:block;width:72%;max-width:16px;background:var(--accent);border-radius:2px 2px 0 0;min-height:0}
+.bars .col i.c{background:var(--green)}
+.bars .col:hover i{opacity:.85}
+.bars-x{display:flex;gap:3px;margin-top:5px;font-size:10px;color:var(--faint)}
+.bars-x span{flex:1;text-align:center;min-width:0}
+.hbar{display:flex;align-items:center;gap:9px;margin:6px 0;font-size:12.5px}
+.hbar .lb{width:96px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbar .tr{flex:1;height:6px;background:var(--panel-3);border-radius:3px;overflow:hidden}
+.hbar .tr i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.hbar .n{width:34px;text-align:right;color:var(--text-2)}
+.spark-note{font-size:11px;color:var(--faint);margin-top:8px}
+
+/* badges & dots */
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:5px;padding:1.5px 7px;font-size:11px;font-weight:500;white-space:nowrap;border:1px solid transparent;line-height:1.5}
+.b-joined{background:var(--green-soft);color:#7fd6a6;border-color:rgba(63,185,122,.28)}
+.b-requested{background:var(--accent-soft);color:#9dbbf5;border-color:rgba(91,141,239,.3)}
+.b-pending_check{background:rgba(124,140,248,.12);color:#b3c0fb;border-color:rgba(124,140,248,.28)}
+.b-unchecked{background:rgba(138,149,163,.1);color:#a6b1bf;border-color:rgba(138,149,163,.24)}
+.b-joined_readonly{background:var(--amber-soft);color:#e6c173;border-color:rgba(217,164,65,.28)}
+.b-already_member{background:rgba(78,168,168,.12);color:#8ccaca;border-color:rgba(78,168,168,.26)}
+.b-joined_community{background:var(--violet-soft);color:#bdb3f5;border-color:rgba(154,140,240,.28)}
+.b-skipped_community{background:rgba(138,149,163,.1);color:#9aa5b3;border-color:rgba(138,149,163,.2)}
+.b-expired{background:var(--red-soft);color:#eda1a1;border-color:rgba(224,96,96,.28)}
+.b-skipped_irrelevant{background:rgba(138,149,163,.07);color:#7f8a98;border-color:rgba(138,149,163,.16)}
+.b-rate_limited{background:var(--red-soft);color:#f0a3a3;border-color:rgba(224,96,96,.4)}
+.b-joined_unknown{background:rgba(78,168,168,.12);color:#8ccaca}
+.b-agent-running,.b-run-running{background:var(--green-soft);color:#7fd6a6;border-color:rgba(63,185,122,.28)}
+.b-agent-idle,.b-run-done{background:rgba(138,149,163,.1);color:#a6b1bf;border-color:rgba(138,149,163,.22)}
+.b-agent-paused,.b-run-skipped{background:var(--amber-soft);color:#e6c173;border-color:rgba(217,164,65,.28)}
+.b-agent-error,.b-run-error,.b-run-aborted{background:var(--red-soft);color:#eda1a1;border-color:rgba(224,96,96,.28)}
+.b-run-stale{background:rgba(138,149,163,.08);color:#8b95a3}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;vertical-align:middle}
+.dot.running{background:var(--green);box-shadow:0 0 0 3px rgba(63,185,122,.16)}
+.dot.idle{background:var(--faint)}
+.dot.paused{background:var(--amber)}
+.dot.error{background:var(--red)}
+.tag{display:inline-block;background:var(--panel-2);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:10.5px;color:var(--muted);margin:1px 3px 1px 0;font-family:var(--mono)}
+
+/* toolbar, buttons, forms */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .grow{flex:1;min-width:200px}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--muted)}
+input[type=text],input[type=number],input:not([type]),select,textarea{background:var(--bg-2);border:1px solid var(--border);border-radius:7px;padding:7px 10px;color:var(--text);outline:none;min-height:34px}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+select{padding-right:24px}
+textarea{resize:vertical;line-height:1.5}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--panel-2);border:1px solid var(--border);color:var(--text-2);border-radius:7px;padding:7px 12px;font-size:12.5px;line-height:1.2;min-height:34px;transition:border-color .12s,background .12s}
+.btn:hover{border-color:var(--border-2);background:var(--panel-3);color:var(--text)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#4c7ddd}
+.btn.danger{background:transparent;border-color:rgba(224,96,96,.35);color:#e9a0a0}
+.btn.danger:hover{background:var(--red-soft)}
+.btn.warn{background:transparent;border-color:rgba(217,164,65,.35);color:#e2bd72}
+.btn.warn:hover{background:var(--amber-soft)}
+.btn.good{background:transparent;border-color:rgba(63,185,122,.35);color:#82d4a8}
+.btn.good:hover{background:var(--green-soft)}
+.btn.small{padding:4px 9px;font-size:11.5px;min-height:27px}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;color:var(--faint);font-weight:500;font-size:11px;letter-spacing:.03em;text-transform:uppercase;padding:7px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-2)}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:rgba(255,255,255,.018)}
+tr.click{cursor:pointer}
+.code{font-family:var(--mono);font-size:11px;color:#9db8e8;letter-spacing:.01em}
+.empty{color:var(--faint);font-size:12px;padding:10px 2px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;font-size:12px;color:var(--muted)}
+
+/* live */
+.live-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:1180px){.live-grid{grid-template-columns:1fr}}
+.live-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-height:170px}
+.live-card.active{border-color:rgba(63,185,122,.35)}
+.live-head{display:flex;align-items:center;gap:8px}
+.live-head b{font-size:13px;font-weight:600}
+.live-head .meta{margin-left:auto;font-size:11px;color:var(--faint);white-space:nowrap}
+.live-sub{font-size:11.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+.steps{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.steps li{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;line-height:1.45;color:var(--text-2)}
+.steps .t{flex:0 0 52px;color:var(--faint);font-family:var(--mono);font-size:10.5px;padding-top:1px}
+.steps .kind{flex:0 0 auto;font-size:10px;text-transform:uppercase;letter-spacing:.04em;border:1px solid var(--border);border-radius:4px;padding:0 5px;color:var(--muted);background:var(--bg-2);line-height:16px}
+.steps .kind.tool{color:#9dbbf5;border-color:rgba(91,141,239,.28)}
+.steps .kind.text{color:#7fd6a6;border-color:rgba(63,185,122,.25)}
+.steps .kind.prompt{color:#bdb3f5;border-color:rgba(154,140,240,.25)}
+.steps .txt{flex:1;min-width:0;word-break:break-word;font-family:var(--mono);font-size:10.5px;color:var(--text-2)}
+.steps li.latest .txt{color:var(--text)}
+.steps li.idle .txt{color:var(--faint);font-family:var(--font);font-size:11px}
+.steps li.latest .kind{box-shadow:0 0 0 2px var(--accent-soft)}
+.feed-list{display:flex;flex-direction:column;gap:0}
+.feed-item{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px}
+.feed-item:last-child{border-bottom:0}
+.feed-item .ft{flex:0 0 44px;color:var(--faint);font-family:var(--mono);font-size:10.5px;padding-top:1px}
+.feed-item .fb{flex:1;min-width:0;color:var(--text-2);word-break:break-word}
+.feed-item .fk{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;margin-right:6px}
+.compact-list{display:flex;flex-direction:column;gap:0}
+.compact-row{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px}
+.compact-row:last-child{border-bottom:0}
+.compact-row .nm{font-weight:500;color:var(--text-2)}
+.compact-row .ds{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.compact-row .tm{color:var(--faint);font-family:var(--mono);font-size:10.5px;white-space:nowrap}
+
+/* modal, toast */
+.modal{position:fixed;inset:0;background:rgba(3,5,8,.72);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;padding:48px 16px;overflow:auto;z-index:60}
+.modal.hidden{display:none}
+.modal-box{background:var(--panel);border:1px solid var(--border-2);border-radius:12px;max-width:880px;width:100%;padding:20px 22px;position:relative;box-shadow:0 24px 64px rgba(0,0,0,.55)}
+.modal-close{position:absolute;top:12px;right:14px;background:transparent;border:0;color:var(--muted);font-size:16px;line-height:1;padding:6px}
+.modal-close:hover{color:var(--text)}
+.modal h3{font-size:17px;padding-right:32px;margin-bottom:4px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px 16px;font-size:12px;margin:14px 0;padding:12px 14px;background:var(--bg-2);border:1px solid var(--border);border-radius:8px}
+.dgrid div b{display:block;color:var(--faint);font-weight:500;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:2px}
+.dgrid div span{word-break:break-word;color:var(--text-2)}
+.subpanel{background:var(--bg-2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-top:12px}
+.subpanel h4{font-size:12px;color:var(--text-2);margin-bottom:9px;font-weight:600}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--panel-3);border:1px solid var(--border-2);color:var(--text);padding:10px 14px;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:90;max-width:420px;display:none;font-size:12.5px}
+.toast.err{border-color:rgba(224,96,96,.5);color:#f3b4b4}
+.loading{color:var(--faint);padding:34px 6px;font-size:12.5px}
+pre.log,pre.report{background:var(--bg-2);border:1px solid var(--border);border-radius:8px;padding:13px 14px;max-height:520px;overflow:auto;font:11.5px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;margin:0;color:var(--text-2)}
+pre.report{max-height:none;font-family:var(--font);font-size:12.5px;line-height:1.65}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:3px 9px;font-size:11.5px;color:var(--muted)}
+.chip b{color:var(--text);font-weight:500}
+.toolbar-sep{height:18px;width:1px;background:var(--border);margin:0 2px}
+.hist-day{margin-bottom:14px}
+.hist-date{display:flex;align-items:center;gap:9px;padding:12px 2px 8px;font-size:13px;font-weight:600;color:var(--text)}
+.hist-date:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 7px}
+.hist-date span{font-weight:400;color:var(--faint);font-size:11.5px;margin-left:4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <div><b>HajjBot</b><span>WhatsApp Hac / Umre Sistemi</span></div>
+    </div>
+    <nav id="nav">
+      <button data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Genel Bakış</button>
+      <button data-view="funnel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 4 21 4 14 13 14 20 10 18 10 13 3 4"/></svg>Canlı Huni (R22)</button>
+      <button data-view="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Canlı</button>
+      <button data-view="command_center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>Komuta (14 Ajan)</button>
+      <button data-view="autonomy_mesh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.5 5h9M5 7.5v9M19 7.5v9M7.5 19h9M7 7l10 10M17 7L7 17"/></svg>Otonomi & 14×13 Mesh</button>
+      <button data-view="control_plane"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg>OpenCode Kontrol Düzlemi</button>
+      <button data-view="bus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Ajan Sohbeti & Bus</button>
+      <button data-view="topics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Konular & Kampanya</button>
+      <button data-view="doctor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Doctor · Kalite · Öngörü</button>
+      <div class="nav-label">Veri</div>
+      <button data-view="groups"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Gruplar</button>
+      <button data-view="requests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>İstekler</button>
+      <button data-view="queue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Kuyruk</button>
+      <button data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Katılım Kaydı</button>
+      <button data-view="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Araştırma</button>
+      <div class="nav-label">Sistem</div>
+      <button data-view="agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M12 4v4M8 13h.01M12 13h.01M16 13h.01"/></svg>Ajanlar</button>
+      <button data-view="events"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6 4 4 6-8"/><path d="M4 21h16"/></svg>Olaylar</button>
+      <button data-view="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M9 13h7M9 17h5M9 9h3"/></svg>Rapor</button>
+      <button data-view="control"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg>Kontrol</button>
+      <button data-view="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 4.4-3.2 7.6-8 9-4.8-1.4-8-4.6-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg>Sistem</button>
+    </nav>
+    <div class="side-foot">
+      <div id="side-status">bağlanılıyor…</div>
+      <button id="cmdPalBtn" title="Hızlı gezinme & komutlar (Ctrl+K)">⌘ Hızlı Erişim (Ctrl+K)</button>
+      <button id="refreshBtn" style="margin-top:6px">Şimdi yenile</button>
+      <button id="tokenBtn" style="margin-top:6px" title="Panel yazma/tam erişim belirteci (data/web.token)">🔒 Panel Token</button>
+    </div>
+  </aside>
+  <main>
+    <header class="top">
+      <h2 id="viewTitle">Genel Bakış</h2>
+      <div class="pills" id="pills"></div>
+      <span id="ssePill" class="pill" title="Gerçek-zamanlı Server-Sent Events (/api/stream)" style="font-size:11px">⏱ Bağlanıyor…</span>
+      <label class="auto"><input type="checkbox" id="autoRefresh" checked> Otomatik yenile</label>
+    </header>
+    <div id="content"><div class="loading">Yükleniyor…</div></div>
+  </main>
+</div>
+<div id="toast" class="toast"></div>
+<div id="modal" class="modal hidden"><div class="modal-box"><button class="modal-close" id="modalClose">✕</button><div id="modal-body"></div></div></div>
+
+<script>
+"use strict";
+const STATUS_TR = {
+  joined:"Katıldı", requested:"İstek gönderildi", pending_check:"Doğrulanmış aday",
+  unchecked:"Doğrulanmamış aday", joined_readonly:"Salt-okunur", already_member:"Zaten üye", joined_community:"Topluluk üyeliği",
+  skipped_community:"Topluluk (atlandı)", expired:"Geçersiz davet", skipped_irrelevant:"Alakasız (elendi)", rate_limited:"Limit sinyali",
+  joined_unknown:"Katıldı (belirsiz)"
+};
+const STATUS_COLOR = {joined:"#3fb97a", requested:"#5b8def", pending_check:"#7c8cf8", unchecked:"#5d6876", expired:"#e06060", skipped_community:"#8a6f9e", skipped_irrelevant:"#48525e", joined_readonly:"#d9a441", joined_community:"#9a8cf0", already_member:"#4ea8a8", joined_unknown:"#4ea8a8", rate_limited:"#e06060"};
+const STATUS_ORDER = ["joined","requested","pending_check","unchecked","joined_readonly","already_member","joined_community","skipped_community","expired","skipped_irrelevant","rate_limited","joined_unknown"];
+const COUNT_KEY = {joined:"joinedChat", requested:"requested", joined_community:"joinedCommunity", skipped_community:"skippedCommunity", expired:"expired", pending_check:"pendingCheck", unchecked:"unchecked", rate_limited:"rateLimited", joined_readonly:"joinedReadonly", skipped_irrelevant:"skippedIrrelevant", already_member:"alreadyMember"};
+const TITLES = {overview:"Genel Bakış", funnel:"Canlı Katılım & Araştırma Hunisi (R22)", live:"Canlı", command_center:"14-Ajan Komuta Merkezi", autonomy_mesh:"Otonomi & 14×13 Tam-Mesh Stüdyosu", control_plane:"OpenCode Kontrol Düzlemi & Kalkan (R16)", bus:"Ajan Sohbeti & Bus", topics:"Konular & Kampanya Stüdyosu", doctor:"Doctor · Veri Kalitesi · Öngörü", groups:"Gruplar", requests:"İstekler", queue:"Kuyruk", history:"Katılım Kaydı", agents:"Ajanlar", research:"Araştırma", events:"Olaylar ve Log", report:"Rapor", control:"Kontrol", system:"Sistem"};
+const AGENT_STATUS = {running:"Çalışıyor", idle:"Boşta", paused:"Duraklatıldı", error:"Hata"};
+const ROLE_LABEL = {join:"Katılım", research:"Araştırma", validate:"Doğrulama", report:"Rapor"};
+const state = { view:"overview", groups:{status:"", lang:"", q:"", sort:"default", offset:0, limit:50}, history:{scope:"all", q:""}, system:{analysis:""}, seq:0, lastLoad:0, modalOpen:false };
+
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf = n => (n == null ? "—" : Number(n).toLocaleString("tr-TR"));
+const badge = st => `<span class="badge b-${esc(st)}">${esc(STATUS_TR[st] || st)}</span>`;
+const dot = st => `<span class="dot ${esc(st)}"></span>`;
+function toast(msg, isErr) { const t = $("#toast"); t.textContent = msg; t.className = "toast" + (isErr ? " err" : ""); t.style.display = "block"; clearTimeout(toast._t); toast._t = setTimeout(() => { t.style.display = "none"; }, 4200); }
+function errBox(msg) { return `<div class="errbox">${esc(msg)}</div>`; }
+function waitText(h) { if (h == null) return "—"; if (h < 1) return Math.round(h * 60) + " dk"; if (h < 48) return h.toFixed(1) + " sa"; return (h / 24).toFixed(1) + " gn"; }
+function getPanelToken() { try { return (sessionStorage.getItem("hajjbot_token") || "").trim(); } catch (e) { return ""; } }
+function setPanelToken(tok) { try { const v = String(tok || "").trim(); if (v) sessionStorage.setItem("hajjbot_token", v); else sessionStorage.removeItem("hajjbot_token"); } catch (e) {} updateTokenBtn(); }
+function updateTokenBtn() { const b = $("#tokenBtn"); if (!b) return; const has = !!getPanelToken(); b.textContent = has ? "🔓 Token aktif" : "🔒 Panel Token"; b.style.borderColor = has ? "rgba(63,185,122,.45)" : ""; }
+function openTokenModal(reason) {
+  state.modalOpen = true; $("#modal").classList.remove("hidden");
+  $("#modal-body").innerHTML = `
+    <h3>Panel Erişim Belirteci (Token)</h3>
+    <p class="small mut" style="margin:6px 0 10px">${esc(reason || "Yazma işlemleri ve maskesiz davet kodları için yerel data/web.token içeriğini yapıştırın. Yalnız bu tarayıcı sekmesinde (sessionStorage) saklanır.")}</p>
+    <div class="toolbar"><input id="tok-input" class="grow mono" type="password" placeholder="data/web.token içeriği" value="${esc(getPanelToken())}" autocomplete="off"></div>
+    <div class="toolbar" style="margin-top:8px">
+      <button class="btn primary" id="tok-save">Kaydet ve Yenile</button>
+      <button class="btn" id="tok-clear">Temizle</button>
+    </div>`;
+  $("#tok-save").onclick = () => { setPanelToken($("#tok-input").value); closeModal(); toast("Panel token kaydedildi (sessionStorage)."); loadView(state.view, true); refreshPills(); };
+  $("#tok-clear").onclick = () => { setPanelToken(""); closeModal(); toast("Panel token temizlendi."); loadView(state.view, true); };
+  setTimeout(() => { const inp = $("#tok-input"); if (inp) inp.focus(); }, 30);
+}
+async function api(path, opts) {
+  const o = Object.assign({}, opts || {});
+  const hdrs = Object.assign({}, o.headers || {});
+  const tok = getPanelToken();
+  if (tok && !hdrs["X-HajjBot-Token"] && !hdrs["Authorization"]) hdrs["X-HajjBot-Token"] = tok;
+  o.headers = hdrs;
+  const r = await fetch(path, o);
+  let j = null; try { j = await r.json(); } catch (e) { j = {error:"Geçersiz yanıt"}; }
+  if (r.status === 401) {
+    openTokenModal("Bu işlem için geçerli panel tokenı gerekli (HTTP 401 · data/web.token).");
+    throw new Error((j && j.error) || "Yetkisiz istek (401)");
+  }
+  if (!r.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+  return j;
+}
+async function post(path, body) { return api(path, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body || {})}); }
+
+function renderPills(g) {
+  const c = g.counts || {};
+  const statusPill = g.paused ? `<span class="pill bad"><span class="dot"></span>Duraklatıldı</span>` : (g.stop_active ? `<span class="pill bad"><span class="dot"></span>Limit molası</span>` : `<span class="pill good"><span class="dot"></span>Aktif</span>`);
+  $("#pills").innerHTML = statusPill +
+    `<span class="pill">Bugün <b>${nf(g.used)} / ${nf(g.cap)}</b></span>` +
+    `<span class="pill">Sohbet <b>${nf(c.joinedChat)}</b></span>` +
+    `<span class="pill">İstek <b>${nf(c.requested)}</b></span>` +
+    `<span class="pill">Bekleyen aday <b>${nf(c.pendingCheck)}</b></span>`;
+  $("#side-status").innerHTML = `${g.paused ? "Duraklatıldı" : (g.stop_active ? "Limit molası" : "Çalışıyor")}<br>Son deneme: <b>${esc((g.last_attempt_at || "—").slice(11, 16))}</b><br>Kayıt: <b>${nf(g.total_groups)}</b>`;
+}
+async function refreshPills() { try { const g = await api("/api/status"); renderPills(g); return g; } catch (e) { $("#side-status").textContent = "Bağlantı hatası"; return null; } }
+
+// ---------------------------------------------------------------- charts
+function funnelHtml(parts) {
+  const total = parts.reduce((a, p) => a + p.n, 0) || 1;
+  const colors = {joined:"#3fb97a", requested:"#5b8def", pending:"#7c8cf8", unchecked:"#41505f", other:"#2a3340"};
+  return `<div class="funnel">` + parts.map(p => `<i style="width:${(100 * p.n / total).toFixed(2)}%;background:${colors[p.key] || "#41505f"}" title="${esc(p.label)}: ${nf(p.n)}"></i>`).join("") + `</div>
+  <div class="legend">` + parts.map(p => `<div class="li"><span class="sw" style="background:${colors[p.key] || "#41505f"}"></span>${esc(p.label)}<b class="num">${nf(p.n)}</b></div>`).join("") + `</div>`;
+}
+function donutHtml(items, total) {
+  const r = 46, circ = 2 * Math.PI * r, sw = 15;
+  let off = 0;
+  const segs = items.map(it => {
+    const frac = total > 0 ? it.n / total : 0;
+    const len = Math.max(0, frac * circ - 1.5);
+    const el = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${STATUS_COLOR[it.status] || "#5d6876"}" stroke-width="${sw}" stroke-dasharray="${len.toFixed(2)} ${(circ - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 60 60)"><title>${esc(it.label)}: ${nf(it.n)}</title></circle>`;
+    off += frac * circ;
+    return el;
+  }).join("");
+  return `<div class="donut-wrap"><svg class="donut" viewBox="0 0 120 120">
+    <circle cx="60" cy="60" r="${r}" fill="none" stroke="#1a2028" stroke-width="${sw}"/>
+    ${segs}
+    <text x="60" y="57" text-anchor="middle" font-size="19" font-weight="600">${nf(total)}</text>
+    <text x="60" y="72" text-anchor="middle" font-size="8.5" fill="#8a95a3">kayıt</text>
+  </svg><div class="donut-list">` + items.slice(0, 8).map(it => `<div class="li"><span class="sw" style="background:${STATUS_COLOR[it.status] || "#5d6876"}"></span>${esc(it.label)}<b class="num">${nf(it.n)}</b></div>`).join("") + `</div></div>`;
+}
+function hourlyHtml(hourlyMap) {
+  const cols = [];
+  let max = 1;
+  for (let h = 0; h < 24; h++) { const k = String(h).padStart(2, "0"); const v = hourlyMap[k] || {n:0, counted:0}; max = Math.max(max, v.n); cols.push({h, n:v.n, counted:v.counted}); }
+  return `<div class="bars">` + cols.map(c => `<div class="col" title="${String(c.h).padStart(2,"0")}:00 — ${c.n} deneme, ${c.counted} sayılan"><i class="${c.counted ? "c" : ""}" style="height:${c.n ? Math.max(6, Math.round(100 * c.n / max)) : 0}%"></i></div>`).join("") + `</div>
+  <div class="bars-x">` + cols.map(c => `<span>${c.h % 4 === 0 ? String(c.h).padStart(2,"0") : ""}</span>`).join("") + `</div>
+  <div class="spark-note">Bugünkü deneme kayıtları (saatlik). Yeşil: günlük cap'e sayılan katılım/istek.</div>`;
+}
+function hbarsHtml(rows, color) {
+  if (!rows || !rows.length) return `<div class="empty">Kayıt yok.</div>`;
+  const max = Math.max(...rows.map(r => r.n), 1);
+  return rows.map(r => `<div class="hbar"><div class="lb" title="${esc(r.lang)}">${esc(r.lang)}</div><div class="tr"><i style="width:${Math.max(3, Math.round(100 * r.n / max))}%;${color ? "background:" + color : ""}"></i></div><div class="n num">${nf(r.n)}</div></div>`).join("");
+}
+function attemptsTable(rows) {
+  if (!rows || !rows.length) return `<div class="empty">Bu dönemde deneme kaydı yok.</div>`;
+  return `<div class="scroll"><table><thead><tr><th>Sonuç</th><th class="right">Adet</th><th class="right">Cap'e sayılan</th></tr></thead><tbody>` + rows.map(r => `<tr><td>${badge(r.outcome)}</td><td class="right num">${nf(r.n)}</td><td class="right num">${nf(r.counted)}</td></tr>`).join("") + `</tbody></table></div>`;
+}
+
+// ---------------------------------------------------------------- overview
+function renderOverview(stats, live) {
+  const g = live.guard, c = g.counts, ch = live.charts;
+  const pct = Math.min(100, Math.round(100 * g.used / Math.max(1, g.cap)));
+  const kpi = [
+    {k:"Sohbet edilebilir katılım", v:c.joinedChat, s:"grup · mesaj atılabilir · listeyi gör", cls:"c-good", go:"history", st:"joined"},
+    {k:"İstek bekleyen", v:c.requested, s:"admin onayı bekliyor", cls:"c-acc", go:"requests", st:""},
+    {k:"Doğrulanmış bekleyen aday", v:c.pendingCheck, s:"sıradaki katılım kuyruğu", cls:"c-pur", go:"queue", st:""},
+  ];
+  const cards = kpi.map(x => `<div class="card stat ${x.cls}" data-go="${x.go}" data-status="${x.st}" style="cursor:pointer"><div class="k">${esc(x.k)}</div><div class="v num">${nf(x.v)}</div><div class="s">${esc(x.s)}</div></div>`).join("") +
+    `<div class="card stat" style="cursor:default"><div class="k">Bugünkü otomatik deneme</div><div class="v num">${nf(g.used)}<span style="font-size:14px;color:var(--faint);font-weight:500"> / ${nf(g.cap)}</span></div><div class="bar"><i style="width:${pct}%"></i></div><div class="s">kalan ${nf(g.cap_remaining)} · aralık ${nf(g.interval_seconds)} sn</div></div>`;
+  const liveRows = (live.agents || []).filter(a => a.role !== "research").map(a => {
+    const s = live.sessions.find(x => x.session === a.session_id);
+    const last = s && s.last_step ? s.last_step : null;
+    const stTxt = a.status === "running" ? (last ? last.text : (a.current_task || "çalışıyor")) : (a.last_run_result || "—");
+    return `<div class="compact-row">${dot(a.status === "paused" ? "paused" : a.status)}<span class="nm">${esc(ROLE_LABEL[a.role] || a.role)}</span><span class="ds">${esc((stTxt || "").slice(0, 90))}</span><span class="tm">${esc((s && s.updated_at) || "")}</span></div>`;
+  }).join("") + (() => { const r = (live.agents || []).filter(a => a.role === "research" && a.status === "running"); return r.length ? `<div class="compact-row">${dot("running")}<span class="nm">Araştırma</span><span class="ds">${esc(r.map(a => a.name.replace("research-","")).join(", "))} çalışıyor</span><span class="tm"></span></div>` : ""; })();
+  const events = (live.feed.events || []).slice(0, 7).map(e => `<div class="feed-item"><span class="ft">${esc((e.ts || "").slice(11, 16))}</span><span class="fb"><span class="fk">${esc(e.type)}</span>${esc((e.message || "").slice(0, 110))}</span></div>`).join("") || `<div class="empty">Henüz olay yok.</div>`;
+  return `
+  <div class="cards">${cards}</div>
+  <div class="grid2">
+    <div class="panel"><div class="panel-head"><h3>Dönüşüm hunisi</h3><span class="sub">tüm kayıtlar · ${nf(ch.total_groups)}</span></div>${funnelHtml(ch.pipeline)}</div>
+    <div class="panel"><div class="panel-head"><h3>Durum dağılımı</h3><span class="sub">gruplar</span></div>${donutHtml(ch.distribution, ch.total_groups)}</div>
+  </div>
+  <div class="grid-2-1">
+    <div class="panel"><div class="panel-head"><h3>Bugünkü denemeler</h3><span class="sub">${esc(ch.today)} · saatlik</span></div>${hourlyHtml(ch.today_attempts_hourly)}</div>
+    <div class="panel"><div class="panel-head"><h3>Katılım — dil dağılımı</h3><span class="sub">${nf(c.joinedChat)} grup</span></div>${hbarsHtml(ch.lang_joined, "var(--green)")}</div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><div class="panel-head"><h3>Canlı ajan özeti</h3><span class="sub">oturum adımları</span></div><div class="compact-list">${liveRows}</div></div>
+    <div class="panel"><div class="panel-head"><h3>Son olaylar</h3><span class="sub">sistem günlüğü</span></div><div class="feed-list">${events}</div></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><div class="panel-head"><h3>Bugünkü deneme sonuçları</h3><span class="sub">attempts</span></div>${attemptsTable(stats.today_attempts)}</div>
+    <div class="panel"><div class="panel-head"><h3>Durum sayıları</h3><span class="sub">group.status</span></div>
+      <div class="chips">${[...STATUS_ORDER].filter(s => c[COUNT_KEY[s]] != null).map(s => `<span class="chip">${badge(s)} <b class="num">${nf(c[COUNT_KEY[s]])}</b></span>`).join("")}</div>
+      <div class="compact-list" style="margin-top:6px">
+        <div class="compact-row"><span class="nm">Toplam kayıt</span><span class="ds"></span><span class="tm num">${nf(live.guard.total_groups)}</span></div>
+        <div class="compact-row"><span class="nm">Araştırma reçetesi</span><span class="ds">${esc((live.research.packs || "") + " paket · " + live.research.total_recipes + " sorgu · " + live.research.total_uses + " kullanım")}</span><span class="tm"></span></div>
+        <div class="compact-row"><span class="nm">Aktif ajan</span><span class="ds">çalışan ${nf(live.summary.agents_running)} / ${nf(live.summary.agents_total)}</span><span class="tm"></span></div>
+      </div>
+    </div>
+  </div>`;
+}
+function bindOverview() {
+  $$("#content .card[data-go]").forEach(card => {
+    card.onclick = () => {
+      const go = card.dataset.go, st = card.dataset.status;
+      if (go === "history") { state.history = {scope: st || "all", q:""}; loadView("history"); }
+      else if (go === "groups") { state.groups = {status: st, lang:"", q:"", sort: st ? "recent" : "default", offset:0, limit:50}; loadView("groups"); }
+      else if (go === "requests") loadView("requests");
+      else if (go === "queue") loadView("queue");
+    };
+  });
+}
+
+// ---------------------------------------------------------------- live
+function renderLive(d) {
+  const g = d.guard, s = d.summary;
+  const liveCards = (d.sessions || []).map(se => {
+    const steps = (se.steps || []).slice().reverse().slice(0, 5);
+    const stepsHtml = steps.length ? steps.map((st, i) => {
+      const kindCls = st.kind === "tool" ? "tool" : (st.kind === "text" ? "text" : (st.kind === "prompt" ? "prompt" : "idle"));
+      const kindTxt = st.kind === "tool" ? (st.tool || "araç") : (st.kind === "text" ? "yanıt" : (st.kind === "prompt" ? (st.auto ? "otomasyon" : "mesaj") : "boşta"));
+      const txt = st.kind === "tool" ? st.text : (st.kind === "prompt" ? st.text : st.text);
+      return `<li class="${i === 0 ? "latest" : ""} ${st.kind === "idle" ? "idle" : ""}"><span class="t">${esc(st.ts || "")}</span><span class="kind ${kindCls}">${esc(kindTxt)}</span><span class="txt">${esc((txt || "").slice(0, 150))}</span></li>`;
+    }).join("") : `<li class="idle"><span class="t"></span><span class="txt">Henüz kayıt yok. İlk otomasyon tetiğinde adımlar burada görünür.</span></li>`;
+    const active = se.live || (se.last_step && se.last_step.kind === "tool" && se.last_step.status !== "completed");
+    return `<div class="live-card ${active ? "active" : ""}">
+      <div class="live-head">${dot(active ? "running" : "idle")}<b>${esc(se.label)}</b><span class="meta">${se.updated_at ? "son adım " + esc(se.updated_at) : "—"}</span></div>
+      <div class="live-sub"><span class="mono">${esc((se.session || "").slice(0, 16))}…</span><span>${active ? "şu an çalışıyor" : "beklemede"}</span>${se.error ? `<span>oturum okunamadı: ${esc(se.error)}</span>` : ""}</div>
+      <ul class="steps">${stepsHtml}</ul>
+    </div>`;
+  }).join("");
+  const agRows = (d.agents || []).map(a => {
+    const lock = a.lock && a.lock.active;
+    const task = lock ? (a.current_task || a.lock.note || "çalışıyor") : (a.last_run_result || "—");
+    return `<tr title="${esc(a.description || "")}"><td>${badge("agent-" + a.status)}</td><td><b>${esc(a.name)}</b><br><span class="small mut">${esc(a.title)}</span></td><td class="small">${lock ? `kilit ${nf(a.lock.remaining_seconds)} sn · ${esc(task)}` : `<span class="mut">${esc(task)}</span>`}</td><td class="small mut nowrap">${esc((a.last_heartbeat_at || "—").slice(11, 19))}</td><td class="right num">${nf(a.runs)} / ${nf(a.success)}</td></tr>`;
+  }).join("");
+  const feed = (d.feed.events || []).slice(0, 9).map(e => `<div class="feed-item"><span class="ft">${esc((e.ts || "").slice(11, 16))}</span><span class="fb"><span class="fk">${esc(e.type)}</span>${esc((e.message || "").slice(0, 130))}</span></div>`).join("");
+  const logs = (d.feed.log || []).slice(0, 8).map(l => `<div class="feed-item"><span class="fb mono">${esc(l.replace(/^\[[^\]]+\]\s*/, "").slice(0, 150))}</span></div>`).join("");
+  const outbox = (d.outbox || []).length ? d.outbox.map(f => `<div class="compact-row"><span class="nm mono">${esc(f.name)}</span><span class="ds"></span><span class="tm">${esc(f.mtime)} · ${nf(f.size)} B</span></div>`).join("") : `<div class="empty">Outbox boş — araştırma ajanı çıktıları burada bekler.</div>`;
+  return `
+  <div class="note">Bu ekran 4 saniyede bir yenilenir. Oturum adımları ilgili ajan oturumunun son araç çağrılarından okunur: <b>otomasyon</b> tetiği, <b>shell/execute/read/write</b> araç çağrıları ve ajan yanıtları. Ajanlar bu sohbetten bağımsız, kendi oturumlarında çalışır.</div>
+  <div class="grid2" style="margin-bottom:2px">
+    <div class="panel" style="margin-bottom:12px"><div class="panel-head"><h3>Şu an ne oluyor?</h3><span class="sub">${nf(s.agents_running)} ajan çalışıyor · ${nf(s.research_running)} araştırma · ${nf(s.research_done)} tamamlanan araştırma</span></div>
+      <div class="compact-list">
+        <div class="compact-row"><span class="nm">Katılım kilidi</span><span class="ds">${g.lock && g.lock.active ? `join oturumu çalışıyor · kalan ${nf(g.lock.remaining_seconds)} sn` : "boş"}</span><span class="tm">${g.paused ? "duraklatıldı" : (g.stop_active ? "limit molası" : "aktif")}</span></div>
+        <div class="compact-row"><span class="nm">Bugün</span><span class="ds">${nf(g.used)} / ${nf(g.cap)} otomatik deneme · kalan ${nf(g.cap_remaining)}</span><span class="tm">${esc((g.now || "").slice(11, 16))}</span></div>
+        <div class="compact-row"><span class="nm">Son deneme</span><span class="ds">${esc(g.last_attempt_at || "—")} · sonraki uygun an ${esc((g.next_eligible_at || "şimdi").slice(11, 16))}</span><span class="tm"></span></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-bottom:12px"><div class="panel-head"><h3>Araştırma çıktıları</h3><span class="sub">inbox/outbox</span></div>${outbox}</div>
+  </div>
+  <div class="live-grid">${liveCards}</div>
+  <div class="grid-2-1">
+    <div class="panel"><div class="panel-head"><h3>Ajan durumu</h3><span class="sub">${nf((d.agents || []).length)} ajan</span></div>
+      <div class="scroll"><table><thead><tr><th>Durum</th><th>Ajan</th><th>Görev / son sonuç</th><th>Heartbeat</th><th class="right">Tur / başarı</th></tr></thead><tbody>${agRows}</tbody></table></div>
+    </div>
+    <div class="panel"><div class="panel-head"><h3>Olay akışı</h3><span class="sub">son olaylar</span></div><div class="feed-list">${feed || `<div class="empty">Kayıt yok.</div>`}</div>
+      <div class="panel-head" style="margin-top:14px;margin-bottom:4px"><h3 style="font-size:12px;color:var(--muted)">Log</h3></div><div class="feed-list">${logs || `<div class="empty">Kayıt yok.</div>`}</div>
+    </div>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- history (katılım kaydı)
+const TR_MONTHS = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+const TR_DAYS = ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
+function trDate(d) { const p = String(d || "").split("-").map(Number); if (p.length !== 3 || !p[0]) return d; const dt = new Date(p[0], p[1] - 1, p[2]); return p[2] + " " + TR_MONTHS[p[1] - 1] + " " + p[0] + ", " + TR_DAYS[dt.getDay()]; }
+async function renderHistory(container) {
+  const hs = state.history;
+  const params = new URLSearchParams(); params.set("scope", hs.scope); if (hs.q) params.set("q", hs.q);
+  const d = await api("/api/history?" + params.toString());
+  const c = d.counts;
+  const lj = d.last_join || {};
+  const cards = `
+    <div class="card stat c-good" data-hscope="joined"><div class="k">Sohbet edilebilir katılım</div><div class="v num">${nf(c.joinedChat)}</div><div class="s">toplam katılınan grup · listeyi filtrele</div></div>
+    <div class="card stat c-acc" style="cursor:default"><div class="k">Bugün katılım</div><div class="v num">${nf(d.today_joined_count)}</div><div class="s">${esc(trDate(d.today))}</div></div>
+    <div class="card stat" style="cursor:default"><div class="k">Bugün gönderilen istek</div><div class="v num">${nf(d.today_requested_count)}</div><div class="s">admin onayı bekleyen</div></div>
+    <div class="card stat" style="cursor:default"><div class="k">Son katılım</div><div class="v" style="font-size:17px;font-weight:600">${esc(lj.checked_at ? String(lj.checked_at).slice(11, 16) : "—")}</div><div class="s">${esc((lj.name || "kayıt yok").slice(0, 32))}</div></div>`;
+  const daily = d.daily || [];
+  const maxd = Math.max(...daily.map(x => x.total || 0), 1);
+  const dailyBars = daily.length ? `<div class="bars" style="height:70px">` + daily.map(x => `<div class="col" title="${esc(x.d)} · ${x.joined || 0} katılım, ${x.requested || 0} istek"><i class="c" style="height:${Math.round(100 * (x.joined || 0) / maxd)}%"></i><i style="height:${Math.round(100 * ((x.total || 0) - (x.joined || 0)) / maxd)}%;background:var(--accent);margin-top:1px"></i></div>`).join("") + `</div><div class="bars-x">` + daily.map(x => `<span>${esc(String(x.d || "").slice(8, 10))}</span>`).join("") + `</div><div class="spark-note">Günlük katılım (yeşil) ve istek/diğer (mavi) — son ${daily.length} gün.</div>` : "";
+  const scopes = [["all", "Tümü"], ["joined", "Katılımlar"], ["requested", "İstekler"], ["other", "Diğer (salt-okunur, zaten üye, topluluk)"]];
+  const toolbar = `<div class="toolbar">
+      <select id="h-scope">${scopes.map(([v, l]) => `<option value="${v}" ${hs.scope === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+      <input id="h-q" class="grow" type="text" placeholder="Grup adı, kod, dil veya bölge ara" value="${esc(hs.q)}">
+      <button class="btn primary" id="h-go">Filtrele</button>
+      <button class="btn" id="h-clear">Temizle</button>
+      <span class="small mut">${nf(d.total)} kayıt</span>
+    </div>`;
+  let html = ""; let curKey = null; let buf = [];
+  const flush = () => {
+    if (!buf.length) return;
+    const label = curKey === "legacy" ? "15 Aralık 2026 · ilk manuel tur (saat kaydı yok)" : trDate(curKey);
+    html += `<div class="hist-day"><div class="hist-date">${esc(label)}<span>${nf(buf.length)} kayıt</span></div>
+      <div class="panel" style="padding:0;margin-bottom:0;overflow:hidden"><div class="scroll"><table>
+      <thead><tr><th style="width:62px">Saat</th><th>Durum</th><th>Grup / Kod</th><th>Dil</th><th>Bölge</th><th>Kaynak</th><th>Not</th></tr></thead>
+      <tbody>${buf.map(r => `<tr class="click" data-code="${esc(r.code)}"><td class="mono num nowrap">${esc(r.checked_at ? String(r.checked_at).slice(11, 16) : "—")}</td><td>${badge(r.status)}</td><td>${esc(r.name || "(isimsiz)")}<br><span class="code">${esc(r.code)}</span></td><td>${esc(r.lang || "?")}</td><td class="small mut">${esc(r.region || "")}</td><td class="small mut">${esc(r.source || "")}</td><td class="small mut">${esc((r.note || "").slice(0, 80))}</td></tr>`).join("")}</tbody>
+      </table></div></div></div>`;
+    buf = [];
+  };
+  for (const r of d.items) {
+    const key = r.checked_at ? String(r.checked_at).slice(0, 10) : "legacy";
+    if (key !== curKey) { flush(); curKey = key; }
+    buf.push(r);
+  }
+  flush();
+  container.innerHTML = `<div class="cards">${cards}</div>
+    <div class="grid-2-1"><div class="panel"><div class="panel-head"><h3>Katılım kaydı</h3><span class="sub">yeniden eskiye · tek tek</span></div>${toolbar}</div>
+    <div class="panel"><div class="panel-head"><h3>Günlük özet</h3><span class="sub">katılım / istek</span></div>${dailyBars || `<div class="empty">Henüz kayıt yok.</div>`}</div></div>
+    ${html || `<div class="panel"><div class="empty">Kayıt bulunamadı.</div></div>`}`;
+  const apply = () => { state.history = {scope: $("#h-scope").value, q: $("#h-q").value.trim()}; loadView("history"); };
+  $("#h-go").onclick = apply;
+  $("#h-q").onkeydown = e => { if (e.key === "Enter") apply(); };
+  $("#h-scope").onchange = apply;
+  $("#h-clear").onclick = () => { state.history = {scope:"all", q:""}; loadView("history"); };
+  $$("#content .card[data-hscope]").forEach(cd => { cd.onclick = () => { state.history = {scope: cd.dataset.hscope, q:""}; loadView("history"); }; });
+  $$("#content tr.click").forEach(tr => { tr.onclick = () => openGroup(tr.dataset.code); });
+}
+
+// ---------------------------------------------------------------- groups
+function groupRow(r) {
+  return `<tr class="click" data-code="${esc(r.code)}"><td>${badge(r.status)}</td><td>${esc(r.name || "(isimsiz)")}<br><span class="code">${esc(r.code)}</span></td><td>${esc(r.lang || "?")}</td><td class="small mut">${esc(r.region || "")}</td><td class="small mut">${esc(r.source || "")}</td><td class="small mut nowrap">${esc((r.checked_at || r.validated_at || r.found_at || "").slice(0, 16))}</td></tr>`;
+}
+async function renderGroups(container) {
+  const gs = state.groups;
+  const params = new URLSearchParams();
+  if (gs.status) params.set("status", gs.status);
+  if (gs.lang) params.set("lang", gs.lang);
+  if (gs.q) params.set("q", gs.q);
+  params.set("sort", gs.sort); params.set("limit", gs.limit); params.set("offset", gs.offset);
+  const d = await api("/api/groups?" + params.toString());
+  const totalAll = Object.values(d.status_counts).reduce((a, b) => a + b, 0);
+  const statusOpts = `<option value="">Tüm durumlar (${nf(totalAll)})</option>` + STATUS_ORDER.map(s => `<option value="${s}" ${gs.status === s ? "selected" : ""}>${esc(STATUS_TR[s] || s)}${d.status_counts[COUNT_KEY[s]] != null ? " (" + d.status_counts[COUNT_KEY[s]] + ")" : ""}</option>`).join("");
+  const langOpts = `<option value="">Tüm diller</option>` + d.langs_all.map(l => `<option value="${esc(l.lang)}" ${gs.lang === l.lang ? "selected" : ""}>${esc(l.lang)} (${l.n})</option>`).join("");
+  container.innerHTML = `
+  <div class="panel">
+    <div class="toolbar">
+      <select id="f-status">${statusOpts}</select>
+      <select id="f-lang">${langOpts}</select>
+      <select id="f-sort"><option value="default" ${gs.sort === "default" ? "selected" : ""}>Varsayılan sıra</option><option value="recent" ${gs.sort === "recent" ? "selected" : ""}>Son işlem</option><option value="name" ${gs.sort === "name" ? "selected" : ""}>İsim A–Z</option></select>
+      <input id="f-q" class="grow" type="text" placeholder="İsim, kod, not, bölge veya kaynak ara" value="${esc(gs.q)}">
+      <button class="btn primary" id="f-go">Filtrele</button>
+      <button class="btn" id="f-clear">Temizle</button>
+    </div>
+    <div class="small mut" style="margin-bottom:10px">${nf(d.total)} kayıt · ${nf(d.offset + 1)}–${nf(Math.min(d.offset + d.limit, d.total))} gösteriliyor · satıra tıklayınca detay açılır</div>
+    <div class="scroll"><table>
+      <thead><tr><th>Durum</th><th>Grup / Kod</th><th>Dil</th><th>Bölge</th><th>Kaynak</th><th>Tarih</th></tr></thead>
+      <tbody>${d.items.length ? d.items.map(groupRow).join("") : `<tr><td colspan="6" class="empty">Kayıt bulunamadı.</td></tr>`}</tbody>
+    </table></div>
+    <div class="pager">
+      <button class="btn small" id="pg-prev" ${d.offset <= 0 ? "disabled" : ""}>Önceki</button>
+      <span>Sayfa ${Math.floor(d.offset / d.limit) + 1} / ${Math.max(1, Math.ceil(d.total / d.limit))}</span>
+      <button class="btn small" id="pg-next" ${d.offset + d.limit >= d.total ? "disabled" : ""}>Sonraki</button>
+    </div>
+  </div>`;
+  const apply = (reset) => { gs.status = $("#f-status").value; gs.lang = $("#f-lang").value; gs.q = $("#f-q").value.trim(); gs.sort = $("#f-sort").value; if (reset) gs.offset = 0; loadView("groups"); };
+  $("#f-go").onclick = () => apply(true);
+  $("#f-q").onkeydown = (e) => { if (e.key === "Enter") apply(true); };
+  ["f-status", "f-lang", "f-sort"].forEach(id => { $("#" + id).onchange = () => apply(true); });
+  $("#f-clear").onclick = () => { state.groups = {status:"", lang:"", q:"", sort:"default", offset:0, limit:50}; loadView("groups"); };
+  $("#pg-prev").onclick = () => { gs.offset = Math.max(0, gs.offset - gs.limit); loadView("groups"); };
+  $("#pg-next").onclick = () => { gs.offset += gs.limit; loadView("groups"); };
+  $$("#content tr.click").forEach(tr => { tr.onclick = () => openGroup(tr.dataset.code); });
+}
+
+// ---------------------------------------------------------------- requests
+async function renderRequests(container) {
+  const d = await api("/api/requests");
+  container.innerHTML = `
+  <div class="note"><b>Request to join</b> özel/admin onaylı gruplarda gönderilir. Admin kabul edene kadar grup sohbet edilebilir sayılmaz; onaylandığında tekrar denenip <b>joined</b> olarak işaretlenir.</div>
+  <div class="panel"><div class="panel-head"><h3>Admin onayı bekleyen istekler</h3><span class="sub">${nf(d.requested.length)} kayıt</span></div>
+  ${d.requested.length ? `<div class="scroll"><table>
+    <thead><tr><th>Grup / Kod</th><th>Dil</th><th>Bölge</th><th>Kaynak</th><th>İstek zamanı</th><th>Bekliyor</th><th>Not</th></tr></thead>
+    <tbody>${d.requested.map(r => `<tr class="click" data-code="${esc(r.code)}"><td>${esc(r.name || "(isimsiz)")}<br><span class="code">${esc(r.code)}</span></td><td>${esc(r.lang || "?")}</td><td class="small">${esc(r.region || "")}</td><td class="small mut">${esc(r.source || "")}</td><td class="mut nowrap">${esc((r.checked_at || "?").slice(0, 16))}</td><td class="nowrap">${waitText(r.waiting_hours)}</td><td class="small mut">${esc(r.note || "")}</td></tr>`).join("")}</tbody>
+  </table></div>` : `<div class="empty">Bekleyen istek yok.</div>`}</div>
+  <div class="grid2">
+    <div class="panel"><div class="panel-head"><h3>İstek denemeleri</h3><span class="sub">attempts · outcome=requested · ${nf(d.request_attempts.length)}</span></div>
+    ${d.request_attempts.length ? `<div class="scroll"><table><thead><tr><th>Zaman</th><th>Grup</th><th>Kod</th><th>Kaynak</th></tr></thead><tbody>` + d.request_attempts.map(a => { let det = {}; try { det = typeof a.detail === "string" ? JSON.parse(a.detail || "{}") : (a.detail || {}); } catch (e) {} return `<tr><td class="mut nowrap">${esc((a.ts || "").slice(5, 16))}</td><td>${esc(a.name || "—")}</td><td class="code">${esc(a.code || "")}</td><td class="small mut">${esc(det.source || "")}</td></tr>`; }).join("") + `</tbody></table></div>` : `<div class="empty">SQLite attempts tablosunda henüz istek kaydı yok; önceki istekler yukarıdaki listede.</div>`}</div>
+    <div class="panel"><div class="panel-head"><h3>Son katılım denemeleri</h3><span class="sub">attempts · joined / joined_readonly</span></div>
+    ${d.join_attempts.length ? `<div class="scroll"><table><thead><tr><th>Zaman</th><th>Sonuç</th><th>Grup</th><th>Kod</th></tr></thead><tbody>` + d.join_attempts.map(a => `<tr><td class="mut nowrap">${esc((a.ts || "").slice(5, 16))}</td><td>${badge(a.outcome)}</td><td>${esc(a.name || "—")}</td><td class="code">${esc(a.code || "")}</td></tr>`).join("") + `</tbody></table></div>` : `<div class="empty">SQLite attempts tablosunda henüz katılım kaydı yok.</div>`}</div>
+  </div>`;
+  $$("#content tr.click").forEach(tr => { tr.onclick = () => openGroup(tr.dataset.code); });
+}
+
+// ---------------------------------------------------------------- queue
+async function renderQueue(container) {
+  const [st, d] = await Promise.all([api("/api/stats"), api("/api/groups?status=pending_check&limit=200&sort=default")]);
+  container.innerHTML = `
+  <div class="panel"><div class="panel-head"><h3>Doğrulanmış bekleyen adaylar</h3><span class="sub">${nf(d.total)} kayıt</span></div>
+    <div class="chips">${st.langs.pending_check.map(l => `<span class="chip">${esc(l.lang)} <b class="num">${nf(l.n)}</b></span>`).join("")}<span class="chip">Doğrulanmamış <b class="num">${nf(st.guard.counts.unchecked)}</b></span></div>
+    <div class="note">Katılım ajanı her turda kuyruğun başından en fazla ${nf(st.guard.cap ? 6 : 6)} kodu dener. Topluluk ve geçersiz davetler günlük cap'i harcamaz; ilk katılım, istek veya limit sinyalinde tur biter.</div>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Kod</th><th>İsim</th><th>Dil</th><th>Bölge</th><th>Kaynak</th><th>Not</th></tr></thead><tbody>
+    ${d.items.map((r, i) => `<tr class="click" data-code="${esc(r.code)}"><td class="mut num">${i + 1}</td><td class="code">${esc(r.code)}</td><td>${esc(r.name || "(isim yok)")}</td><td>${esc(r.lang || "?")}</td><td class="small">${esc(r.region || "")}</td><td class="small mut">${esc(r.source || "")}</td><td class="small mut">${esc((r.note || "").slice(0, 70))}</td></tr>`).join("")}
+    </tbody></table></div>
+  </div>`;
+  $$("#content tr.click").forEach(tr => { tr.onclick = () => openGroup(tr.dataset.code); });
+}
+
+// ---------------------------------------------------------------- agents
+function agentBadge(a) { const st = a.status || "idle"; return `<span class="badge b-agent-${esc(st)}">${esc(AGENT_STATUS[st] || st)}</span>`; }
+async function renderAgents(container) {
+  const [d, wd, fl] = await Promise.all([
+    api("/api/agents"),
+    api("/api/watchdog").catch(() => null),
+    api("/api/fleet").catch(() => null),
+  ]);
+  const schedRows = Object.entries(d.schedules || {});
+  const roles = Object.entries(d.roles || {});
+  const wdBadge = (h) => h === "ok" ? '<span class="badge b-joined">OK</span>' : (h === "critical" ? '<span class="badge b-expired">KRİTİK</span>' : (h === "paused" ? '<span class="badge b-agent-paused">DURAKLATILDI</span>' : '<span class="badge b-requested">UYARI</span>'));
+  const qa = (wd && wd.queue_age) || null;
+  const tl = (fl && fl.tab_lease) || (wd && wd.tab_lease) || null;
+  const eff = (fl && fl.efficiency) || null;
+  const rw = (eff && eff.research_window) || null;
+  const life = (fl && fl.lifecycle) || null;
+  const bus = (fl && fl.bus) || null;
+  const fleetBlock = fl ? `
+  <div class="panel"><div class="panel-head"><h3>Ajan Filosu, Sekme Sahipliği &amp; Verimlilik (v2.13)</h3><span class="sub">tek bakış denetim paneli</span></div>
+    <div class="chips">
+      <span class="chip">wa-join Sahibi <b>${tl && tl.locked ? esc(tl.owner) + " (" + nf(tl.remaining_seconds) + " sn)" : "serbest"}</b></span>
+      <span class="chip">Sekme Kuyruğu <b class="num">${nf(tl ? tl.queue_length : 0)}</b></span>
+      <span class="chip">wa-join Tab <b>${tl && tl.tab_id ? esc(tl.tab_id) : "—"}</b>${tl && tl.baseline && tl.baseline.qr_required ? ' <span class="badge b-expired">QR GEREKLİ</span>' : ''}</span>
+      ${rw ? `<span class="chip">Araştırma 429 (son ${nf(rw.recent_runs)}) <b>%${esc(rw.rate_429_pct)}</b> · Captcha <b>%${esc(rw.rate_captcha_pct)}</b></span>` : ``}
+      ${life && life.ok ? `<span class="chip">Oturumlar <b>${nf(life.top_count)} üst / ${nf(life.child_count)} alt</b> · Korunan Pin <b>${nf(life.protected_count)}</b> · İsim Gerek <b>${nf(life.rename_needed_count)}</b></span>` : ``}
+      ${eff && eff.source_health && (eff.source_health.blocked_sources || []).length ? `<span class="chip">Bloklu Kaynak <b>${esc(eff.source_health.blocked_sources.join(", "))}</b></span>` : ``}
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <div>
+        <div class="small mut" style="margin-bottom:4px"><b>Kalıcı Ajan Kimlikleri &amp; Pin Koruması (${nf((fl.identities || []).length)})</b></div>
+        <div class="scroll" style="max-height:220px;overflow:auto"><table><thead><tr><th>İmza</th><th>Ad</th><th>Durum</th></tr></thead><tbody>
+          ${(fl.identities || []).map(a => `<tr><td class="mono small"><b>${esc(a.signature)}</b></td><td class="small">${esc(a.title)}</td><td>${a.protected ? '<span class="badge b-joined">PIN</span>' : '<span class="badge b-requested">açık</span>'}</td></tr>`).join("")}
+        </tbody></table></div>
+      </div>
+      <div>
+        <div class="small mut" style="margin-bottom:4px"><b>Tur Süreleri &amp; Başarı / Atlama Oranları</b></div>
+        <div class="scroll" style="max-height:220px;overflow:auto"><table><thead><tr><th>Ajan</th><th class="right">Başarı</th><th class="right">Atlama</th><th class="right">Ort / P95</th><th class="right">429/Cap</th></tr></thead><tbody>
+          ${((eff && eff.agents) || []).slice(0, 12).map(m => `<tr><td class="code small">${esc(m.agent)}</td><td class="right num small">%${esc(m.success_rate_pct)}</td><td class="right num small">%${esc(m.skip_rate_pct)}</td><td class="right num small">${m.avg_duration_sec != null ? esc(m.avg_duration_sec) + "s / " + esc(m.p95_duration_sec) + "s" : "—"}</td><td class="right num small">${nf(m.hits_429)} / ${nf(m.hits_captcha)}</td></tr>`).join("")}
+        </tbody></table></div>
+      </div>
+    </div>
+    ${bus && (bus.chat_tail || []).length ? `<div style="margin-top:10px"><div class="small mut" style="margin-bottom:4px"><b>Ajan İletişim Günlüğü (son satırlar)</b>${Object.keys(bus.unread_inboxes || {}).length ? " · Okunmamış kutular: " + esc(Object.entries(bus.unread_inboxes).map(([k, v]) => k + ":" + v).join(", ")) : ""}</div><pre class="log" style="max-height:140px">${esc((bus.chat_tail || []).slice(-6).join("\n"))}</pre></div>` : ``}
+    <div class="toolbar" style="margin-top:8px">
+      <button class="btn small" id="fl-sync-id">Kimlik &amp; ID Haritasını Eşitle</button>
+    </div>
+  </div>` : ``;
+  const wdBlock = wd ? `
+  <div class="panel"><div class="panel-head"><h3>Watchdog &amp; Otomasyon Tetik Sağlığı</h3><span class="sub">${wdBadge(wd.overall)} · OpenCode DB: ${wd.opencode_db_ok ? "okunuyor" : "yok"} · Harici döngü: ${wd.detached_loops_active ? "aktif" : "yok"} · Açık devre kesici: ${nf((wd.open_circuits || []).length)} · Son yedek: ${wd.last_backup_age_hours != null ? wd.last_backup_age_hours + " sa" : "yok"}${qa ? ` · Kuyruk yaşı medyan ${qa.median_days}g / maks ${qa.oldest_days}g` : ``}${wd.permanent_invalid_count ? ` · Kalıcı geçersiz: ${nf(wd.permanent_invalid_count)}` : ``}</span></div>
+    ${wd.honesty_note ? `<div class="note" style="margin-bottom:8px">${esc(wd.honesty_note)}</div>` : ``}
+    ${(wd.issues || []).length ? `<div class="errbox">${wd.issues.map(i => `<div><b>[${esc(i.severity)}] ${esc(i.code)}:</b> ${esc(i.message)}</div>`).join("")}${wd.rebind_required ? `<div style="margin-top:6px"><b>Çözüm:</b> OpenCode içinde <code>hajjbot_automations(action="spec")</code> çağırıp 6 kanonik otomasyonu <code>C:\\COMPUTERUSEAGENT</code> altında oluşturup <code>bind</code> ve <code>verify</code> edin.</div>` : ``}</div>` : `<div class="note">Tüm otomasyon tetikleri ve kilitler sağlıklı.</div>`}
+    ${(wd.schedules || []).length ? `<div class="scroll"><table><thead><tr><th>Görev</th><th>Sağlık</th><th>OpenCode</th><th>Ajan</th><th class="right">Son aktivite</th><th>Neden / Yol</th></tr></thead><tbody>` + wd.schedules.map(s => `<tr><td><b>${esc(s.label || s.key)}</b> <span class="small mut">(${nf(s.interval_minutes)} dk)</span></td><td>${wdBadge(s.health)}</td><td class="small mono">${esc(s.opencode_status || "?")}</td><td class="small">${esc(s.agent_status || "idle")}</td><td class="right num small">${s.age_seconds != null ? nf(s.age_seconds) + " sn önce" : "—"}</td><td class="small mut">${esc(s.reason || "")}${s.path_mismatch ? ' · <b style="color:var(--warn)">eski OneDrive yolu!</b>' : ""}</td></tr>`).join("") + `</tbody></table></div>` : ``}
+    <div class="toolbar" style="margin-top:10px">
+      <button class="btn primary small" id="wd-heal">Watchdog Heal (Bayat Kilit Temizle)</button>
+      <button class="btn warn small" id="wd-rearm">Gecikmiş Oturumları Dürt (Re-Arm)</button>
+      <button class="btn small" id="wd-backup">SQLite Yedek Al</button>
+    </div>
+  </div>` : ``;
+  container.innerHTML = `
+  ${d.global_paused ? `<div class="errbox">Genel duraklatma etkin. Tüm ajanlar durduruldu; devam etmek için Kontrol sayfasından "Devam Et" seçin.</div>` : ``}
+  ${fleetBlock}
+  ${wdBlock}
+  <div class="panel"><div class="panel-head"><h3>Özet</h3><span class="sub">${nf((d.agents || []).length)} ajan · tek panel</span></div>
+    <div class="chips">${roles.map(([r, v]) => `<span class="chip">${esc(ROLE_LABEL[r] || r)} <b class="num">${nf(v.running)}/${nf(v.total)}</b> çalışıyor</span>`).join("")}</div>
+    <div class="note">Her ajan ayrı oturumda ve ayrı kilitle çalışır: <b>join</b> → run_lock + wa-web · <b>research-&lt;paket&gt;</b> → kendi sekmesi, kendi outbox dosyası · <b>validate</b> → outbox içe alma + HTTP doğrulama · <b>report</b> → rapor.</div>
+  </div>
+  <div class="panel"><div class="panel-head"><h3>Ajanlar</h3><span class="sub">canlı durum ve yönetim</span></div>
+    <div class="scroll"><table><thead><tr><th>Ajan</th><th>Durum</th><th>Kilit / görev</th><th>Son çalışma</th><th class="right">Tur</th><th class="right">Başarı / Hata</th><th></th></tr></thead><tbody>
+    ${(d.agents || []).map(a => `<tr>
+      <td><b>${esc(a.name)}</b><br><span class="small mut">${esc(a.title)}</span></td>
+      <td>${agentBadge(a)}${a.paused_own ? `<br><span class="small mut">bireysel duraklatma</span>` : ``}</td>
+      <td class="small">${a.lock && a.lock.active ? `kilit ${nf(a.lock.remaining_seconds)} sn · <span class="mono">${esc(a.lock.token)}</span><br><span class="mut">${esc(a.current_task || a.lock.note || "")}</span>` : `<span class="mut">—</span>`}${a.last_heartbeat_at ? `<br><span class="mut">heartbeat ${esc((a.last_heartbeat_at || "").slice(11, 19))}</span>` : ``}</td>
+      <td class="small mut">${esc((a.last_run_at || "—").slice(5, 16))}<br>${esc((a.last_run_result || "").slice(0, 90))}</td>
+      <td class="right num">${nf(a.runs)}</td><td class="right num">${nf(a.success)} / ${nf(a.errors)}</td>
+      <td class="nowrap">${a.paused_own ? `<button class="btn small good" data-aresume="${esc(a.name)}">Devam</button>` : `<button class="btn small warn" data-apause="${esc(a.name)}">Duraklat</button>`} ${a.lock && a.lock.active ? `<button class="btn small danger" data-areset="${esc(a.name)}">Kilidi Bırak</button>` : ``}</td>
+    </tr>`).join("")}
+    </tbody></table></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><div class="panel-head"><h3>Zamanlanmış görevler</h3><span class="sub">ayrı oturumlar</span></div>
+      ${schedRows.length ? `<div class="scroll"><table><thead><tr><th>Görev</th><th>Otomasyon</th><th class="right">Aralık</th><th>Not</th></tr></thead><tbody>` + schedRows.map(([k, v]) => `<tr><td><b>${esc(v.label || k)}</b></td><td class="mono small">${esc((v.automation_id || "").slice(0, 12))}…</td><td class="right num">${nf(v.interval_minutes)} dk</td><td class="small mut">${esc(v.note || "")}</td></tr>`).join("") + `</tbody></table></div>` : `<div class="empty">Zamanlanmış görev kaydı yok.</div>`}
+    </div>
+    <div class="panel"><div class="panel-head"><h3>Son ajan çalışmaları</h3><span class="sub">agent_runs</span></div>
+      ${(d.runs || []).length ? `<div class="scroll" style="max-height:330px;overflow:auto"><table><thead><tr><th>#</th><th>Ajan</th><th>Başlangıç</th><th>Durum</th><th>Özet</th></tr></thead><tbody>` + d.runs.map(r => `<tr><td class="mut num">${r.id}</td><td class="code">${esc(r.agent)}</td><td class="mut small nowrap">${esc((r.started_at || "").slice(5, 16))}</td><td><span class="badge b-run-${esc(r.status)}">${esc(r.status)}</span></td><td class="small">${esc((r.summary || "").slice(0, 100))}</td></tr>`).join("") + `</tbody></table></div>` : `<div class="empty">Henüz ajan çalışması yok.</div>`}
+    </div>
+  </div>`;
+  $$("#content [data-apause]").forEach(b => b.onclick = async () => { try { await post("/api/agents/pause", {name:b.dataset.apause}); toast("Duraklatıldı: " + b.dataset.apause); loadView("agents", true); } catch (e) { toast(e.message, true); } });
+  $$("#content [data-aresume]").forEach(b => b.onclick = async () => { try { await post("/api/agents/resume", {name:b.dataset.aresume}); toast("Devam: " + b.dataset.aresume); loadView("agents", true); } catch (e) { toast(e.message, true); } });
+  $$("#content [data-areset]").forEach(b => b.onclick = async () => { if (!confirm(b.dataset.areset + " kilidi zorla bırakılsın mı?")) return; try { await post("/api/agents/reset", {name:b.dataset.areset}); toast("Kilit bırakıldı: " + b.dataset.areset); loadView("agents", true); } catch (e) { toast(e.message, true); } });
+  const hBtn = $("#wd-heal"), rBtn = $("#wd-rearm"), bBtn = $("#wd-backup");
+  if (hBtn) hBtn.onclick = async () => { hBtn.disabled = true; try { const r = await post("/api/watchdog/heal", {}); toast("Heal tamamlandı · temizlenen kilit: " + ((r.reaped || {}).locks_cleared || []).length + ", kapanan run: " + ((r.reaped || {}).runs_closed || 0)); loadView("agents", true); } catch (e) { toast(e.message, true); hBtn.disabled = false; } };
+  if (rBtn) rBtn.onclick = async () => { if (!confirm("Gecikmiş OpenCode oturumlarına re-arm sinyali gönderilsin mi?")) return; rBtn.disabled = true; try { const r = await post("/api/watchdog/rearm", {}); toast("Re-Arm gönderildi: " + (r.nudged || []).length + " oturum"); loadView("agents", true); } catch (e) { toast(e.message, true); rBtn.disabled = false; } };
+  if (bBtn) bBtn.onclick = async () => { bBtn.disabled = true; try { const r = await post("/api/backup", {tag: "panel"}); toast("Yedek alındı: " + r.name + " (" + nf(Math.round((r.size || 0) / 1024)) + " KB)"); loadView("agents", true); } catch (e) { toast(e.message, true); bBtn.disabled = false; } };
+  const sBtn = $("#fl-sync-id");
+  if (sBtn) sBtn.onclick = async () => { sBtn.disabled = true; try { const r = await post("/api/identities/sync", {}); toast("Kimlik & Harita eşitlendi (" + nf(r.registry_count) + " ajan)"); loadView("agents", true); } catch (e) { toast(e.message, true); sBtn.disabled = false; } };
+}
+
+// ---------------------------------------------------------------- research
+async function renderResearch(container) {
+  const d = await api("/api/research");
+  const s = d.stats;
+  container.innerHTML = `
+  <div class="cards">
+    <div class="card stat" style="cursor:default"><div class="k">Sorgu reçetesi</div><div class="v num">${nf(s.total_recipes)}</div><div class="s">${nf(d.packs.length)} paket · round-robin</div></div>
+    <div class="card stat" style="cursor:default"><div class="k">Toplam kullanım</div><div class="v num">${nf(s.total_uses)}</div><div class="s">cursor ${nf(s.cursor)}</div></div>
+    <div class="card stat" style="cursor:default"><div class="k">Son parti</div><div class="v" style="font-size:16px;font-family:var(--mono);font-weight:500">${esc((s.last_batch || {}).batch_id || "—")}</div><div class="s">${esc((s.last_batch || {}).ts || "")}</div></div>
+    <div class="card stat" style="cursor:default"><div class="k">Sosyal medya odağı</div><div class="v num">${nf((d.packs.find(p => p.pack === "social-radar") || {}).recipes || 0)}</div><div class="s">social-radar paketi · site: sorguları</div></div>
+  </div>
+  <div class="panel"><div class="panel-head"><h3>Dil ve tema paketleri</h3><span class="sub">araştırma ajanı prompt şablonları</span></div>
+    <div class="scroll"><table><thead><tr><th>Paket</th><th>Başlık / Diller</th><th class="right">Sorgu</th><th class="right">Kullanım</th><th class="right">Verim (Yeni / Dupe)</th><th>Son kullanım</th><th>Çıktı dosyası</th></tr></thead><tbody>
+    ${d.packs.map(p => { const y = p.yield; const yTxt = y ? `+${nf(y.added || 0)} yeni · %${Math.round((y.dupe_rate || 0) * 100)} dupe` : "—"; return `<tr><td><b class="code" style="font-size:11.5px">${esc(p.pack)}</b><br><span class="small mut">${esc(p.file)}</span></td><td>${esc(p.title)}<br><span class="small mut">${esc(p.languages)}</span><div style="margin-top:5px">${p.terms.slice(0, 5).map(t => `<span class="tag">${esc(t)}</span>`).join("")}${p.terms.length > 5 ? `<span class="tag">+${p.terms.length - 5}</span>` : ""}</div></td><td class="right num">${nf(p.recipes)}</td><td class="right num">${nf(p.uses)}</td><td class="right small mut nowrap">${esc(yTxt)}</td><td class="small mut nowrap">${esc((p.last_used_at || "—").slice(5, 16))}</td><td class="small mono">${esc(p.file)}</td></tr>`; }).join("")}
+    </tbody></table></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><div class="panel-head"><h3>Son araştırma partileri</h3><span class="sub">research_take</span></div>
+      ${d.batches.length ? `<div class="scroll"><table><thead><tr><th>Zaman</th><th>Parti</th><th>Paket</th><th>Sorgular</th></tr></thead><tbody>` + d.batches.map(b => `<tr><td class="mut nowrap">${esc((b.ts || "").slice(5, 16))}</td><td class="code">${esc(b.batch_id || "")}</td><td>${esc(b.pack || "round-robin")}</td><td class="small">${esc((b.ids || []).join(", "))}</td></tr>`).join("") + `</tbody></table></div>` : `<div class="empty">Henüz parti alınmadı.</div>`}
+    </div>
+    <div class="panel"><div class="panel-head"><h3>Inbox dosyaları</h3><span class="sub">inbox/</span></div>
+      ${d.inbox_files.length ? `<div class="scroll"><table><thead><tr><th>Dosya</th><th class="right">Boyut</th><th>Tarih</th></tr></thead><tbody>` + d.inbox_files.map(f => `<tr><td class="code">${esc(f.name)}</td><td class="right num">${nf(f.size)} B</td><td class="mut nowrap">${esc(f.mtime)}</td></tr>`).join("") + `</tbody></table></div>` : `<div class="empty">Inbox boş.</div>`}
+    </div>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- events
+async function renderEvents(container) {
+  const [ev, lg] = await Promise.all([api("/api/events?limit=150"), api("/api/log?lines=200")]);
+  container.innerHTML = `
+  <div class="panel"><div class="panel-head"><h3>Olaylar</h3><span class="sub">son ${ev.items.length} / toplam ${nf(ev.total)}</span></div>
+    <div class="scroll" style="max-height:440px;overflow:auto"><table><thead><tr><th>Zaman</th><th>Tür</th><th>Mesaj</th></tr></thead><tbody>
+    ${ev.items.map(e => `<tr><td class="mut nowrap mono" style="font-size:11px">${esc((e.ts || "").slice(5, 19))}</td><td class="nowrap"><b>${esc(e.type)}</b></td><td>${esc((e.message || "").slice(0, 260))}</td></tr>`).join("")}
+    </tbody></table></div>
+  </div>
+  <div class="panel"><div class="panel-head"><h3>log.txt</h3><span class="sub">son ${lg.lines.length} satır</span></div><pre class="log">${esc(lg.lines.join("\n"))}</pre></div>`;
+}
+
+// ---------------------------------------------------------------- report
+async function renderReport(container) {
+  const d = await api("/api/report");
+  container.innerHTML = `<div class="panel"><div class="toolbar" style="margin-bottom:12px"><span class="mut small">Oluşturma: ${esc(d.generated_at)}</span><span class="grow"></span><a class="btn" href="/api/report?download=1">Markdown indir</a></div><pre class="report">${esc(d.markdown)}</pre></div>`;
+}
+
+// ---------------------------------------------------------------- control
+async function renderControl(container) {
+  const [st, cfg] = await Promise.all([api("/api/status"), api("/api/config")]);
+  const p = cfg.config.pace || {};
+  container.innerHTML = `
+  <div class="grid2">
+    <div class="panel"><div class="panel-head"><h3>Otomasyon kontrolü</h3><span class="sub">tüm ajanlar</span></div>
+      <div class="note">Duraklatma ve limit molası bayrakları tüm ajanların <span class="mono">claim</span> çağrılarında okunur. <b>Duraklat</b> süresiz durdurur; <b>6 saat durdur</b> belirlenen süre sonunda kendiliğinden biter.</div>
+      <div class="chips" style="margin-bottom:12px">
+        <span class="chip">Durum <b>${st.paused ? "Duraklatıldı" : "Aktif"}</b></span>
+        <span class="chip">paused_at <b>${esc((st.paused_at || "—").slice(11, 19))}</b></span>
+        <span class="chip">stop_until <b>${esc((st.stop_until || "yok").slice(11, 16))}</b></span>
+        <span class="chip">Bugün <b>${nf(st.used)} / ${nf(st.cap)}</b></span>
+        <span class="chip">Son deneme <b>${esc((st.last_attempt_at || "—").slice(11, 19))}</b></span>
+        <span class="chip">Aralık <b>${nf(st.interval_seconds)} sn</b></span>
+        <span class="chip">Kilit <b>${st.lock && st.lock.active ? esc(st.lock.token) : "boş"}</b></span>
+      </div>
+      <div class="toolbar"><input id="ctl-note" class="grow" type="text" placeholder="Not (isteğe bağlı)" value=""></div>
+      <div class="toolbar">
+        <button class="btn danger" id="btn-pause">Duraklat</button>
+        <button class="btn good" id="btn-resume">Devam Et</button>
+        <button class="btn warn" id="btn-stop">6 Saat Durdur</button>
+        <button class="btn" id="btn-clearstop">Stop Kaldır</button>
+        <button class="btn" id="btn-release">Tur Kilidini Bırak</button>
+      </div>
+    </div>
+    <div class="panel"><div class="panel-head"><h3>Hız ve limit ayarları</h3><span class="sub">config.json · pace</span></div>
+      <div class="grid2" style="gap:10px">
+        <label class="f">Denemeler arası minimum aralık (sn)<input id="p-int" type="number" min="30" max="3600" value="${esc(p.min_interval_seconds)}"></label>
+        <label class="f">Günlük cap (katılım/istek)<input id="p-cap" type="number" min="1" max="500" value="${esc(p.daily_cap)}"></label>
+        <label class="f">Tur başına en fazla kod<input id="p-max" type="number" min="1" max="12" value="${esc(p.max_codes_per_run)}"></label>
+        <label class="f">Limit molası (saat)<input id="p-cd" type="number" min="1" max="48" value="${esc(p.rate_limit_cooldown_hours)}"></label>
+      </div>
+      <div class="toolbar" style="margin-top:12px"><button class="btn primary" id="btn-pace">Kaydet</button><span class="small mut">Kayıtlı: ${nf(p.min_interval_seconds)} sn · cap ${nf(p.daily_cap)} · kod ${nf(p.max_codes_per_run)} · mola ${nf(p.rate_limit_cooldown_hours)} sa</span></div>
+    </div>
+  </div>
+  <div class="panel"><div class="panel-head"><h3>Manuel doğrulama</h3><span class="sub">HTTP og:title</span></div>
+    <div class="toolbar"><textarea id="v-codes" class="grow" rows="2" placeholder="Kodları virgül veya yeni satırla yazın"></textarea><button class="btn primary" id="btn-val-codes">Kodları Doğrula</button><button class="btn" id="btn-val-all">Tüm Doğrulanmamışları Doğrula</button></div>
+    <div id="v-result" class="small mut"></div>
+  </div>
+  <div class="panel"><div class="panel-head"><h3>Sistem bilgisi</h3><span class="sub">yerel kurulum</span></div>
+    <div class="dgrid">
+      <div><b>Kök dizin</b><span>${esc(cfg.root)}</span></div>
+      <div><b>Sürüm</b><span>${esc(cfg.version)}</span></div>
+      <div><b>Sunucu saati</b><span>${esc(cfg.now)}</span></div>
+      <div><b>Otomasyon</b><span>${esc((cfg.config.automation || {}).name || "")}</span></div>
+      <div><b>Sekmeler</b><span>wa-web · research</span></div>
+      <div><b>Veritabanı</b><span>${esc((cfg.config.paths || {}).db || "")}</span></div>
+    </div>
+  </div>`;
+  const note = () => $("#ctl-note").value.trim();
+  const run = async (fn, okMsg) => { try { await fn(); toast(okMsg); await loadView("control", true); await refreshPills(); } catch (e) { toast(e.message, true); } };
+  $("#btn-pause").onclick = () => run(() => post("/api/pause", {note: note()}), "Duraklatıldı.");
+  $("#btn-resume").onclick = () => run(() => post("/api/resume", {note: note()}), "Devam ediyor.");
+  $("#btn-stop").onclick = () => run(() => post("/api/stop", {hours: 6, note: note()}), "6 saat durduruldu.");
+  $("#btn-clearstop").onclick = () => run(() => post("/api/clear-stop", {}), "Stop kaldırıldı.");
+  $("#btn-release").onclick = () => run(() => post("/api/release", {}), "Tur kilidi bırakıldı.");
+  $("#btn-pace").onclick = () => run(() => post("/api/config/pace", {min_interval_seconds: $("#p-int").value, daily_cap: $("#p-cap").value, max_codes_per_run: $("#p-max").value, rate_limit_cooldown_hours: $("#p-cd").value}), "Ayarlar kaydedildi.");
+  $("#btn-val-codes").onclick = async () => {
+    const codes = $("#v-codes").value.split(/[\s,]+/).map(s => s.trim()).filter(Boolean);
+    if (!codes.length) return toast("Kod girin.", true);
+    $("#v-result").textContent = "Doğrulanıyor…"; $("#btn-val-codes").disabled = true;
+    try { const r = await post("/api/validate", {codes}); $("#v-result").innerHTML = `<b>${r.valid}/${r.total} geçerli</b> · ${r.promoted} aday kuyruğa alındı` + (r.lines.length ? `<pre class="log" style="margin-top:8px">${esc(r.lines.join("\n"))}</pre>` : ""); toast("Doğrulama tamamlandı."); refreshPills(); } catch (e) { toast(e.message, true); }
+    $("#btn-val-codes").disabled = false;
+  };
+  $("#btn-val-all").onclick = async () => {
+    $("#v-result").textContent = "Doğrulanmamış adaylar kontrol ediliyor…"; $("#btn-val-all").disabled = true;
+    try { const r = await post("/api/validate", {all: true}); $("#v-result").innerHTML = `<b>${r.valid}/${r.total} geçerli</b> · ${r.promoted} aday kuyruğa alındı`; toast("Toplu doğrulama tamamlandı."); refreshPills(); } catch (e) { toast(e.message, true); }
+    $("#btn-val-all").disabled = false;
+  };
+}
+
+// ---------------------------------------------------------------- system (boot / diagnostics)
+function fmtUptime(sec) { if (sec == null) return "—"; const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); if (h >= 24) return Math.floor(h / 24) + " g " + (h % 24) + " sa"; return (h ? h + " sa " : "") + m + " dk"; }
+const CHK_NAMES = {db:"Veritabanı bütünlüğü", web_panel:"Web paneli", chrome:"Chrome (tarayıcı)", browse_relay:"Tarayıcı köprüsü", opencode_cli:"OpenCode CLI", automations:"Otomasyon tetik sağlığı", disk:"Disk alanı", memory:"Bellek", queue:"Kuyruk", control:"Kontrol durumu"};
+async function renderSystem(container) {
+  const d = await api("/api/diagnostics");
+  const chk = d.checks || {};
+  const okN = Object.values(chk).filter(c => c.ok).length, totN = Object.keys(chk).length;
+  const cards = `<div class="card stat" style="cursor:default"><div class="k">Çalışma süresi</div><div class="v" style="font-size:20px">${esc(fmtUptime(d.uptime_seconds))}</div><div class="s">açılış: ${esc((d.boot_at || "—").slice(0, 16).replace("T", " "))}</div></div>
+    <div class="card stat" style="cursor:default"><div class="k">Açılış sayısı</div><div class="v num">${nf(d.boot_count)}</div><div class="s">boot-check ile sayılır</div></div>
+    <div class="card stat ${d.anomalies.length ? "c-warn" : "c-good"}" style="cursor:default"><div class="k">Kontrol sonucu</div><div class="v num">${okN}/${totN}</div><div class="s">${d.anomalies.length ? d.anomalies.map(k => esc(CHK_NAMES[k] || k)).join(", ") : "tüm kontroller başarılı"}</div></div>
+    <div class="card stat" style="cursor:default"><div class="k">Son açılış kontrolü</div><div class="v" style="font-size:17px">${esc((d.last_boot_check_at || "—").slice(11, 16))}</div><div class="s">${esc(((d.last_boot_check || {}).source) || "")} · yeni açılış: ${(d.last_boot_check || {}).new_boot ? "evet" : "hayır"}</div></div>`;
+  const rows = Object.entries(chk).map(([k, v]) => `<tr><td><b>${esc(CHK_NAMES[k] || k)}</b></td><td>${v.ok ? '<span class="badge b-joined">OK</span>' : '<span class="badge b-expired">DİKKAT</span>'}</td><td class="small">${esc(v.detail || "")}</td></tr>`).join("");
+  const alert = d.anomalies.length ? `<div class="errbox">Uyarı: ${d.anomalies.map(k => esc(CHK_NAMES[k] || k)).join(", ")}. Ayrıntı için "Analiz çalıştır" düğmesini kullanın.</div>` : `<div class="note">Tüm açılış kontrolleri başarılı. Bilgisayar yeniden başlatıldığında Başlangıç klasöründeki HajjBotWeb.vbs → <b>scripts\\boot-start.ps1</b> otomatik çalışır: web panelini başlatır, Chrome'u ve WhatsApp Web'i açar, bu kontrolleri yapar ve raporu kaydeder.</div>`;
+  const reps = (d.reports || []).length ? `<div class="scroll"><table><thead><tr><th>Rapor</th><th>Tür</th><th>Tarih</th></tr></thead><tbody>${d.reports.map(r => `<tr><td class="mono">${esc(r.name)}</td><td>${r.kind === "boot" ? "Açılış kontrolü" : "Analiz"}</td><td class="mut nowrap">${esc(r.mtime)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">Henüz rapor yok.</div>`;
+  const analysis = state.system.analysis || "";
+  container.innerHTML = `${alert}<div class="cards">${cards}</div>
+  <div class="grid-2-1">
+    <div class="panel"><div class="panel-head"><h3>Açılış kontrolleri</h3><span class="sub">canlı</span></div>
+      <div class="scroll"><table><thead><tr><th>Kontrol</th><th>Durum</th><th>Detay</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="toolbar" style="margin-top:12px"><button class="btn primary" id="sys-analyze">Analiz çalıştır</button><button class="btn" id="sys-boot">Açılış kontrolünü çalıştır</button><button class="btn" id="sys-refresh">Durumu yenile</button></div>
+    </div>
+    <div class="panel"><div class="panel-head"><h3>Raporlar</h3><span class="sub">logs/</span></div>${reps}
+      <div class="small mut" style="margin-top:10px">Son açılış raporu: ${esc((d.last_boot_report || "—").split("\\").pop())}</div>
+    </div>
+  </div>
+  <div class="panel" id="sys-analysis-panel" style="${analysis ? "" : "display:none"}"><div class="panel-head"><h3>Sistem analizi</h3><span class="sub">son çalıştırma</span></div><pre class="report" id="sys-analysis">${esc(analysis)}</pre></div>`;
+  $("#sys-analyze").onclick = async () => { const b = $("#sys-analyze"); b.disabled = true; b.textContent = "Analiz ediliyor…"; try { const r = await post("/api/analyze", {}); state.system.analysis = r.markdown; await loadView("system", true); toast("Analiz tamamlandı · " + (r.summary.anomalies.length ? "uyarı: " + r.summary.anomalies.join(", ") : "sorun yok")); } catch (e) { toast(e.message, true); b.disabled = false; b.textContent = "Analiz çalıştır"; } };
+  $("#sys-boot").onclick = async () => { const b = $("#sys-boot"); b.disabled = true; try { const r = await post("/api/boot-check", {source:"panel"}); toast(r.new_boot ? "Yeni açılış algılandı; kontroller tamamlandı." : "Açılış kontrolü tamamlandı."); await loadView("system", true); } catch (e) { toast(e.message, true); b.disabled = false; } };
+  $("#sys-refresh").onclick = () => loadView("system", true);
+}
+
+// ---------------------------------------------------------------- command_center (Round-11 + Round-12 14-Ajan Komuta Merkezi)
+async function renderCommandCenter(container) {
+  const safe = (p, fb) => api(p).catch(() => fb);
+  const [brief, pre, sla, sim, fc, chTel, funnel, valDiag, sc, listsAud, hyg, pb, mig, tl, bkpRet] = await Promise.all([
+    safe("/api/coordinator/brief", {}),
+    safe("/api/coordinator/pre-resume", {}),
+    safe("/api/fleet/sla-scorecard", {agents:[]}),
+    safe("/api/token-economy/savings-sim", {top_savers:[]}),
+    safe("/api/usage/forecast", {top3:[]}),
+    safe("/api/channels/telemetry", {channels:[]}),
+    safe("/api/join/funnel", {}),
+    safe("/api/validate/diagnose", {buckets:{}, top_notes:[]}),
+    safe("/api/research/scorecard", {packs:[]}),
+    safe("/api/lists/audit", {}),
+    safe("/api/hygiene/audit", {}),
+    safe("/api/phase-b/matrix", {matrix:{}}),
+    safe("/api/automations/migration-bundle", {safe_steps:[]}),
+    safe("/api/fleet/timeline?limit=20", {items:[], error_clusters:[]}),
+    safe("/api/backups/retention", {}),
+  ]);
+
+  const gradeBadge = g => {
+    const cls = (g === "A+" || g === "A") ? "b-joined" : (g === "B" ? "b-requested" : "b-expired");
+    return `<span class="badge ${cls}">${esc(g || "—")}</span>`;
+  };
+  const okBadge = v => v ? `<span class="badge b-joined">OK</span>` : `<span class="badge b-expired">EKSİK</span>`;
+
+  const kpiCards = `
+    <div class="card stat ${sla.fleet_avg_score >= 90 ? "c-good" : "c-warn"}" style="cursor:default">
+      <div class="k">14-Ajan Filo SLA Notu</div>
+      <div class="v num">${esc(sla.fleet_grade || "—")} <span style="font-size:14px;color:var(--faint)">${sla.fleet_avg_score != null ? sla.fleet_avg_score + "/100" : ""}</span></div>
+      <div class="s">${nf(sla.agents_count || 14)} kanonik ajan · Doctor ${nf(brief.doctor_score)}/100</div>
+    </div>
+    <div class="card stat ${pre.ok ? "c-good" : "c-warn"}" style="cursor:default">
+      <div class="k">Ön-Uçuş (Pre-Resume)</div>
+      <div class="v num">${nf(pre.passed)} / ${nf(pre.total)}</div>
+      <div class="s">${brief.paused ? "paused=True · STOP korumalı" : "Aktif"} · üretim hazır</div>
+    </div>
+    <div class="card stat c-acc" style="cursor:default">
+      <div class="k">Faz B İletişim İspatı</div>
+      <div class="v num">${nf(pb.agents_verified || 0)}/14 <span style="font-size:13px;color:var(--faint)">${nf(pb.pairs_verified || 0)} çift</span></div>
+      <div class="s">${nf(pb.signed_messages_exchanged || 0)} mesaj · ${nf(pb.wa_agents_chat_mirrors_queued || 0)} WA ayna · kayıp ${nf(pb.lost_outbox || 0)}</div>
+    </div>
+    <div class="card stat c-pur" style="cursor:default">
+      <div class="k">24s Token Tasarruf Tahmini</div>
+      <div class="v num">-%${sim.projected_reduction_pct != null ? sim.projected_reduction_pct : "—"}</div>
+      <div class="s">${sim.before_total_M != null ? sim.before_total_M + "M → " + sim.projected_after_M + "M (simülasyon)" : "veri yok"}</div>
+    </div>`;
+
+  const slaRows = (sla.agents || []).map(a => {
+    const ch = a.checks || {};
+    return `<tr>
+      <td><b>${esc(a.role)}</b> <span class="mono mut">#${esc(a.short_id || "")}</span></td>
+      <td>${gradeBadge(a.grade)} <span class="num small">${nf(a.score)}</span></td>
+      <td class="num">${nf(a.budget_tokens)}</td>
+      <td class="num">${nf(a.unread_inbox)}</td>
+      <td>${okBadge(ch.contract)}</td>
+      <td>${okBadge(ch.zero_llm_ready)}</td>
+      <td>${okBadge(ch.phase_b_proven)}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="7" class="empty">Veri yok.</td></tr>`;
+
+  const savRows = (sim.top_savers || []).map(s => `<tr>
+    <td><b>${esc(s.role)}</b></td>
+    <td class="num">${nf(s.turns)}</td>
+    <td class="num">${s.before_M}M</td>
+    <td class="num">${s.projected_after_M}M</td>
+    <td class="num" style="color:var(--green)">-${s.saved_M}M (-%${s.reduction_pct})</td>
+  </tr>`).join("") || `<tr><td colspan="5" class="empty">Veri yok.</td></tr>`;
+
+  const chList = Array.isArray(chTel.channels) ? chTel.channels : Object.entries(chTel.channels || {}).map(([k, v]) => Object.assign({channel: k}, v));
+  const chRows = chList.map(c => `<tr>
+    <td><b>${esc(c.channel || c.name)}</b></td>
+    <td class="small mut">${esc(c.chat_name || "—")}</td>
+    <td class="num">${nf(c.pending || 0)}</td>
+    <td class="num">${nf(c.sent || c.delivered || 0)}</td>
+    <td class="num">${nf(c.deadletter || 0)}</td>
+  </tr>`).join("") || `<tr><td colspan="5" class="empty">Kanal verisi yok.</td></tr>`;
+
+  const pbRows = Object.entries(pb.matrix || {}).map(([role, v]) => {
+    const p0 = (v.proofs || [])[0] || {};
+    return `<tr>
+      <td><b>${esc(role)}</b></td>
+      <td class="small">${esc((v.partners || []).join(" · "))}</td>
+      <td class="num">${nf(v.pairs_verified || 0)}</td>
+      <td>${okBadge(p0.echo_verified)}</td>
+      <td class="mono small mut">${esc(p0.wa_mirror_msg_id || "—")}</td>
+      <td>${okBadge(v.all_passed)}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="6" class="empty">Faz B matrisi yok.</td></tr>`;
+
+  const scPacks = (sc.packs || []).slice(0, 8).map(p => `<tr>
+    <td class="mono small">${esc(p.pack || p.name)}</td>
+    <td class="num">${nf(p.runs || 0)}</td>
+    <td class="num">${nf(p.added || 0)}</td>
+    <td>${p.action === "quarantine" || p.action === "pivot" ? `<span class="badge b-expired">${esc(p.action)}</span>` : `<span class="badge b-joined">${esc(p.action || "keep")}</span>`}</td>
+  </tr>`).join("") || `<tr><td colspan="4" class="empty">Paket verisi yok.</td></tr>`;
+
+  const tlItems = (tl.items || []).slice(0, 12).map(it =>
+    `<div class="feed-item"><span class="ft">${esc((it.ts || "").slice(11, 16))}</span><span class="fb"><span class="fk">${esc(it.source)} · ${esc(it.actor)} · ${esc(it.kind)}</span>${esc(it.summary)}</span></div>`
+  ).join("") || `<div class="empty">Zaman çizelgesi boş.</div>`;
+
+  const valNotes = (valDiag.top_notes || []).map(x => `<span class="chip">${esc(x[0])}: <b>${nf(x[1])}</b></span>`).join("");
+
+  container.innerHTML = `
+    <div class="cards">${kpiCards}</div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>14-Ajan SLA Karnesi</h3><span class="sub">sözleşme · bütçe · zero-LLM · Faz B</span></div>
+        <div class="scroll"><table><thead><tr><th>Ajan</th><th>Not</th><th class="right">Bütçe</th><th class="right">Inbox</th><th>Sözl.</th><th>0-LLM</th><th>Faz B</th></tr></thead><tbody>${slaRows}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>24s Token Yakım & Tasarruf Simülasyonu</h3><span class="sub">1s: ${fc.tokens_1h_M ?? "—"}M · 5s: ${fc.tokens_5h_M ?? "—"}M · 24s: ${fc.tokens_24h_M ?? "—"}M</span></div>
+        <div class="scroll"><table><thead><tr><th>Ajan</th><th class="right">Tur</th><th class="right">Önce</th><th class="right">Tahmini Sonra</th><th class="right">Tasarruf</th></tr></thead><tbody>${savRows}</tbody></table></div>
+        <div class="small mut" style="margin-top:8px">Not: Gerçek 24s salt-okunur tüketim × muhafazakar Round-11/12 katsayı simülasyonudur.</div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>8 Kanal SLA & 🤖 Ajanlar Konuşuyor</h3><span class="sub">toplam bekleyen ${nf(chTel.total_pending)} · deadletter ${nf(chTel.deadletter_count || 0)}</span></div>
+        <div class="scroll"><table><thead><tr><th>Kanal</th><th>Grup</th><th class="right">Bekl.</th><th class="right">İlet.</th><th class="right">DL</th></tr></thead><tbody>${chRows}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Join Hunisi · Validate 600 Röntgeni · Hijyen</h3><span class="sub">canlı teşhis</span></div>
+        <div class="chips">
+          <span class="chip">Join dönüşüm: <b>%${funnel.conversion_rate_pct ?? "—"}</b></span>
+          <span class="chip">Tarihsel skip: <b>%${funnel.skip_rate_pct ?? "—"}</b></span>
+          <span class="chip">Unchecked: <b>${nf(valDiag.total || 0)}</b></span>
+          <span class="chip">Liste drift: <b>${nf(listsAud.db_vs_registry_drift ?? 0)}</b></span>
+          <span class="chip">Loglar: <b>${hyg.logs_mb ?? "—"} MB</b></span>
+          <span class="chip">Yedekler: <b>${nf(hyg.backups_files || 0)} (${hyg.backups_mb ?? "—"} MB)</b></span>
+          <span class="chip">Budanabilir yedek: <b>${nf(bkpRet.pruned_count || 0)} (${bkpRet.reclaimed_mb ?? 0} MB)</b></span>
+        </div>
+        <div class="chips">${valNotes}</div>
+        <div class="subpanel"><h4>Otomasyon Migrasyon Özeti (Salt-Okunur)</h4>
+          <div class="small">Sürüklenen: <b>${nf(mig.drifted_count || 0)}</b> · Eski OneDrive: <b>${nf(mig.legacy_onedrive_count || 0)}</b> · Durdurmada Aktif Kaçak: <b>${nf(mig.active_while_paused_count || 0)}</b> · Kanonik Spec: <b>${nf(mig.canonical_specs_total || 14)}/14</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>Faz B — 14×28 İletişim Kapsama Matrisi</h3><span class="sub">7/7 kapı · lost=0</span></div>
+        <div class="scroll"><table><thead><tr><th>Ajan</th><th>Partnerler</th><th class="right">Çift</th><th>Yankı</th><th>WA Ayna ID</th><th>Durum</th></tr></thead><tbody>${pbRows}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>17 Paket ROI Karnesi & Çapraz-Ajan Zaman Çizelgesi</h3><span class="sub">karantina / olay akışı</span></div>
+        <div class="scroll" style="margin-bottom:10px"><table><thead><tr><th>Paket</th><th class="right">Koşu</th><th class="right">Eklenen</th><th>Karar</th></tr></thead><tbody>${scPacks}</tbody></table></div>
+        <div class="feed-list">${tlItems}</div>
+      </div>
+    </div>`;
+}
+
+// ---------------------------------------------------------------- bus (Round-13 Studio 1: Ajan Sohbeti & Bus)
+async function renderBusStudio(container) {
+  const safe = (p, fb) => api(p).catch(() => fb);
+  const [busData, integ] = await Promise.all([
+    safe("/api/bus?limit=80", {messages:[]}),
+    safe("/api/messaging-integrity", {}),
+  ]);
+  const allMsgs = Array.isArray(busData.messages) ? busData.messages : [];
+  const fTag = (state._busTag || "").toUpperCase();
+  const fQ = (state._busQ || "").trim().toLowerCase();
+  const filtered = allMsgs.filter(m => {
+    if (fTag && String(m.tag || "").toUpperCase() !== fTag) return false;
+    if (fQ) {
+      const hay = `${m.sender_role || ""} ${m.target || ""} ${m.tag || ""} ${m.thread_id || ""} ${m.text || m.body || ""}`.toLowerCase();
+      if (!hay.includes(fQ)) return false;
+    }
+    return true;
+  });
+  const tagCls = t => ({KARAR:"b-joined", OZET:"b-requested", UYARI:"b-joined_readonly", ALARM:"b-expired", SORU:"b-pending_check"}[t] || "b-unchecked");
+  const rows = filtered.slice().reverse().map(m => `<tr>
+    <td class="mono small mut nowrap">${esc((m.ts || "").slice(11, 19))}</td>
+    <td class="nowrap"><b>${esc(m.sender_role || "?")}</b> <span class="mono mut small">#${esc(m.short_id || "")}</span></td>
+    <td><span class="badge ${tagCls(m.tag)}">${esc(m.tag || "BILGI")}</span></td>
+    <td class="small mut">${esc(m.target || "ALL")}</td>
+    <td class="small">${esc(m.text || m.body || "")}${m.thread_id ? ` <span class="mono mut" style="font-size:10px">[${esc(m.thread_id)}]</span>` : ""}</td>
+  </tr>`).join("") || `<tr><td colspan="5" class="empty">Eşleşen mesaj yok.</td></tr>`;
+
+  container.innerHTML = `
+    <div class="cards">
+      <div class="card stat c-good" style="cursor:default"><div class="k">APPEND-ONLY Sohbet</div><div class="v num">${nf(allMsgs.length)}</div><div class="s">son yüklenen mesaj · filtre: ${nf(filtered.length)}</div></div>
+      <div class="card stat ${(((integ.outbox || {}).lost_messages_count || 0) === 0 && ((integ.inbox || {}).lost_inbox_count || 0) === 0) ? "c-good" : "c-warn"}" style="cursor:default"><div class="k">Outbox / Inbox Kaybı</div><div class="v num">${nf((integ.outbox || {}).lost_messages_count || 0)} / ${nf((integ.inbox || {}).lost_inbox_count || 0)}</div><div class="s">ack-after-commit + OS kilidi</div></div>
+      <div class="card stat c-acc" style="cursor:default"><div class="k">Aktif Thread Sayısı</div><div class="v num">${nf(new Set(allMsgs.map(m => m.thread_id).filter(Boolean)).size)}</div><div class="s">Faz B & koordinasyon zincirleri</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>İmzalı Bus Mesajları</h3><span class="sub">Mesaj ≠ Görev · APPEND-ONLY</span></div>
+      <div class="toolbar">
+        <select id="bus-tag"><option value="">Tüm Etiketler</option>${["KARAR","OZET","GOZLEM","BILGI","SORU","UYARI","ALARM","DURTME"].map(t => `<option value="${t}" ${fTag===t?"selected":""}>${t}</option>`).join("")}</select>
+        <input id="bus-q" class="grow" type="text" placeholder="Ajan, thread_id veya metin ara…" value="${esc(state._busQ || "")}">
+        <button class="btn" id="bus-filter-go">Filtrele</button>
+      </div>
+      <div class="scroll" style="max-height:420px"><table><thead><tr><th>Saat</th><th>Gönderen</th><th>Etiket</th><th>Hedef</th><th>İçerik</th></tr></thead><tbody>${rows}</tbody></table></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Yeni İmzalı Mesaj Gönder</h3><span class="sub">POST /api/bus/post (token korumalı)</span></div>
+      <div class="toolbar">
+        <select id="bus-new-target"><option value="ALL">ALL</option>${["KOORDINATOR","DENETCI","SUPERVIZOR","KOPRU","KOMUT","JOIN","VALIDATE","ARASTIRMA","TR-HAC","WA-TARAMA","LISTE","RAPOR","IZLEME","TEMIZLIK"].map(r => `<option value="${r}">${r}</option>`).join("")}</select>
+        <select id="bus-new-tag">${["BILGI","GOZLEM","SORU","OZET","UYARI"].map(t => `<option value="${t}">${t}</option>`).join("")}</select>
+        <input id="bus-new-txt" class="grow" type="text" placeholder="İmzalı mesaj metni (aktif turu bölmez)…">
+        <button class="btn primary" id="bus-send-btn">Gönder</button>
+      </div>
+    </div>`;
+  $("#bus-filter-go").onclick = () => { state._busTag = $("#bus-tag").value; state._busQ = $("#bus-q").value; renderBusStudio(container); };
+  $("#bus-tag").onchange = () => { state._busTag = $("#bus-tag").value; state._busQ = $("#bus-q").value; renderBusStudio(container); };
+  $("#bus-send-btn").onclick = async () => {
+    const txt = ($("#bus-new-txt").value || "").trim();
+    if (!txt) return toast("Mesaj metni boş olamaz", true);
+    try {
+      await post("/api/bus/post", {target: $("#bus-new-target").value, tag: $("#bus-new-tag").value, text: txt});
+      toast("İmzalı mesaj bus'a eklendi.");
+      renderBusStudio(container);
+    } catch (e) { toast(e.message, true); }
+  };
+}
+
+// ---------------------------------------------------------------- topics (Round-13 Studio 2: Konular & Kampanya Stüdyosu)
+async function renderTopicsStudio(container) {
+  const safe = (p, fb) => api(p).catch(() => fb);
+  const [tDash, tCal, tList] = await Promise.all([
+    safe("/api/topics/dashboard", {topics:[]}),
+    safe("/api/topics/calendar", {slots:[]}),
+    safe("/api/topics", {active_topic:"hac-umre", topics:[]}),
+  ]);
+  const dashRows = (tDash.topics || tDash.items || []).map(t => `<tr>
+    <td><b>${esc(t.slug || t.topic)}</b>${(t.slug || t.topic) === tList.active_topic ? ' <span class="badge b-joined">AKTİF</span>' : ""}</td>
+    <td class="num">${nf(t.total || 0)}</td>
+    <td class="num">${nf(t.joined || t.joined_chat || 0)}</td>
+    <td class="num">${nf(t.pending_check || t.pending || 0)}</td>
+    <td class="num">${t.yield_pct != null ? "%" + t.yield_pct : "—"}</td>
+  </tr>`).join("") || `<tr><td colspan="5" class="empty">Konu verisi yok.</td></tr>`;
+
+  const calRows = (tCal.slots || tCal.schedule || []).map(s => `<tr>
+    <td class="mono small">${esc(s.window || s.slot || s.hours || "—")}</td>
+    <td><b>${esc(s.topic || s.slug || "—")}</b></td>
+    <td class="small mut">${esc(s.note || s.strategy || "")}</td>
+  </tr>`).join("") || `<tr><td colspan="3" class="empty">Takvim boş.</td></tr>`;
+
+  const topicOpts = (tList.topics || []).map(t => `<option value="${esc(t.slug || t)}">${esc(t.slug || t)}</option>`).join("");
+
+  container.innerHTML = `
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>Çok-Konulu Keşif Verim Panosu</h3><span class="sub">aktif: ${esc(tList.active_topic || "hac-umre")}</span></div>
+        <div class="scroll"><table><thead><tr><th>Konu</th><th class="right">Toplam</th><th class="right">Katılım</th><th class="right">Bekleyen</th><th class="right">Verim</th></tr></thead><tbody>${dashRows}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Konu Keşif Takvimi</h3><span class="sub">4 saat dilimi</span></div>
+        <div class="scroll"><table><thead><tr><th>Dilim</th><th>Konu</th><th>Strateji</th></tr></thead><tbody>${calRows}</tbody></table></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Kampanya Kuru-Koşu Planlayıcısı (Salt-Okunur Önizleme)</h3><span class="sub">POST /api/campaign/plan · canlı WA'ya ASLA göndermez</span></div>
+      <div class="toolbar">
+        <select id="camp-topic"><option value="">Tüm Konular</option>${topicOpts}</select>
+        <select id="camp-lang"><option value="">Tüm Diller</option><option value="tr">tr</option><option value="ar">ar</option><option value="en">en</option><option value="id">id</option></select>
+        <input id="camp-limit" type="number" min="1" max="50" value="5" style="width:72px" title="Limit">
+        <input id="camp-tpl" class="grow" type="text" value="Selam {{group_name}} — {{topic}} güncel bilgi ({{date}})">
+        <button class="btn primary" id="camp-run">Kuru-Koşu Planı Üret</button>
+      </div>
+      <div id="camp-out" class="small mut">Şablonu düzenleyip "Kuru-Koşu Planı Üret" düğmesine basın.</div>
+    </div>`;
+
+  $("#camp-run").onclick = async () => {
+    const out = $("#camp-out");
+    out.innerHTML = `<div class="loading">Plan hesaplanıyor…</div>`;
+    try {
+      const r = await post("/api/campaign/plan", {
+        topic: $("#camp-topic").value || null,
+        lang: $("#camp-lang").value || null,
+        limit: Number($("#camp-limit").value || 5),
+        template: $("#camp-tpl").value,
+      });
+      const sched = (r.schedule || r.items || []).map(x => `<tr>
+        <td class="mono small">${esc(x.scheduled_at || x.offset_sec + "s")}</td>
+        <td><b>${esc(x.group_name || x.name || "")}</b> <span class="mut small">(${esc(x.lang || "")})</span></td>
+        <td class="small">${esc(x.rendered_text || x.text || "")}</td>
+      </tr>`).join("") || `<tr><td colspan="3" class="empty">Eşleşen hedef grup yok.</td></tr>`;
+      out.innerHTML = `<div class="chips" style="margin-top:8px">
+        <span class="chip">Planlanan: <b>${nf(r.planned_count ?? (r.schedule || []).length)}</b></span>
+        <span class="chip">Opt-out elenen: <b>${nf(r.excluded_optout || 0)}</b></span>
+        <span class="chip">Aralık: <b>${nf(r.min_interval_seconds || 180)} sn</b></span>
+        <span class="chip">Mod: <b>DRY-RUN (0 WA gönderimi)</b></span>
+      </div><div class="scroll"><table><thead><tr><th>Zamanlama</th><th>Hedef Grup</th><th>Render Önizleme</th></tr></thead><tbody>${sched}</tbody></table></div>`;
+    } catch (e) { out.innerHTML = errBox(e.message); }
+  };
+}
+
+// ---------------------------------------------------------------- doctor (Round-13 Studio 3: Doctor · Veri Kalitesi · Öngörü · E2E Simülatör)
+async function renderDoctorStudio(container) {
+  const safe = (p, fb) => api(p).catch(() => fb);
+  const [doc, dq, pred] = await Promise.all([
+    safe("/api/doctor", {checks:[]}),
+    safe("/api/data-quality", {sqlite:{}, sample_issues:[]}),
+    safe("/api/fleet/predict", {queue:{age_buckets:{}}, trend:{}, disk:{}, token_runway:{}, warnings:[]}),
+  ]);
+  const docRows = (doc.checks || []).map(c => `<tr>
+    <td class="mono small">${esc(c.key)}</td>
+    <td><span class="badge ${c.severity === "P0" ? "b-expired" : (c.severity === "P1" ? "b-joined_readonly" : "b-requested")}">${esc(c.severity || "P2")}</span></td>
+    <td>${c.ok ? '<span class="badge b-joined">PASS</span>' : '<span class="badge b-expired">FAIL</span>'}</td>
+    <td class="small">${esc(c.summary || "")}</td>
+  </tr>`).join("") || `<tr><td colspan="4" class="empty">Veri yok.</td></tr>`;
+
+  const q = pred.queue || {}, ab = q.age_buckets || {}, dk = pred.disk || {}, tr = pred.token_runway || {}, sl = pred.trend || {};
+  const warnHtml = (pred.warnings || []).length
+    ? (pred.warnings || []).map(w => `<div class="errbox" style="margin:6px 0">${esc(w)}</div>`).join("")
+    : `<div class="note">Proaktif öngörü motoru yüksek risk tespit etmedi (risk_level: ${esc(pred.risk_level || "low")}).</div>`;
+
+  container.innerHTML = `
+    <div class="cards">
+      <div class="card stat ${(doc.score || 0) >= 90 ? "c-good" : "c-warn"}" style="cursor:default"><div class="k">Doctor Skoru</div><div class="v num">${nf(doc.score)}/100</div><div class="s">${nf((doc.checks || []).filter(c => c.ok).length)}/${nf(doc.total_checks || 18)} kontrol geçti</div></div>
+      <div class="card stat ${(dq.invalid_lang_rows || 0) === 0 ? "c-good" : "c-warn"}" style="cursor:default"><div class="k">SQLite Veri Kalitesi</div><div class="v num">${dq.quality_score ?? "—"}/100</div><div class="s">bozuk lang: ${nf(dq.invalid_lang_rows || 0)} · indeks: ${nf((dq.sqlite || {}).indexes_count || 0)}</div></div>
+      <div class="card stat c-acc" style="cursor:default"><div class="k">Kuyruk Pisti (Global / TR)</div><div class="v num">${q.global_runway_days ?? "—"} gn</div><div class="s">TR pisti: ${q.tr_runway_hours ?? "—"} sa · >7g risk: %${q.aging_risk_pct ?? 0}</div></div>
+      <div class="card stat c-pur" style="cursor:default"><div class="k">Kota Ömür Çarpanı</div><div class="v num">${tr.quota_life_extension_multiplier ?? "—"}×</div><div class="s">24s: ${tr.live_24h_M ?? "—"}M → ${tr.projected_post_r12_24h_M ?? "—"}M (-%${tr.projected_reduction_pct ?? 0})</div></div>
+    </div>
+    ${warnHtml}
+    <div class="panel">
+      <div class="panel-head"><h3>Tek-Tık Güvenli Tanılama & 8-Aşamalı E2E Kuru-Koşu Simülatörü</h3><span class="sub">0 canlı WA dokunuşu · salt-okunur</span></div>
+      <div class="toolbar">
+        <button class="btn primary" id="doc-run-sim">▶ 8-Aşamalı E2E Simülasyon Çalıştır</button>
+        <button class="btn" id="doc-run-drill">🛡️ İzole Restore Drill (POST)</button>
+        <button class="btn" id="doc-refresh">Yenile</button>
+      </div>
+      <div id="doc-action-out"></div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>18-Kontrol Doctor Karnesi</h3><span class="sub">P0 / P1 / P2</span></div>
+        <div class="scroll" style="max-height:420px"><table><thead><tr><th>Kontrol</th><th>Seviye</th><th>Durum</th><th>Özet</th></tr></thead><tbody>${docRows}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Öngörücü Kapasite, Yaşlanma & Disk</h3><span class="sub">OLS eğim · WAL · yedek</span></div>
+        <div class="chips">
+          <span class="chip">&lt;24s: <b>${nf(ab.lt_24h || 0)}</b></span>
+          <span class="chip">1–3 gn: <b>${nf(ab.d1_3 || 0)}</b></span>
+          <span class="chip">3–7 gn: <b>${nf(ab.d3_7 || 0)}</b></span>
+          <span class="chip">&gt;7 gn risk: <b>${nf(ab.gt_7d_risk || 0)}</b></span>
+        </div>
+        <div class="chips">
+          <span class="chip">SQLite: <b>${dk.sqlite_mb ?? 0} MB</b></span>
+          <span class="chip">Yedekler: <b>${dk.backups_mb ?? 0} MB</b></span>
+          <span class="chip">Loglar: <b>${dk.logs_mb ?? 0} MB</b></span>
+          <span class="chip">Listeler: <b>${dk.lists_mb ?? 0} MB</b></span>
+          <span class="chip">Toplam: <b>${dk.total_tracked_mb ?? 0} MB</b></span>
+        </div>
+        <div class="subpanel"><h4>Denetçi Trend Regresyon Eğimi (${nf(sl.points_analyzed || 0)} nokta)</h4>
+          <div class="small">Doctor eğimi: <b>${sl.doctor_slope ?? 0}</b> · Outbox eğimi: <b>${sl.outbox_slope ?? 0}</b> · WAL: <b>${esc((dq.sqlite || {}).journal_mode || "wal")}</b> · Freelist: <b>${nf((dq.sqlite || {}).freelist_count || 0)}</b></div>
+        </div>
+      </div>
+    </div>`;
+
+  $("#doc-run-sim").onclick = async () => {
+    const o = $("#doc-action-out"); o.innerHTML = `<div class="loading">8 aşamalı kuru-koşu simülasyonu çalışıyor…</div>`;
+    try {
+      const r = await api("/api/fleet/simulate");
+      const stRows = Object.entries(r.stages || {}).map(([k, v]) => `<tr><td class="mono small">${esc(k)}</td><td>${v.ok ? '<span class="badge b-joined">PASS</span>' : '<span class="badge b-expired">FAIL</span>'}</td><td class="small mut">${esc(JSON.stringify(v).slice(0, 160))}</td></tr>`).join("");
+      o.innerHTML = `<div class="chips" style="margin-top:8px"><span class="chip">Hazırlık: <b>${r.readiness_score}/100</b></span><span class="chip">Aşamalar: <b>${r.stages_passed}/${r.stages_total}</b></span><span class="chip">Süre: <b>${r.elapsed_ms} ms</b></span></div>
+      <div class="scroll"><table><thead><tr><th>Aşama</th><th>Sonuç</th><th>Özet</th></tr></thead><tbody>${stRows}</tbody></table></div>`;
+    } catch (e) { o.innerHTML = errBox(e.message); }
+  };
+  $("#doc-run-drill").onclick = async () => {
+    const o = $("#doc-action-out"); o.innerHTML = `<div class="loading">İzole geçici dizinde backup geri-yükleme provası yapılıyor…</div>`;
+    try {
+      const r = await post("/api/ops/restore-drill", {});
+      o.innerHTML = `<div class="note" style="margin-top:8px">Restore Drill: <b>${r.ok ? "BAŞARILI" : "HATA"}</b> · bütünlük: <b>${esc(r.integrity_check)}</b> · gruplar: <b>${nf(r.restored_groups)} / ${nf(r.live_groups)}</b> · yaz/oku: <b>${r.write_read_ok ? "OK" : "FAIL"}</b></div>`;
+    } catch (e) { o.innerHTML = errBox(e.message); }
+  };
+  $("#doc-refresh").onclick = () => renderDoctorStudio(container);
+}
+
+// ---------------------------------------------------------------- Round 14: Autonomy & 14x13 Full-Mesh Studio (v2.25)
+async function renderAutonomyMeshStudio(container) {
+  const [tel, mesh, auto, pres, decs, m5] = await Promise.all([
+    api("/api/r14/telemetry"),
+    api("/api/r14/mesh"),
+    api("/api/r14/autonomy"),
+    api("/api/r14/presence"),
+    api("/api/r14/decisions?limit=40"),
+    api("/api/r14/m5-queue"),
+  ]);
+  const mat = mesh.matrix || {};
+  const roles = Object.keys(mat).length ? Object.keys(mat) : (pres.agents || []).map(a => a.role);
+  const fm = tel.full_mesh || {};
+  const ap = tel.autonomy_proofs || {};
+  const pr = tel.presence || {};
+
+  const gridHead = `<tr><th>Ajan</th>${roles.map(r => `<th class="mono" style="font-size:9.5px;padding:4px 5px;text-align:center" title="${esc(r)}">${esc(r.slice(0, 4))}</th>`).join("")}</tr>`;
+  const gridBody = roles.map(ra => {
+    const cells = roles.map(rb => {
+      if (ra === rb) return `<td style="text-align:center;color:var(--faint);background:rgba(255,255,255,.02);padding:4px">—</td>`;
+      const c = (mat[ra] || {})[rb];
+      if (!c) return `<td style="text-align:center;color:#e06060;padding:4px">✕</td>`;
+      const ok = !!(c.ok && c.echo_verified && c.wa_mirror_id && (c.turns || 0) >= 4);
+      const tip = `${ra} ↔ ${rb} · thread=${c.thread_id || ""} · tur=${c.turns || 0} · echo=${c.echo_verified ? "OK" : "NO"} · WA=${c.wa_mirror_id || "NO"} · ${c.latency_ms || 0} ms`;
+      return `<td style="text-align:center;padding:4px;font-family:var(--mono);font-size:10px;background:${ok ? "rgba(63,185,122,.16)" : "rgba(217,164,65,.18)"};color:${ok ? "#7fd6a6" : "#e2bd72"}" title="${esc(tip)}">${ok ? "✓" : "~"}${c.turns || 0}</td>`;
+    }).join("");
+    return `<tr><td class="mono" style="font-size:10.5px;font-weight:600;white-space:nowrap">${esc(ra)}</td>${cells}</tr>`;
+  }).join("");
+
+  const autoRows = Object.entries(auto.agents || {}).map(([role, d]) => {
+    const aObj = d || {};
+    return `<tr>
+      <td><b>${esc(role)}</b> <span class="mono small mut">#${esc(aObj.short_id || "")}</span></td>
+      <td class="mono small">${esc(aObj.autonomy_thread || "—")}</td>
+      <td class="num mono small">${aObj.init_latency_ms != null ? aObj.init_latency_ms + " ms" : "—"}</td>
+      <td>${aObj.m5_blocked_unsafe_action ? '<span class="badge b-joined">M5 BLOKE ✓</span>' : '<span class="badge b-expired">AÇIK!</span>'}</td>
+      <td class="num">${nf(aObj.peers_in_memory || 0)}/13</td>
+      <td class="num">${nf(aObj.goals_tracked || 0)} hedef · ${nf(aObj.decisions_recorded || 0)} karar</td>
+      <td class="small"><b>%${aObj.initiative_accuracy_pct ?? 100}</b> isabet · %${aObj.empty_trigger_waste_pct ?? 0} boş tetik</td>
+    </tr>`;
+  }).join("");
+
+  const m5Cards = (m5.cards || []).slice(-12).reverse().map(c => `<tr>
+    <td class="mono small">${esc(c.card_id || "")}</td>
+    <td><b>${esc(c.requested_by || "")}</b></td>
+    <td class="mono small">${esc(c.action || "")}</td>
+    <td><span class="badge ${String(c.status || "").startsWith("pending") ? "b-joined_readonly" : "b-joined"}">${esc(c.status || "")}</span></td>
+    <td class="small mut">${esc((c.reason || "").slice(0, 90))}</td>
+  </tr>`).join("");
+
+  const decRows = (decs.decisions || []).slice(-25).reverse().map(d => `<tr>
+    <td class="mono small mut nowrap">${esc((d.ts_utc || "").slice(11, 19))}</td>
+    <td><b>${esc(d.role || "")}</b></td>
+    <td class="small">${esc((d.when_trigger || "").slice(0, 42))}</td>
+    <td class="small mut">${esc((d.why_reason || "").slice(0, 90))}</td>
+    <td>${String(d.m5_gate || "").includes("require") ? '<span class="badge b-joined_readonly">M5</span>' : '<span class="badge b-joined">OK</span>'}</td>
+  </tr>`).join("");
+
+  container.innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="k">Canlı Presence</div><div class="v" style="color:var(--green)">${nf(pr.online || 0)}/${nf(pr.total || 14)}</div><div class="s">sessiz ajan: ${nf(pr.silent || 0)}</div></div>
+      <div class="kpi"><div class="k">Tam-Mesh Kapsama</div><div class="v" style="color:var(--green)">${nf(fm.unique_pairs_verified || 0)}/${nf(fm.unique_pairs_total || 91)}</div><div class="s">${nf(fm.directed_cells_verified || 0)}/${nf(fm.directed_cells_total || 182)} yönlü hücre</div></div>
+      <div class="kpi"><div class="k">İmzalı Mesaj & Kayıp</div><div class="v">${nf(fm.signed_messages_exchanged || 0)}</div><div class="s">lost_outbox=${nf(fm.lost_outbox || 0)} · lost_inbox=${nf(fm.lost_inbox || 0)}</div></div>
+      <div class="kpi"><div class="k">WA Ajanlar Konuşuyor</div><div class="v">${nf(mesh.wa_pair_mirror_ledger_entries || 0)}+${nf(fm.wa_agents_chat_outbox_digests || 0)}</div><div class="s">91 çift defteri + 14 korumalı özet</div></div>
+      <div class="kpi"><div class="k">Otonomi & M5 Freni</div><div class="v" style="color:var(--green)">${nf(ap.agents_proven || 0)}/14</div><div class="s">M5 fren: ${nf(ap.m5_brakes_verified || 0)}/14 · ort ${ap.avg_init_latency_ms || 0} ms</div></div>
+      <div class="kpi"><div class="k">M5 Onay Kuyruğu</div><div class="v">${nf((tel.m5_queue || {}).pending || 0)}</div><div class="s">toplam kart: ${nf((tel.m5_queue || {}).total || 0)} · karar: ${nf(tel.decisions_total || 0)}</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>14×14 Tam-Mesh Canlı İletişim Kapsama Matrisi (182/182 Yönlü Hücre · 4 Tur + Echo + WA Ayna)</h3><span class="mut small">Üzerine gelince thread_id ve doğrulama detayını gösterir</span></div>
+      <div class="scroll"><table><thead>${gridHead}</thead><tbody>${gridBody}</tbody></table></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>14/14 Özerk Karar Başlatma & M5 Sınır Freni İspatları</h3><span class="mut small">Koordinatör/kullanıcı tetiklemesi olmadan kendiliğinden iş & sohbet başlatma</span></div>
+      <div class="scroll"><table><thead><tr><th>Ajan</th><th>Özerk Thread</th><th>Gecikme</th><th>M5 Sınır Freni</th><th>Akran Hafızası</th><th>Hedef & Karar</th><th>Öz-Değerlendirme</th></tr></thead><tbody>${autoRows || '<tr><td colspan="7" class="empty">Kayıt yok.</td></tr>'}</tbody></table></div>
+    </div>
+
+    <div class="live-grid">
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-head"><h3>M5 / V2 Onay Kartı Kuyruğu (Kullanıcı Onayı Korumalı)</h3><span class="mut small">son 12 kart</span></div>
+        <div class="scroll"><table><thead><tr><th>Kart ID</th><th>Ajan</th><th>Eylem</th><th>Durum</th><th>Gerekçe</th></tr></thead><tbody>${m5Cards || '<tr><td colspan="5" class="empty">Kart yok.</td></tr>'}</tbody></table></div>
+      </div>
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-head"><h3>Gerekçeli Otonomi Karar Günlüğü</h3><span class="mut small">logs/autonomy-decisions.jsonl (son 25)</span></div>
+        <div class="scroll"><table><thead><tr><th>Saat</th><th>Ajan</th><th>Tetik</th><th>Gerekçe (Neden)</th><th>Kapı</th></tr></thead><tbody>${decRows || '<tr><td colspan="5" class="empty">Karar yok.</td></tr>'}</tbody></table></div>
+      </div>
+    </div>`;
+}
+
+// ---------------------------------------------------------------- Round 16-20: OpenCode Control Plane, Interactive App Control & Live Telemetry (M1..M6) & R20 4x Studio (v2.31)
+async function renderControlPlaneStudio(container) {
+  const [cp, au, fm, vf, ev, b4x, rw20, l4x, b20, rw20r, diag, tele] = await Promise.all([
+    api("/api/control-plane/status"),
+    api("/api/control-plane/audit?limit=30"),
+    api("/api/fleet/machines").catch(() => ({machines: [], summary: {}})),
+    api("/api/control-plane/verify-fleet-20").catch(() => ({agents: []})),
+    api("/api/control-plane/r18-evals").catch(() => ({items: []})),
+    api("/api/r19/benchmarks").catch(() => ({items: []})),
+    api("/api/r19/realwork").catch(() => ({items: []})),
+    api("/api/live/4x").catch(() => ({})),
+    api("/api/r20/benchmarks").catch(() => ({items: []})),
+    api("/api/r20/realwork").catch(() => ({items: []})),
+    api("/api/live/diagnose").catch(() => ({findings: []})),
+    api("/api/live/telemetry").catch(() => ({categories: {}})),
+  ]);
+  const surf = cp.surfaces || {};
+  const sm = cp.stop_momentum || {};
+  const sb = cp.split_brain_automations || {};
+  const aud = cp.audit_24h || {};
+  const svc = cp.opencode_service || {};
+  const qb = cp.go_quota_brake || {};
+
+  const surfRows = (surf.items || []).map(it => `<tr>
+    <td class="mono"><b>${esc(it.id)}</b></td>
+    <td class="mono small">${esc(it.path)}</td>
+    <td class="small">${esc(it.description || "")}</td>
+    <td>${it.protected ? '<span class="badge b-joined">KALKAN AKTİF ✓</span>' : '<span class="badge b-expired">AÇIK!</span>'}</td>
+  </tr>`).join("");
+
+  const smRows = (sm.hallucinating || []).map(h => `<tr>
+    <td><b>${esc(h.role)}</b> <span class="mono small mut">#${esc(h.short_id)}</span></td>
+    <td class="mono small">${esc(h.updated_iso || "—")}</td>
+    <td class="num">${nf(h.stop_msgs)}/${nf(h.text_msgs)}</td>
+    <td class="num">${nf(h.recent_tools)}</td>
+    <td><button class="btn warn cp-compact-btn" data-role="${esc(h.role)}">Resmi /compact</button></td>
+  </tr>`).join("");
+
+  const machRows = (fm.machines || []).map(m => `<tr>
+    <td><b>${esc(m.name || "")}</b> <span class="small mut">(${esc(m.role || "")})</span></td>
+    <td class="mono small">${esc(m.tailscale_ip || "—")}</td>
+    <td class="mono small">${esc(m.tailscale_dns || "—")}</td>
+    <td>${m.tailscale_online ? '<span class="badge b-joined">ONLINE</span>' : '<span class="badge">OFFLINE</span>'}</td>
+    <td>${m.opencode_registered ? '<span class="badge b-joined">OPENCODE KAYITLI ✓</span>' : '<span class="badge b-pending">BEKLİYOR</span>'}</td>
+    <td class="small mut">${esc(m.hardware || m.os || "")}</td>
+  </tr>`).join("");
+
+  const fleetRows = (vf.agents || []).map(a => `<tr>
+    <td><span class="badge ${a.tier === "T3" ? "b-joined" : (a.tier === "T2" ? "b-requested" : "b-pending")}">${esc(a.tier || "")}${a.automation_action_type === "code" ? "·CODE" : ""}</span></td>
+    <td><b>${esc(a.role)}</b> <span class="small mut">· ${esc(a.codename || "")}</span></td>
+    <td class="small">${esc(a.live_title || "—")}</td>
+    <td class="mono small">${esc(a.custom_agent || "—")}</td>
+    <td>${a.automation_status === "active" ? '<span class="badge b-joined">' + (a.automation_action_type === "code" ? "⚡CODE" : "AKTİF") + ' · ' + esc(a.automation_every || "") + '</span>' : (a.automation_status === "on_demand" ? '<span class="badge">ON-DEMAND</span>' : '<span class="badge b-expired">' + esc(a.automation_status || "—") + '</span>')}</td>
+    <td>${a.protected ? '<span class="badge b-joined">PIN ✓</span>' : '<span class="badge b-expired">YOK</span>'}</td>
+    <td class="num">${nf(a.capabilities_count || 0)}</td>
+  </tr>`).join("");
+
+  const evalRows = (ev.items || []).map(e => `<tr>
+    <td class="num">${nf(e.order || 0)}</td>
+    <td><b>${esc(e.role)}</b> <span class="mono small mut">#${esc(e.short_id || "")}</span></td>
+    <td class="mono small">${esc(e.difficulty || "")}</td>
+    <td>${e.ok ? '<span class="badge b-joined">PASS · %' + esc(e.score_pct) + '</span>' : '<span class="badge b-expired">FAIL · %' + esc(e.score_pct) + '</span>'}</td>
+    <td class="num">${nf(e.tools_count || 0)}</td>
+    <td class="small mut">${esc((e.response_preview || "").slice(0, 110))}</td>
+  </tr>`).join("");
+
+  const b4xRows = (b4x.items || []).map(b => `<tr>
+    <td class="mono"><b>${esc(b.id || "")}</b></td>
+    <td>${esc(b.domain || "")}</td>
+    <td class="num">${esc(b.before_ms)} ms</td>
+    <td class="num"><b>${esc(b.after_ms)} ms</b></td>
+    <td>${b.met_4x ? '<span class="badge b-joined">' + esc(b.speedup_x) + '× ✓</span>' : '<span class="badge b-pending">' + esc(b.speedup_x) + '×</span>'}</td>
+    <td class="small mut">${esc((b.quality_note || "").slice(0, 120))}</td>
+  </tr>`).join("");
+
+  const rwRows = (rw20.items || []).map(r => `<tr>
+    <td class="num">${nf(r.order || 0)}</td>
+    <td><b>${esc(r.role || "")}</b> <span class="mono small mut">#${esc(r.short_id || "")}</span></td>
+    <td>${r.ok ? '<span class="badge b-joined">GERÇEK İŞ ✓</span>' : '<span class="badge b-expired">BEKLİYOR</span>'}</td>
+    <td class="small">${esc(r.task || "")}</td>
+    <td class="small mut">${esc((r.proof || "").slice(0, 120))}</td>
+  </tr>`).join("");
+
+  const b20Rows = (b20.items || []).map(b => `<tr>
+    <td class="mono"><b>${esc(b.id || "")}</b></td>
+    <td>${esc(b.domain || "")}</td>
+    <td class="num">${esc(b.before_r19_ms)} ms</td>
+    <td class="num"><b>${esc(b.after_r20_ms)} ms</b></td>
+    <td>${b.met_4x ? '<span class="badge b-joined">' + esc(b.speedup_x) + '× ✓</span>' : '<span class="badge b-pending">' + esc(b.speedup_x) + '×</span>'}</td>
+    <td class="small mut">${esc((b.quality_note || "").slice(0, 120))}</td>
+  </tr>`).join("");
+
+  const rw20rRows = (rw20r.items || []).map(r => `<tr>
+    <td class="num">${nf(r.order || 0)}</td>
+    <td><b>${esc(r.role || "")}</b> <span class="mono small mut">#${esc(r.short_id || "")}</span></td>
+    <td>${r.ok ? '<span class="badge b-joined">R20 GERÇEK İŞ ✓</span>' : '<span class="badge b-expired">BEKLİYOR</span>'}</td>
+    <td class="small">${esc(r.task || "")}</td>
+    <td class="small mut">${esc((r.proof || "").slice(0, 120))}</td>
+  </tr>`).join("");
+
+  const diagRows = (diag.findings || []).map(f => `<tr>
+    <td><span class="badge ${f.severity === "P0" ? "b-expired" : (f.severity === "P1" ? "b-requested" : "b-pending")}">${esc(f.severity)}</span></td>
+    <td><b>${esc(f.title || "")}</b></td>
+    <td class="mono small">${esc(f.evidence || "")}</td>
+    <td class="small mut">${esc(f.action || "")}</td>
+  </tr>`).join("");
+
+  const waDiag = ((l4x.desktop || {}).chrome_wa_audit || {}).diagnosis || "—";
+
+  const tailRows = (au.tail || []).slice(-20).reverse().map(e => `<tr>
+    <td class="mono small mut nowrap">${esc((e.ts || "").slice(11, 19))}</td>
+    <td class="mono small">${esc(e.event_type || "")}</td>
+    <td><b>${esc(e.caller_plane || "")}</b>${e.spoof_detected ? ' <span class="badge b-expired">SPOOF</span>' : ""}</td>
+    <td class="mono small">${esc(e.action || "")}</td>
+    <td><span class="badge ${(e.decision === "deny" || e.decision === "spoof_deny") ? "b-expired" : "b-joined"}">${esc(e.decision || "")}</span></td>
+  </tr>`).join("");
+
+  container.innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="k">Politika & Kalkan</div><div class="v" style="color:var(--green)">${nf(surf.protected_count || 0)}/${nf(surf.total_surfaces || 10)}</div><div class="s">${esc(cp.policy_version || "r16-strict-v1")}</div></div>
+      <div class="kpi"><div class="k">20-Ajan Filosu (R18)</div><div class="v" style="color:var(--green)">${nf(vf.sessions_live || 0)}/${nf(vf.fleet_size || 20)}</div><div class="s">aktif: ${nf(vf.active_automations || 0)} · ⚡Code-Mode: ${nf(vf.code_mode_automations || 0)}</div></div>
+      <div class="kpi"><div class="k">R18 Canlı Görev Karnesi</div><div class="v" style="color:var(--green)">${nf(ev.passed_count || 0)}/${nf(ev.target_count || 20)}</div><div class="s">ort puan: %${esc(ev.avg_score_pct || 0)}</div></div>
+      <div class="kpi"><div class="k">Filo Makineleri</div><div class="v">${nf((fm.summary || {}).total_machines || (fm.machines || []).length)}</div><div class="s">OpenCode kayıtlı: ${nf((fm.summary || {}).opencode_registered || 0)}</div></div>
+      <div class="kpi"><div class="k">STOP-Momentum</div><div class="v" style="color:${(sm.hallucinating_count || 0) === 0 ? "var(--green)" : "#d9a441"}">${nf(sm.hallucinating_count || 0)}</div><div class="s">${esc((sm.hallucinating_roles || []).join(", ") || "Temiz (0 halüsinasyon)")}</div></div>
+      <div class="kpi"><div class="k">R20 İleri 4× & Canlı İzleme</div><div class="v" style="color:var(--green)">${esc(b20.median_speedup_x || 0)}× · ${nf(rw20r.confirmed_count || 0)}/20</div><div class="s">R20 4× geçen: ${nf(b20.met_4x_count || 0)}/${nf(b20.benchmarks_count || 0)} · Ergonomi: ${nf(diag.ergonomics_score || 100)}/100 · Anomali: ${nf(tele.anomalies_count || 0)}</div></div>
+      <div class="kpi"><div class="k">R19 4× Hız & Gerçek İş</div><div class="v" style="color:var(--green)">${esc(b4x.median_speedup_x || 0)}× · ${nf(rw20.confirmed_count || 0)}/20</div><div class="s">4× geçen: ${nf(b4x.met_4x_count || 0)}/${nf(b4x.benchmarks_count || 0)} · WA: ${esc(waDiag)}</div></div>
+      <div class="kpi"><div class="k">Go Haftalık Kota Freni</div><div class="v">${qb.go_weekly_pct != null ? "%" + qb.go_weekly_pct : "—"}</div><div class="s">${qb.active ? "FREN AKTİF (≥%75)" : "Normal"} · 24s engel: ${nf(aud.deny_count || 0)}</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>M3 · İnteraktif OpenCode Uygulama Kontrolü, Ergonomi & Canlı Önizleme (v2.31.0)</h3><span class="mut small">WA Chrome ASLA küçültülmez · 4-yönlü kaydırma + PrintWindow önizleme</span></div>
+      <div class="toolbar" style="padding:10px;gap:6px;flex-wrap:wrap">
+        <button class="btn primary r20-ergo-btn" data-act="layout">Ergonomik Düzen</button>
+        <button class="btn r20-ergo-btn" data-act="snap" data-preset="oc-left-56">OpenCode Sol %56</button>
+        <button class="btn r20-ergo-btn" data-act="scroll_smooth" data-dir="up">↑ Yukarı</button>
+        <button class="btn r20-ergo-btn" data-act="scroll_smooth" data-dir="down">↓ Aşağı</button>
+        <button class="btn r20-ergo-btn" data-act="scroll_smooth" data-dir="left">← Sola</button>
+        <button class="btn r20-ergo-btn" data-act="scroll_smooth" data-dir="right">→ Sağa</button>
+        <button class="btn r20-ergo-btn" data-act="save">Düzeni Kaydet</button>
+        <button class="btn r20-ergo-btn" data-act="restore">Geri Yükle</button>
+        <button class="btn warn" id="r20-preview-btn">Canlı PrintWindow Önizle</button>
+      </div>
+      <div id="r20-preview-box" style="padding:0 10px 10px;display:none"><img id="r20-preview-img" style="max-width:100%;border-radius:8px;border:1px solid var(--border)" alt="OpenCode Canlı Önizleme"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>M5 · Otomatik Kök-Neden Tanı & Kurtarma Önerileri</h3><span class="mut small">P0: ${nf(diag.p0_count || 0)} · P1: ${nf(diag.p1_count || 0)} · Ergonomi: ${nf(diag.ergonomics_score || 100)}/100</span></div>
+      <div class="scroll"><table><thead><tr><th>Seviye</th><th>Tespit</th><th>Kanıt</th><th>Önerilen Aksiyon</th></tr></thead><tbody>${diagRows || '<tr><td colspan="4" class="empty">Aktif darboğaz yok.</td></tr>'}</tbody></table></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Round-20 İleri Seviye 4× Performans Stüdyosu (R19 Yeni Bazlarından)</h3><span class="mut small">logs/round20-4x-benchmarks.json · medyan ${esc(b20.median_speedup_x || 0)}× · ${nf(b20.met_4x_count || 0)}/${nf(b20.benchmarks_count || 0)} ≥4×</span></div>
+      <div class="scroll"><table><thead><tr><th>Kod</th><th>Yüzey / Motor</th><th>R19 Baz</th><th>R20 Sonra</th><th>Çarpan</th><th>Kalite & Kanıt</th></tr></thead><tbody>${b20Rows || '<tr><td colspan="6" class="empty">Henüz R20 4× ölçümü alınmadı.</td></tr>'}</tbody></table></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Round-20 20-Ajan Gerçek Üretim Çalışması Teyit Karnesi (Tek Tek)</h3><span class="mut small">logs/round20-20agent-realwork.json · ${nf(rw20r.confirmed_count || 0)}/20 teyitli</span></div>
+      <div class="scroll"><table><thead><tr><th>#</th><th>Ajan</th><th>Durum</th><th>Gerçek Üretim İşi</th><th>Doğrulanmış Kanıt</th></tr></thead><tbody>${rw20rRows || '<tr><td colspan="5" class="empty">Henüz R20 20-ajan gerçek iş kaydı yok.</td></tr>'}</tbody></table></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Round-19 4× Hız & Kalite Performans Stüdyosu (Ölçümlü Önce → Sonra)</h3><span class="mut small">logs/round19-4x-benchmarks.json · medyan ${esc(b4x.median_speedup_x || 0)}× · /api/live/4x ${esc(l4x.elapsed_ms || "—")} ms</span></div>
+      <div class="scroll"><table><thead><tr><th>Kod</th><th>Yüzey / Motor</th><th>Önce</th><th>Sonra</th><th>Çarpan</th><th>Kalite & Kanıt</th></tr></thead><tbody>${b4xRows || '<tr><td colspan="6" class="empty">Henüz 4× ölçümü alınmadı.</td></tr>'}</tbody></table></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Round-19 20-Ajan Gerçek Üretim Çalışması Teyit Karnesi (Tek Tek)</h3><span class="mut small">logs/round19-20agent-realwork.json · ${nf(rw20.confirmed_count || 0)}/20 teyitli</span></div>
+      <div class="scroll"><table><thead><tr><th>#</th><th>Ajan</th><th>Durum</th><th>Gerçek Üretim İşi</th><th>Doğrulanmış Kanıt</th></tr></thead><tbody>${rwRows || '<tr><td colspan="5" class="empty">Henüz 20-ajan gerçek iş kaydı yok.</td></tr>'}</tbody></table></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>20-Ajan Katman, Native Code-Mode (0 Token) & Otomasyon Matrisi (R18-19 · v2.30.0)</h3><span class="mut small">T3/T2/T1-CODE · ${nf(vf.titles_standardized || 0)}/${nf(vf.fleet_size || 20)} standart · ${nf(vf.protected_pins || 0)} PIN · ${nf(vf.code_mode_automations || 0)} Code-Mode</span></div>
+      <div class="scroll"><table><thead><tr><th>Katman</th><th>Rol & Kod Adı</th><th>Canlı OpenCode Oturum Adı</th><th>Custom Agent</th><th>Otomasyon</th><th>PIN</th><th>Yetki</th></tr></thead><tbody>${fleetRows || '<tr><td colspan="7" class="empty">Yükleniyor…</td></tr>'}</tbody></table></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Round-18 Canlı Gerçek/Zor Görev Test Karnesi (20 Ajan Tek Tek)</h3><span class="mut small">logs/round18-agent-evals.json · ${nf(ev.passed_count || 0)}/${nf(ev.target_count || 20)} PASS</span></div>
+      <div class="scroll"><table><thead><tr><th>#</th><th>Ajan</th><th>Zorluk</th><th>Sonuç</th><th>Araç</th><th>Canlı Yanıt Özeti</th></tr></thead><tbody>${evalRows || '<tr><td colspan="6" class="empty">Henüz canlı görev değerlendirmesi yok.</td></tr>'}</tbody></table></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Filo Makineleri & OpenCode Uzak Düğümler (BASEMASKA / XBASEMX / IPHONE173)</h3><span class="mut small">Tailscale + OpenCode Machine API + ajan-agentd</span></div>
+      <div class="scroll"><table><thead><tr><th>Makine</th><th>Tailscale IP</th><th>DNS</th><th>Tailscale</th><th>OpenCode</th><th>Donanım</th></tr></thead><tbody>${machRows || '<tr><td colspan="6" class="empty">Makine bulunamadı.</td></tr>'}</tbody></table></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>S1..S10 Doğrudan Çalıştırma Yüzeyi Kalkan Matrisi (OpenCode-Only)</h3><span class="mut small">Antigravity yalnızca altyapı & salt-okunur doğrulama yapar</span></div>
+      <div class="scroll"><table><thead><tr><th>ID</th><th>Dosya</th><th>Yüzey</th><th>Kalkan</th></tr></thead><tbody>${surfRows}</tbody></table></div>
+    </div>
+
+    ${(sm.hallucinating_count || 0) > 0 ? `<div class="panel">
+      <div class="panel-head"><h3>STOP-Momentum Halüsinasyonu Tespit Edilen OpenCode Oturumları</h3><span class="mut small">0 araç çağırıp eski STOP tekrarlayanlar</span></div>
+      <div class="scroll"><table><thead><tr><th>Ajan</th><th>Son Güncelleme</th><th>STOP Mesaj</th><th>Son Araç</th><th>Eylem</th></tr></thead><tbody>${smRows}</tbody></table></div>
+    </div>` : ""}
+
+    <div class="panel">
+      <div class="panel-head"><h3>Kontrol Düzlemi Denetim Defteri (APPEND-ONLY)</h3><span class="mut small">logs/control-plane-audit.jsonl · son 20 kayıt</span></div>
+      <div class="scroll"><table><thead><tr><th>Saat</th><th>Tür</th><th>Düzlem</th><th>Eylem</th><th>Karar</th></tr></thead><tbody>${tailRows || '<tr><td colspan="5" class="empty">Henüz kayıt yok.</td></tr>'}</tbody></table></div>
+    </div>`;
+
+  $$(".cp-compact-btn", container).forEach(btn => {
+    btn.onclick = async () => {
+      try {
+        const r = await post("/api/control-plane/compact", {target: btn.dataset.role, delivery: "queue"});
+        toast(r.ok ? `Resmi /compact iletildi: ${btn.dataset.role}` : ("Hata: " + (r.error || "compact")), !r.ok);
+        renderControlPlaneStudio(container);
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+  $$(".r20-ergo-btn", container).forEach(btn => {
+    btn.onclick = async () => {
+      try {
+        const body = {action: btn.dataset.act, app: "opencode"};
+        if (btn.dataset.preset) body.preset = btn.dataset.preset;
+        if (btn.dataset.dir) { body.direction = btn.dataset.dir; body.ticks = 4; }
+        const r = await post("/api/desktop/ergo-action", body);
+        toast(r.ok ? `Uygulandı: ${btn.dataset.act}` : ("Hata: " + (r.error || "ergo")), !r.ok);
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+  const pvBtn = $("#r20-preview-btn", container);
+  if (pvBtn) {
+    pvBtn.onclick = () => {
+      const box = $("#r20-preview-box", container);
+      const img = $("#r20-preview-img", container);
+      box.style.display = "block";
+      img.src = "/api/desktop/preview?app=opencode&t=" + Date.now();
+    };
+  }
+}
+
+// ---------------------------------------------------------------- Command Palette (Ctrl+K) & Real-Time SSE (/api/stream)
+function openCommandPalette() {
+  state.modalOpen = true; $("#modal").classList.remove("hidden");
+  const cmds = Object.entries(TITLES).map(([v, label]) => ({label, sub: "Görünüme git · " + v, run: () => { closeModal(); loadView(v); }}));
+  cmds.push({label: "▶ 8-Aşamalı E2E Simülasyonu Aç", sub: "Doctor & Kalite → E2E Kuru-Koşu", run: () => { closeModal(); loadView("doctor").then(() => { const b = $("#doc-run-sim"); if (b) b.click(); }); }});
+  cmds.push({label: "🔒 Panel Token Ayarları", sub: "data/web.token (sessionStorage)", run: () => { closeModal(); openTokenModal(); }});
+  $("#modal-body").innerHTML = `
+    <h3>⌘ Hızlı Komut Paleti</h3>
+    <div class="toolbar" style="margin:8px 0"><input id="cp-in" class="grow" type="text" placeholder="Görünüm veya aksiyon ara (örn. komuta, bus, doctor, konular, kuyruk)…"></div>
+    <div id="cp-list" class="compact-list" style="max-height:360px;overflow:auto"></div>`;
+  const renderList = q => {
+    const qq = (q || "").trim().toLowerCase();
+    const hits = cmds.filter(c => !qq || (c.label + " " + c.sub).toLowerCase().includes(qq));
+    $("#cp-list").innerHTML = hits.map((c, i) => `<div class="compact-row" data-ci="${i}" style="cursor:pointer;padding:8px 6px"><span class="nm">${esc(c.label)}</span><span class="ds">${esc(c.sub)}</span></div>`).join("") || `<div class="empty">Eşleşme yok.</div>`;
+    $$("#cp-list [data-ci]").forEach(el => { el.onclick = () => hits[Number(el.dataset.ci)].run(); });
+  };
+  renderList("");
+  const inp = $("#cp-in");
+  inp.oninput = () => renderList(inp.value);
+  inp.onkeydown = e => { if (e.key === "Enter") { const first = $("#cp-list [data-ci]"); if (first) first.click(); } };
+  setTimeout(() => inp.focus(), 20);
+}
+
+function initSseStream() {
+  const pill = $("#ssePill");
+  if (!pill || typeof EventSource === "undefined") return;
+  let es = null;
+  const connect = () => {
+    try {
+      es = new EventSource("/api/stream");
+      es.addEventListener("pulse", e => {
+        pill.className = "pill good"; pill.textContent = "⚡ Canlı Akış";
+        try { const d = JSON.parse(e.data); if (d && d.counts) renderPills(Object.assign({used:d.used, cap:d.cap, paused:d.paused, stop_active:d.stop_file, counts:d.counts, total_groups:Object.values(d.counts).reduce((a,b)=>a+Number(b||0),0)}, d)); } catch (_) {}
+      });
+      es.addEventListener("state", e => {
+        pill.className = "pill good"; pill.textContent = "⚡ Canlı Güncellendi";
+        try { const d = JSON.parse(e.data); if (d && d.counts) renderPills(Object.assign({used:d.used, cap:d.cap, paused:d.paused, stop_active:d.stop_file, counts:d.counts, total_groups:Object.values(d.counts).reduce((a,b)=>a+Number(b||0),0)}, d)); } catch (_) {}
+        if (!state.modalOpen && !document.hidden) loadView(state.view, true);
+      });
+      es.onerror = () => {
+        pill.className = "pill"; pill.textContent = "⏱ Yeniden bağlanıyor";
+        try { es.close(); } catch (_) {}
+        setTimeout(connect, 4000);
+      };
+    } catch (_) {
+      pill.textContent = "⏱ Yoklama";
+    }
+  };
+  connect();
+}
+
+// ---------------------------------------------------------------- modal
+async function openGroup(code) {
+  try {
+    const d = await api("/api/groups/" + encodeURIComponent(code));
+    const g = d.group;
+    state.modalOpen = true; $("#modal").classList.remove("hidden");
+    const statusOpts = STATUS_ORDER.map(s => `<option value="${s}" ${g.status === s ? "selected" : ""}>${esc(STATUS_TR[s] || s)} (${s})</option>`).join("");
+    $("#modal-body").innerHTML = `
+      <h3>${esc(g.name || "(isimsiz grup)")}</h3>
+      <div>${badge(g.status)} <span class="small mut">· ${esc(g.lang || "?")} · ${esc(g.region || "")}</span></div>
+      <div class="dgrid">
+        <div><b>Kod</b><span class="code">${esc(g.code)}</span></div>
+        <div><b>Davet linki</b><span><a href="${esc(g.url)}" target="_blank" rel="noopener">chat.whatsapp.com/${esc(g.code)}</a></span></div>
+        <div><b>Dil</b><span>${esc(g.lang || "")}</span></div>
+        <div><b>Bölge</b><span>${esc(g.region || "")}</span></div>
+        <div><b>Kaynak</b><span>${esc(g.source || "")}</span></div>
+        <div><b>İpucu</b><span>${esc(g.hint || "")}</span></div>
+        <div><b>Bulunma</b><span>${esc(g.found_at || "—")}</span></div>
+        <div><b>Doğrulanma</b><span>${esc(g.validated_at || "—")}</span></div>
+        <div><b>Son işlem</b><span>${esc(g.checked_at || "—")}</span></div>
+        <div><b>Doğrulama notu</b><span>${esc(g.validation_note || "—")}</span></div>
+        <div style="grid-column:1/-1"><b>Not</b><span>${esc(g.note || "—")}</span></div>
+      </div>
+      <div class="subpanel"><h4>Durumu değiştir</h4>
+        <div class="toolbar" style="margin-bottom:6px"><select id="m-status">${statusOpts}</select><input id="m-note" class="grow" type="text" placeholder="Not (isteğe bağlı)" value="${esc(g.note || "")}"><button class="btn primary" id="m-apply">Uygula</button><button class="btn warn" id="m-skip">Alakasız → Ele</button></div>
+        <div class="small mut">"Alakasız" durumu <span class="mono">skipped_irrelevant</span> yapar, cap harcamaz. "joined" için katılım ve sohbet kutusu doğrulaması gerekir.</div>
+      </div>
+      <div class="subpanel"><h4>Deneme geçmişi</h4>
+        ${d.attempts.length ? `<div class="scroll"><table><thead><tr><th>Zaman</th><th>Sonuç</th><th>Cap</th><th>Süre</th><th>Kaynak</th></tr></thead><tbody>` + d.attempts.map(a => { let det = {}; try { det = JSON.parse(a.detail || "{}"); } catch (e) {} return `<tr><td class="mut nowrap">${esc((a.ts || "").slice(0, 19))}</td><td>${badge(a.outcome)}</td><td>${a.counted ? "Evet" : "—"}</td><td class="num">${a.duration_ms != null ? nf(a.duration_ms) + " ms" : "—"}</td><td class="small mut">${esc(det.source || "")}</td></tr>`; }).join("") + `</tbody></table></div>` : `<div class="empty">Deneme kaydı yok.</div>`}
+      </div>
+      <div class="subpanel"><h4>Olay geçmişi</h4>
+        ${d.events.length ? d.events.map(e => `<div class="small" style="margin:3px 0"><span class="mut mono" style="font-size:10.5px">${esc((e.ts || "").slice(5, 19))}</span> <b>${esc(e.type)}</b> · ${esc((e.message || "").slice(0, 200))}</div>`).join("") : `<div class="empty">Olay kaydı yok.</div>`}
+      </div>`;
+    $("#m-apply").onclick = async () => { try { await post("/api/mark", {code: g.code, status: $("#m-status").value, note: $("#m-note").value}); toast("Güncellendi: " + g.code); closeModal(); await loadView(state.view, true); await refreshPills(); } catch (e) { toast(e.message, true); } };
+    $("#m-skip").onclick = async () => { try { const r = await post("/api/skip", {codes: [g.code], note: "alakasiz bulundu (web panel)"}); if (r.done && r.done.length) toast("Alakasız olarak elendi: " + g.code); else toast("Atlanamadı: " + JSON.stringify(r.skipped), true); closeModal(); await loadView(state.view, true); await refreshPills(); } catch (e) { toast(e.message, true); } };
+  } catch (e) { toast(e.message, true); }
+}
+function closeModal() { state.modalOpen = false; $("#modal").classList.add("hidden"); }
+
+async function renderFunnel(c) {
+  const f = await api("/api/funnel");
+  const el = f.eligible_tr || {};
+  const jf = f.join_funnel || {};
+  const rf = f.research_funnel || {};
+  const sp = rf.spawn_budget || {};
+  const sk = f.skip_breakdown || {};
+  const mod = (jf.modal_analytics || {}).today || {};
+  const wa = f.chrome_wa_unified || {};
+  const hy = f.hygiene || {};
+  const topRows = (el.top_candidates || []).map(x => `<tr><td class="mono">…${esc(x.code_suffix)}</td><td>${esc(x.name)}</td><td>${esc(x.lang)}</td><td>${esc(x.region)}</td><td><b>${esc(x.score)}</b></td></tr>`).join("") || `<tr><td colspan="5" class="mut">Aday yok</td></tr>`;
+  c.innerHTML = `
+    <div class="cards">
+      <div class="card"><div class="k">TR Eligible Kafa</div><div class="v">${nf(el.count)}</div><div class="s">Skor: ${esc((el.score_band||{}).min)}–${esc((el.score_band||{}).max)} · ${el.starvation_alert ? "⚠️ Açlık İstisnası Aktif" : "✅ Sağlıklı"}</div></div>
+      <div class="card"><div class="k">Bugünkü Katılım</div><div class="v">${nf(jf.used_today)} / ${nf(jf.daily_cap)}</div><div class="s">Joined: ${nf((mod.by_outcome||{}).joined||0)} · Req: ${nf((mod.by_outcome||{}).requested||0)} · Pozitif: %${esc(mod.positive_rate_pct||0)}</div></div>
+      <div class="card"><div class="k">Yeni TR Kod (24s)</div><div class="v">${nf(rf.new_codes_24h_tr)}</div><div class="s">Toplam 24s: ${nf(rf.new_codes_24h_total)} · Spawn Slotu: <b>${nf(sp.available_slots)}/${nf(sp.recommended_max_concurrency)}</b></div></div>
+      <div class="card"><div class="k">Skip & WA Sağlık</div><div class="v">%${esc(sk.skip_rate_pct||0)}</div><div class="s">WA Skor: ${nf(wa.chrome_health_score)}/100 · Çocuk: ${nf(hy.child_sessions)} (${nf(hy.protected_pins)} PIN)</div></div>
+    </div>
+    <div class="panel"><h3>🎯 En Yüksek Puanlı TR İslami / Umre / Hac Adayları</h3><table><thead><tr><th>Kod</th><th>Grup Adı</th><th>Dil</th><th>Bölge</th><th>Skor</th></tr></thead><tbody>${topRows}</tbody></table></div>
+    <div class="panel"><h3>🧭 Motor Rotasyonu & Skip Dağılımı</h3><div class="small"><b>Temiz Motorlar:</b> ${esc((rf.clean_engines||[]).join(", "))}<br><b>Bloklu / Ölü (Dışlanan):</b> ${esc((rf.blocked_engines||[]).join(", "))}<br><b>Skip Sınıfları:</b> wait=${nf((sk.skip_buckets||{}).wait)}, lease=${nf((sk.skip_buckets||{}).lease)}, budget=${nf((sk.skip_buckets||{}).budget)}, no_work=${nf((sk.skip_buckets||{}).no_work)}, other=${nf((sk.skip_buckets||{}).other)}<br><b>Doğrulama Kapasitesi:</b> taze=${nf((f.validation||{}).unchecked_fresh)}, stuck=${nf((f.validation||{}).unchecked_stuck)}, batch=${nf((f.validation||{}).recommended_batch_limit)} / threads=${nf((f.validation||{}).recommended_threads)}</div></div>`;
+}
+
+// ---------------------------------------------------------------- router
+async function loadView(view, silent) {
+  if (!view) view = state.view;
+  state.view = view; state.lastLoad = Date.now();
+  const seq = ++state.seq;
+  $$("#nav button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  $("#viewTitle").textContent = TITLES[view] || view;
+  const c = $("#content");
+  if (!silent) c.innerHTML = `<div class="loading">Yükleniyor…</div>`;
+  try {
+    if (view === "overview") {
+      const [stats, live] = await Promise.all([api("/api/stats"), api("/api/live")]);
+      if (seq !== state.seq) return;
+      renderPills(live.guard);
+      c.innerHTML = renderOverview(stats, live); bindOverview();
+    } else if (view === "funnel") { await renderFunnel(c); }
+    else if (view === "live") {
+      const live = await api("/api/live");
+      if (seq !== state.seq) return;
+      renderPills(live.guard);
+      c.innerHTML = renderLive(live);
+    } else if (view === "command_center") { await renderCommandCenter(c); }
+    else if (view === "autonomy_mesh") { await renderAutonomyMeshStudio(c); }
+    else if (view === "control_plane") { await renderControlPlaneStudio(c); }
+    else if (view === "bus") { await renderBusStudio(c); }
+    else if (view === "topics") { await renderTopicsStudio(c); }
+    else if (view === "doctor") { await renderDoctorStudio(c); }
+    else if (view === "history") { await renderHistory(c); }
+    else if (view === "groups") { await renderGroups(c); }
+    else if (view === "requests") { await renderRequests(c); }
+    else if (view === "queue") { await renderQueue(c); }
+    else if (view === "agents") { await renderAgents(c); }
+    else if (view === "research") { await renderResearch(c); }
+    else if (view === "events") { await renderEvents(c); }
+    else if (view === "report") { await renderReport(c); }
+    else if (view === "control") { await renderControl(c); }
+    else if (view === "system") { await renderSystem(c); }
+    refreshPills();
+  } catch (e) {
+    if (seq === state.seq) c.innerHTML = errBox("Veri yüklenemedi: " + e.message) + `<div class="panel small mut">Sunucu çalışıyor mu? <span class="mono">http://127.0.0.1:8765</span> · <span class="mono">scripts\\web-start.ps1</span></div>`;
+  }
+}
+$$("#nav button").forEach(b => { b.onclick = () => loadView(b.dataset.view); });
+$("#refreshBtn").onclick = () => loadView(state.view);
+if ($("#cmdPalBtn")) $("#cmdPalBtn").onclick = () => openCommandPalette();
+if ($("#tokenBtn")) $("#tokenBtn").onclick = () => openTokenModal();
+updateTokenBtn();
+$("#modalClose").onclick = closeModal;
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeModal();
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCommandPalette(); }
+});
+initSseStream();
+setInterval(() => {
+  if (!$("#autoRefresh").checked || state.modalOpen || document.hidden) return;
+  const iv = state.view === "live" ? 4000 : 15000;
+  if (Date.now() - state.lastLoad >= iv) loadView(state.view, true);
+}, 1000);
+loadView("overview");
+</script>
+</body>
+</html>
