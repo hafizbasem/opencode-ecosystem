@@ -1,0 +1,33 @@
+namespace hajjbot_adham_sla_guard
+
+// Blood Package #30: GitHub 1 GB Storage Safety (<500 MB), WebP Enforcement & Backup Freshness
+
+@derive(Copy)
+pub struct PortalSla {
+    pub repo_mb: i64
+    pub max_file_kb: i64
+    pub backup_age_hours: i64
+    pub vision_retries: i64
+}
+
+pub fn sla_healthy(s: PortalSla) -> bool {
+    if s.repo_mb > 500 { return false }
+    if s.max_file_kb > 5120 { return false }
+    if s.backup_age_hours > 24 { return false }
+    if s.vision_retries > 3 { return false }
+    true
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ok = sla_healthy(PortalSla {
+        repo_mb: 18, max_file_kb: 140, backup_age_hours: 1, vision_retries: 0,
+    })
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_adham_sla_guard\"}\n")?
+}
+
+test "enforces_500mb_github_budget_and_24h_backup" {
+    assert sla_healthy(PortalSla { repo_mb: 45, max_file_kb: 180, backup_age_hours: 2, vision_retries: 1 })
+    assert !sla_healthy(PortalSla { repo_mb: 650, max_file_kb: 180, backup_age_hours: 2, vision_retries: 0 })
+    assert !sla_healthy(PortalSla { repo_mb: 45, max_file_kb: 9000, backup_age_hours: 2, vision_retries: 0 })
+    assert !sla_healthy(PortalSla { repo_mb: 45, max_file_kb: 180, backup_age_hours: 36, vision_retries: 0 })
+}

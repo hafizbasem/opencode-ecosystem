@@ -51,6 +51,25 @@ hajjbot-ac-simd = { path = "../hajjbot-ac-simd" }
 hajjbot-rrf-search = { path = "../hajjbot-rrf-search" }
 hajjbot-blood-bridge = { path = "../hajjbot-blood-bridge" }
 hajjbot-chaos-proptest = { path = "../hajjbot-chaos-proptest" }
+hajjbot-adham-memory = { path = "../hajjbot-adham-memory" }
+hajjbot-adham-vision-prep = { path = "../hajjbot-adham-vision-prep" }
+hajjbot-adham-pricing = { path = "../hajjbot-adham-pricing" }
+hajjbot-adham-ingest-omni = { path = "../hajjbot-adham-ingest-omni" }
+hajjbot-adham-web-sync = { path = "../hajjbot-adham-web-sync" }
+hajjbot-adham-radar = { path = "../hajjbot-adham-radar" }
+hajjbot-adham-perception = { path = "../hajjbot-adham-perception" }
+hajjbot-adham-domain-intel = { path = "../hajjbot-adham-domain-intel" }
+hajjbot-adham-package-builder = { path = "../hajjbot-adham-package-builder" }
+hajjbot-adham-trust-guard = { path = "../hajjbot-adham-trust-guard" }
+hajjbot-adham-crm-engine = { path = "../hajjbot-adham-crm-engine" }
+hajjbot-adham-media-optimizer = { path = "../hajjbot-adham-media-optimizer" }
+hajjbot-adham-resilience = { path = "../hajjbot-adham-resilience" }
+hajjbot-unified-kernel = { path = "../hajjbot-unified-kernel" }
+hajjbot-unified-storage = { path = "../hajjbot-unified-storage" }
+hajjbot-unified-search = { path = "../hajjbot-unified-search" }
+hajjbot-unified-bridge = { path = "../hajjbot-unified-bridge" }
+chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
+wasmtime.workspace = true

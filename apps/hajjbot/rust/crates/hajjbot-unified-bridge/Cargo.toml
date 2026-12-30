@@ -1,0 +1,12 @@
+[package]
+name = "hajjbot-unified-bridge"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+hajjbot-unified-kernel = { path = "../hajjbot-unified-kernel" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

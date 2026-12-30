@@ -1,0 +1,8 @@
+Package {
+    name: "hajjbot_unified_slo_oracle"
+    version: "13.5.0"
+    entry: "hajjbot_unified_slo_oracle.main"
+    ffi: Ffi {
+        symbols: ["uni_*"]
+    }
+}

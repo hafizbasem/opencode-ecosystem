@@ -112,7 +112,7 @@ def check_sentinel_freshness():
 
 
 def run_doctor(conn, fix=False, opencode_db=None):
-    """18 degismezi tek cagrida denetler (fix=True ile guvenli oto-onarim uygular)."""
+    """24 degismezi tek cagrida denetler (v13.5 UNIFIED-OS: 18 HajjBot + 6 Unified/ADHAM)."""
     checks = []
     fixes_applied = []
 
@@ -272,6 +272,78 @@ def run_doctor(conn, fix=False, opencode_db=None):
     cbud = token_economy.context_budget_compliance_report(db_path=opencode_db, hours=24)
     over_n = int(cbud.get("over_budget_count") or 0) if cbud.get("ok") else 0
     _add("context_budget_compliance", "P2", over_n == 0, f"compliance={cbud.get('compliance_pct', 100.0)}%, over_budget={over_n}")
+
+    # --- v13.5 UNIFIED-OS KERNEL (+6 Invariants -> 24 Total!) ---
+    import sqlite3 as _sq
+    import urllib.request as _ur
+
+    # 19) ADHAM DB SQLite integrity + WAL + triggers
+    adham_db_p = config.ROOT / "data" / "adham_offers.sqlite3"
+    adham_db_ok = False
+    adham_db_msg = "missing"
+    if adham_db_p.exists():
+        try:
+            ac = _sq.connect(str(adham_db_p), timeout=3.0)
+            aqc = ac.execute("PRAGMA quick_check").fetchone()[0]
+            ajm = str(ac.execute("PRAGMA journal_mode").fetchone()[0] or "").lower()
+            acnt = ac.execute("SELECT COUNT(*) FROM offers").fetchone()[0]
+            ac.close()
+            adham_db_ok = (aqc == "ok" and ajm == "wal")
+            adham_db_msg = f"quick_check={aqc}, journal_mode={ajm}, offers={acnt}"
+        except Exception as _e:
+            adham_db_msg = f"err:{_e}"
+    _add("adham_db_integrity_wal", "P0", adham_db_ok, adham_db_msg)
+
+    # 20) ADHAM Portal local mirror zero-masking & zero-PIN contract
+    portal_json_p = Path(r"C:\COMPUTERUSEAGENT\adham-ai-offers\docs\data\offers.json")
+    portal_ok = False
+    portal_msg = "missing"
+    if portal_json_p.exists():
+        raw_p = portal_json_p.read_text(encoding="utf-8", errors="ignore")
+        has_mask = any(bad in raw_p for bad in ("REDACTED", "[HIDDEN]", "+90 ***", "+966 ***"))
+        portal_ok = (not has_mask) and ("zero_masking" in raw_p or "offers" in raw_p)
+        portal_msg = f"bytes={len(raw_p)}, has_mask={has_mask}"
+    _add("adham_portal_zero_mask", "P1", portal_ok, portal_msg)
+
+    # 21) WA-ARBITER & Single-Pass 8-Group Omni Sentinel health
+    omni_p = config.ROOT / "data" / "omni_sidebar_state.json"
+    omni_ok = False
+    omni_msg = "omni_state_missing"
+    if omni_p.exists():
+        try:
+            od = json.loads(omni_p.read_text(encoding="utf-8"))
+            omni_ok = bool(od.get("ok")) or od.get("state") in ("logged_in", "ready")
+            omni_msg = f"state={od.get('state')}, rows={od.get('total_visible_rows')}, ms={od.get('elapsed_ms')}"
+        except Exception as _e:
+            omni_msg = f"err:{_e}"
+    _add("wa_arbiter_omni_sentinel", "P1", omni_ok, omni_msg)
+
+    # 22) Unified Dual-DB 3-2-1 backup freshness
+    bdir = config.ROOT / "data" / "backups"
+    h_bks = list(bdir.glob("hajjbot-*.sqlite3")) if bdir.exists() else []
+    a_bdir = config.ROOT / "data" / "adham-offers" / "backups"
+    a_bks = list(a_bdir.glob("*.sqlite3")) if a_bdir.exists() else []
+    if not a_bks and bdir.exists():
+        a_bks = list(bdir.glob("adham-*.sqlite3"))
+    _add("unified_321_backup_fresh", "P2", len(h_bks) > 0 and len(a_bks) > 0, f"hajjbot_backups={len(h_bks)}, adham_backups={len(a_bks)}")
+
+    # 23) Blood 34 formal packages present
+    blood_dir = config.ROOT / "blood"
+    bpkgs = [p for p in blood_dir.iterdir() if p.is_dir() and (p / "package.blood").exists()] if blood_dir.exists() else []
+    _add("blood_34_packages_present", "P2", len(bpkgs) >= 34, f"blood_packages={len(bpkgs)}/34")
+
+    # 24) Unified hajjbotd :8766 live with 130 MCP tools & v13.5.0
+    mcp_ok = False
+    mcp_msg = "hajjbotd_down"
+    try:
+        with _ur.urlopen("http://127.0.0.1:8766/health", timeout=2.0) as resp:
+            hd = json.loads(resp.read().decode("utf-8"))
+            mcp_n = int(hd.get("mcp_tools") or 0)
+            mcp_ok = bool(hd.get("ok")) and mcp_n >= 130
+            mcp_msg = f"version={hd.get('version')}, crates={hd.get('crates')}, blood={hd.get('blood_packages')}, mcp={mcp_n}"
+    except Exception as _e:
+        mcp_msg = f"err:{_e}"
+    _add("unified_mcp_130_live", "P1", mcp_ok, mcp_msg)
 
     # Score calculation (P0=-25, P1=-10, P2=-4)
     penalties = {"P0": 25, "P1": 10, "P2": 4}

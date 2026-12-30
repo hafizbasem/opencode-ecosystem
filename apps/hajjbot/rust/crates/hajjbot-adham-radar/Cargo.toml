@@ -1,0 +1,10 @@
+[package]
+name = "hajjbot-adham-radar"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+chrono.workspace = true
+hajjbot-adham-memory = { path = "../hajjbot-adham-memory" }
+hajjbot-adham-pricing = { path = "../hajjbot-adham-pricing" }
+serde.workspace = true

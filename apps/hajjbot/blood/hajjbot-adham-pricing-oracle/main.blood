@@ -1,0 +1,67 @@
+namespace hajjbot_adham_pricing_oracle
+
+// Blood Package #25: @export("adham_*") Pricing, Duration & Occupancy Oracle (WASM ABI)
+
+@export("adham_nights_between")
+pub fn adham_nights_between(start_day_ord: i64, end_day_ord: i64) -> i64 {
+    if end_day_ord <= start_day_ord {
+        return 0
+    }
+    end_day_ord - start_day_ord
+}
+
+@export("adham_to_usd_cents")
+pub fn adham_to_usd_cents(amount_cents: i64, currency_code: i64) -> i64 {
+    // 0=USD, 1=SAR (3.75), 2=TRY (35.50), 3=EUR (0.92)
+    if currency_code == 0 {
+        return amount_cents
+    }
+    if currency_code == 1 {
+        return (amount_cents * 100) / 375
+    }
+    if currency_code == 2 {
+        return (amount_cents * 100) / 3550
+    }
+    if currency_code == 3 {
+        return (amount_cents * 100) / 92
+    }
+    amount_cents
+}
+
+@export("adham_occupancy_valid")
+pub fn adham_occupancy_valid(quad: i64, triple: i64, dbl: i64, single: i64) -> i64 {
+    if quad > 0 && triple > 0 && quad > triple { return 0 }
+    if triple > 0 && dbl > 0 && triple > dbl { return 0 }
+    if dbl > 0 && single > 0 && dbl > single { return 0 }
+    1
+}
+
+@export("adham_price_verdict")
+pub fn adham_price_verdict(price_usd: i64, median_usd: i64) -> i64 {
+    // -2=suspiciously_low(<=-35%), -1=great_deal(<=-12%), 0=normal, 1=expensive(>=+20%)
+    if median_usd <= 0 || price_usd <= 0 { return 0 }
+    let diff_pct = ((price_usd - median_usd) * 100) / median_usd
+    if diff_pct <= -35 { return -2 }
+    if diff_pct <= -12 { return -1 }
+    if diff_pct >= 20 { return 1 }
+    0
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let n = adham_nights_between(5, 25)
+    let u = adham_to_usd_cents(37500, 1)
+    let occ = adham_occupancy_valid(950, 1050, 1200, 1500)
+    let pv = adham_price_verdict(600, 1000)
+    let ok = (n == 20) && (u == 10000) && (occ == 1) && (pv == -2)
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_adham_pricing_oracle\",\"nights\":${n},\"usd_cents\":${u}}\n")?
+}
+
+test "pricing_oracle_matches_rust" {
+    assert adham_nights_between(5, 25) == 20
+    assert adham_nights_between(25, 5) == 0
+    assert adham_to_usd_cents(37500, 1) == 10000
+    assert adham_occupancy_valid(900, 1000, 1200, 1600) == 1
+    assert adham_occupancy_valid(1400, 1000, 1200, 1600) == 0
+    assert adham_price_verdict(600, 1000) == -2
+    assert adham_price_verdict(850, 1000) == -1
+}

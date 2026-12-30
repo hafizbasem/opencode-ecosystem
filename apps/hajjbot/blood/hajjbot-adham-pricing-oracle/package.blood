@@ -1,0 +1,8 @@
+Package {
+    name: "hajjbot_adham_pricing_oracle"
+    version: "12.0.0"
+    entry: "hajjbot_adham_pricing_oracle.main"
+    ffi: Ffi {
+        symbols: ["adham_*"]
+    }
+}

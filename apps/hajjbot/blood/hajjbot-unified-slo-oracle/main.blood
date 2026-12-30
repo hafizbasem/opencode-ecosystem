@@ -1,0 +1,57 @@
+namespace hajjbot_unified_slo_oracle
+
+// Blood Package #34 (v13.5 UNIFIED-OS): @export("uni_*") Unified SLO & Health Oracle (WASM ABI)
+
+@export("uni_fleet_health_score")
+pub fn uni_fleet_health_score(doctor_passed: i64, doctor_total: i64, conflict_count: i64, qr_down: i64) -> i64 {
+    if doctor_total <= 0 { return 0 }
+    let base = (doctor_passed * 100) / doctor_total
+    let pen_conf = conflict_count * 10
+    let pen_qr = if qr_down > 0 { 25 } else { 0 }
+    let score = base - pen_conf - pen_qr
+    if score < 0 { 0 } else { score }
+}
+
+@export("uni_arbiter_eff_prio")
+pub fn uni_arbiter_eff_prio(raw_prio: i64, wait_sec: i64) -> i64 {
+    if wait_sec >= 90 && raw_prio > 1 { return raw_prio - 1 }
+    raw_prio
+}
+
+@export("uni_rrf_rank_score")
+pub fn uni_rrf_rank_score(rank_bm25: i64, rank_trigram: i64, rank_exact: i64) -> i64 {
+    // Fixed-point RRF (scaled by 10000, k=60)
+    let acc: i64 = 0
+    if rank_bm25 > 0 { acc = acc + (10000 / (60 + rank_bm25)) }
+    if rank_trigram > 0 { acc = acc + (10000 / (60 + rank_trigram)) }
+    if rank_exact > 0 { acc = acc + (15000 / (60 + rank_exact)) }
+    acc
+}
+
+@export("uni_seasonal_boost_pct")
+pub fn uni_seasonal_boost_pct(days_to_holy_event: i64) -> i64 {
+    // 2027 Diyanet Kandil / Ramazan / Hac boost multiplier in percent (100 = 1.0x, 200 = 2.0x)
+    if days_to_holy_event >= 0 && days_to_holy_event <= 21 { return 200 }
+    if days_to_holy_event > 21 && days_to_holy_event <= 45 { return 150 }
+    100
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let h = uni_fleet_health_score(24, 24, 0, 0)
+    let b = uni_seasonal_boost_pct(10)
+    let r = uni_rrf_rank_score(1, 1, 1)
+    let ok = (h == 100) && (b == 200) && (r > 500)
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_unified_slo_oracle\",\"health\":${h},\"boost\":${b},\"rrf\":${r}}\n")?
+}
+
+test "unified_slo_oracle_matches_wasm_abi" {
+    assert uni_fleet_health_score(24, 24, 0, 0) == 100
+    assert uni_fleet_health_score(24, 24, 1, 0) == 90
+    assert uni_fleet_health_score(24, 24, 0, 1) == 75
+    assert uni_arbiter_eff_prio(2, 95) == 1
+    assert uni_arbiter_eff_prio(0, 0) == 0
+    assert uni_seasonal_boost_pct(14) == 200
+    assert uni_seasonal_boost_pct(30) == 150
+    assert uni_seasonal_boost_pct(90) == 100
+    assert uni_rrf_rank_score(1, 1, 1) == 571
+}

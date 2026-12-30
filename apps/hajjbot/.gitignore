@@ -87,4 +87,5 @@ logs/compact-episodes.jsonl
 logs/lexicon_candidates.jsonl
 data/hajjbot_fast.redb
 data/cache/
+data/adham-offers/
 *.old

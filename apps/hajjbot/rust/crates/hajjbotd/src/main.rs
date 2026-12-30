@@ -109,8 +109,8 @@ const COCKPIT_HTML: &str = r#"<!DOCTYPE html>
 <body>
 <header>
   <div>
-    <h1 style="margin:0;font-size:20px;">🔥 HajjBot v11.5 PHOENIX · HYPER-RUST 1.101 × BLOOD 0.0.26 · 52 CRATES × 22 BLOOD PKGS × 98 MCP</h1>
-    <div class="sub">Rust 1.101.0 (52 Crates · 98 MCP Tools · rkyv 0.8 + redb 2 + daachorse + tantivy RRF + wasmtime 31 Blood Hot-Reload · Zero-Drift WAL Daemon) × Blood v0.0.26 (22 Formal Pkgs · 66 VM · 36k+ Fuzz) × OpenCode v2.6.6</div>
+    <h1 style="margin:0;font-size:20px;">🔥 HajjBot v13.5 UNIFIED-OS · RUST 1.101 × BLOOD 0.0.26 · 69 CRATES × 34 BLOOD PKGS × 130 MCP × 21 AGENTS</h1>
+    <div class="sub">Unified Root Kernel (HajjBot 20 + ADHAM #21) · WA-ARBITER P0–P3 · Single-Pass 8-Group Omni Sentinel (&lt;3ms) · Dual-DB WAL Triggers · Bilingual RRF Search · 34 Blood Packages · 130 Native MCP Tools</div>
   </div>
   <div><span id="sseBadge" class="badge">SSE CONNECTING...</span></div>
 </header>
@@ -197,9 +197,14 @@ async fn api_health(State(st): State<AppState>) -> impl IntoResponse {
             "ok": true,
             "engine": "hajjbotd",
             "version": ENGINE_VERSION,
-            "crates": 52,
-            "blood_packages": 22,
+            "codename": "UNIFIED-OS KERNEL",
+            "crates": 69,
+            "blood_packages": 34,
             "mcp_tools": st.mcp.tool_definitions().as_array().map(|a| a.len()).unwrap_or(0),
+            "pinned_agents": 21,
+            "doctor_invariants": 24,
+            "adham_agent_v4": true,
+            "unified_kernel_v135": true,
             "zero_drift_wal_daemon": true,
             "opencode_sse_target": format!("{OPENCODE_BASE}/api/event"),
         })),
@@ -339,8 +344,9 @@ const COMMANDER_HUD_HTML: &str = r#"<!DOCTYPE html>
   header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid var(--b); padding-bottom:12px; margin-bottom:16px; }
   .pill { padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; border:1px solid #22d3ee55; background:#0ea5e922; color:var(--cy); }
   .bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
-  button { cursor:pointer; padding:8px 14px; border-radius:10px; border:1px solid var(--b); background:#172554; color:#fff; font-weight:600; font-size:13px; }
+  button { cursor:pointer; min-height:48px; padding:10px 16px; border-radius:10px; border:1px solid var(--b); background:#172554; color:#fff; font-weight:600; font-size:14px; }
   button:hover { border-color:var(--cy); background:#1e3a8a; }
+  bdi { unicode-bidi: isolate; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:16px; }
   .card { background:rgba(15,23,42,.92); border:1px solid var(--b); border-radius:14px; padding:14px; }
   .k { font-size:11px; color:var(--mt); text-transform:uppercase; letter-spacing:.06em; }
@@ -545,9 +551,14 @@ async fn api_mcp(
 async fn main() -> Result<()> {
     let args = Args::parse();
     let db = Arc::new(HajjDb::open_root(&args.root)?);
-    // K-100 v11.0 PHOENIX: Install SQLite WAL triggers & start 3s reactive <5ms Zero-Drift CSV daemon!
+    // K-100 + v13.5 UNIFIED-OS: Install SQLite WAL triggers on BOTH hajjbot.sqlite3 AND adham_offers.sqlite3!
     if let Err(e) = db.ensure_zero_drift_triggers() {
         eprintln!("warn: ensure_zero_drift_triggers failed: {e}");
+    }
+    if let Ok(amem) = hajjbot_adham_memory::AdhamMemory::open_default() {
+        if let Err(e) = hajjbot_unified_storage::ensure_adham_wal_triggers(&amem) {
+            eprintln!("warn: ensure_adham_wal_triggers failed: {e}");
+        }
     }
     let _ = db.sync_link_registry_csv_if_needed(false);
     let wal_db = db.clone();

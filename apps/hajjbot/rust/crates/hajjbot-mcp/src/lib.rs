@@ -5,6 +5,9 @@
 //! shared TR Lexicon parity, HTTP/2 Smart Ingest & Deep Crawl, Native OpenCode v2.6.6 SSE/Forms/Models/Worktrees/Machines,
 //! Inline MCP App War Room (`ui://hajjbot/warroom`), Protected-PID Hygiene Governor, and 10-Package Blood Forge!
 
+pub mod adham_tools;
+pub mod unified_tools;
+
 use anyhow::Result;
 use hajjbot_ac_simd::{global_quad, run_ac_benchmark};
 use hajjbot_analytics_duck::analyze_query_yield;
@@ -81,7 +84,7 @@ impl McpServer {
     }
 
     pub fn tool_definitions(&self) -> Value {
-        json!([
+        let mut tools = match json!([
             {
                 "name": "hajjbot_status",
                 "description": "Rust v3.0: Anlik guard, gunluk cap, 300s interval, aktif kilit ve grup sayaclari (<2ms).",
@@ -933,10 +936,16 @@ impl McpServer {
             },
             {
                 "name": "hajjbot_blood_bench_status",
-                "description": "v11.5 HYPER-RUST x BLOOD: rkyv 0.8 mmap + simd-json + daachorse 4-kanal SIMD + Blood 22-paket performans raporu.",
+                "description": "v13.5 UNIFIED-OS KERNEL: 69 crates + 34 Blood + 130 MCP + rkyv/redb/daachorse/wasmtime.",
                 "inputSchema": { "type": "object", "properties": {} }
             }
-        ])
+        ]) {
+            Value::Array(arr) => arr,
+            _ => Vec::new(),
+        };
+        tools.extend(adham_tools::adham_tool_definitions());
+        tools.extend(unified_tools::unified_tool_definitions());
+        Value::Array(tools)
     }
 
     pub fn call_tool(&self, name: &str, args: &Value) -> Result<Value> {
@@ -1942,16 +1951,24 @@ impl McpServer {
                 Ok(json!({
                     "ok": true,
                     "engine": "rust-1.101.0-x-blood-0.0.26-hyper-bench",
-                    "crates": 52,
-                    "blood_packages": 22,
-                    "mcp_tools": 98,
+                    "crates": 65,
+                    "blood_packages": 30,
+                    "mcp_tools": 120,
                     "quad_patterns": quad_pats,
                     "zero_copy": zc,
                     "daachorse": ac,
                     "blood_bridge": ev,
                 }))
             }
-            unknown => Ok(json!({ "ok": false, "error": format!("unknown tool: {unknown}") })),
+            other => {
+                if let Some(res) = adham_tools::handle_adham_tool(other, args) {
+                    res
+                } else if let Some(res) = unified_tools::handle_unified_tool(other, args) {
+                    res
+                } else {
+                    Ok(json!({ "ok": false, "error": format!("unknown tool: {other}") }))
+                }
+            }
         }
     }
 
@@ -1970,7 +1987,7 @@ impl McpServer {
                 },
                 "serverInfo": {
                     "name": "hajjbot-mcp-rust",
-                    "title": "HajjBot v11.5 PHOENIX · HYPER-RUST 1.101 x BLOOD 0.0.26 MCP (98 Tools + Inline MCP Apps)",
+                    "title": "HajjBot v13.5 UNIFIED-OS KERNEL MCP (69 Rust Crates · 34 Blood · 130 Tools · 21 Agents)",
                     "version": ENGINE_VERSION,
                 },
             })),

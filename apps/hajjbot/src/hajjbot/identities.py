@@ -39,6 +39,7 @@ DEFAULT_PERMANENT_AGENTS = [
     {"role": "IZLEME", "session_id": "ses_d63f5ca4cffejlf1g3zhFxdSTb", "title": "HajjBot · OpenCode İzleme", "purpose": "Saatlik OpenCode token/Go kullanımı", "protected": True},
     {"role": "DENETCI", "session_id": "ses_d63a02f6effeU79vfp0SCCxItY", "title": "HajjBot · Denetçi (7/24 Alarm)", "purpose": "15 dk derin trend + güvenli watchdog heal + çok-yollu alarm", "protected": True},
     {"role": "TEMIZLIK", "session_id": "ses_d63aaebb1ffem6zcmW0danRPZG", "title": "Temizlik Ajanı", "purpose": "Oturum envanteri / isimlendirme / temizlik kapıları", "protected": True},
+    {"role": "ADHAM-VEKIL", "session_id": "ses_d373b2a43ffem1PGAoA0rFeJoV", "title": "🧳 [T2-P0] ADHAM-VEKIL · Arapça B2B Umre/Otel/Uçuş Teklif Ajanı", "purpose": "ADHAM AI AGENT - وكيل الذكاء الاصطناعي canlı B2B teklif çıkarımı, sıfır-maskeleme hafıza ve mobil PWA senkronu (WA-ARBITER P0)", "protected": True},
 ]
 
 # Komple Paket #2 + Round-17 (v2.28.0): Makine okunur rol sinir sozlesmeleri ve 17-ajan yetki matrisi
@@ -539,6 +540,36 @@ ROLE_CONTRACTS = {
         "can_self_compact": True,
         "can_use_control_plane_readonly": True,
         "max_turn_sec": 150,
+        "escalation_target": "KOORDINATOR",
+    },
+    "ADHAM-VEKIL": {
+        "tier": "T2",
+        "codename": "ADHAM-VEKIL",
+        "custom_agent": "adham-vekil",
+        "owns": [
+            "adham_group_b2b_offers",
+            "adham_arabic_formatting",
+            "adham_portal_pwa_sync",
+            "wa_arbiter_p0_priority",
+        ],
+        "forbidden": [
+            "masking_or_hiding_data",
+            "sample_data_on_live_db",
+            "welcome_messages",
+            "writing_to_hajjbot_groups",
+        ],
+        "boosted_capabilities": [
+            "wa_arbiter_p0_preempt",
+            "unified_bilingual_rrf_search",
+            "dual_db_wal_triggers",
+            "blood_wasm_pricing_oracle",
+            "open_arabic_pwa_zero_mask",
+        ],
+        "can_touch_wa_tab": True,
+        "can_heal": False,
+        "can_self_compact": True,
+        "can_use_control_plane_readonly": True,
+        "max_turn_sec": 120,
         "escalation_target": "KOORDINATOR",
     },
     "ANTIGRAVITY": {

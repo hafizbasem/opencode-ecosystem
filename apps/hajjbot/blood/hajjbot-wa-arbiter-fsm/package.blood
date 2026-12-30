@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_wa_arbiter_fsm"
+    version: "13.5.0"
+    entry: "hajjbot_wa_arbiter_fsm.main"
+}

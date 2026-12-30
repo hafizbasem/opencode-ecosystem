@@ -1,0 +1,8 @@
+[package]
+name = "hajjbot-adham-perception"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+hajjbot-adham-memory = { path = "../hajjbot-adham-memory" }
+serde.workspace = true

@@ -1,0 +1,11 @@
+[package]
+name = "hajjbot-adham-package-builder"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+hajjbot-adham-domain-intel = { path = "../hajjbot-adham-domain-intel" }
+hajjbot-adham-memory = { path = "../hajjbot-adham-memory" }
+serde.workspace = true

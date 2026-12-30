@@ -10,7 +10,8 @@
 //!     * 10% Rotating remaining provinces + Autonomous mutated bigrams from live winners!
 
 use anyhow::Result;
-use chrono::Utc;
+use chrono::{Duration, Utc};
+use hajjbot_adham_domain_intel::find_overlapping_islamic_events;
 use hajjbot_db::HajjDb;
 use hajjbot_lexicon::fold_tr;
 use serde::{Deserialize, Serialize};
@@ -33,6 +34,7 @@ pub struct MutatorReport {
     pub winners_analyzed: usize,
     pub top_winning_terms: Vec<(String, usize)>,
     pub queries_generated: usize,
+    pub seasonal_boost_events: Vec<String>,
     pub written_to: Option<String>,
     pub elapsed_ms: f64,
 }
@@ -245,6 +247,37 @@ pub fn mutate_weighted_queries(
         }
     }
 
+    // A3 (v13.5 Cross-Pollination ADHAM -> HajjBot): 2027 Diyanet Kandil / Ramazan / Hac 2x Seasonal Boost!
+    let today_s = Utc::now().format("%Y-%m-%d").to_string();
+    let ahead_s = (Utc::now() + Duration::days(45)).format("%Y-%m-%d").to_string();
+    let upcoming_holy = find_overlapping_islamic_events(&today_s, &ahead_s);
+    let mut seasonal_boost_events: Vec<String> = Vec::new();
+    for (si, ev) in upcoming_holy.iter().enumerate() {
+        seasonal_boost_events.push(format!("{} ({})", ev.name_tr, ev.date));
+        let q = format!(
+            "\"chat.whatsapp.com\" \"{}\" (umre OR hatim OR kuran OR dua OR sohbet) (2026 OR 2027)",
+            ev.name_tr
+        );
+        pool_yandex_lr.insert(
+            0,
+            MutatedQuery {
+                tag: format!("v135-kandil-yx-{si}"),
+                engine: "yandex".into(),
+                tier: "seasonal_kandil_2x".into(),
+                url: format!("https://yandex.com.tr/search/?text={}&lr=11508&within=77", urlencode(&q)),
+            },
+        );
+        pool_nat_social.insert(
+            0,
+            MutatedQuery {
+                tag: format!("v135-kandil-g-{si}"),
+                engine: "google".into(),
+                tier: "seasonal_kandil_2x".into(),
+                url: format!("https://www.google.com/search?q={}&hl=tr&lr=lang_tr&cr=countryTR&tbs=qdr:m", urlencode(&q)),
+            },
+        );
+    }
+
     // K-69: True Round-Robin Interleaving! Every 6-query batch gets:
     // [Yandex-LR, National-Social, Winner-Mutated, Yandex-LR, Top20-City-A, National-Social] -> ZERO same-city clustering!
     let mut i_nat = 0usize;
@@ -281,10 +314,11 @@ pub fn mutate_weighted_queries(
 
     Ok(MutatorReport {
         ok: true,
-        engine: "rust-v11.0-query-mutator-freshness".into(),
+        engine: "rust-v13.5-query-mutator-kandil-2x".into(),
         winners_analyzed,
         top_winning_terms: ranked_terms,
         queries_generated,
+        seasonal_boost_events,
         written_to: written_str,
         elapsed_ms: (t0.elapsed().as_secs_f64() * 1000.0 * 100.0).round() / 100.0,
     })

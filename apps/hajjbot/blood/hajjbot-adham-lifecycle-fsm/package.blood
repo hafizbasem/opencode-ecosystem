@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_adham_lifecycle_fsm"
+    version: "12.0.0"
+    entry: "hajjbot_adham_lifecycle_fsm.main"
+}

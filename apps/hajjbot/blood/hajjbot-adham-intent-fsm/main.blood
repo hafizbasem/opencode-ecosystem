@@ -1,0 +1,71 @@
+namespace hajjbot_adham_intent_fsm
+
+// Blood Package #27: 7-Intent Zero-Chitchat Silence FSM
+
+@derive(Copy)
+pub struct EventFlags {
+    pub from_me: bool
+    pub is_dup_media: bool
+    pub has_media: bool
+    pub has_ad_ref: bool
+    pub has_status_cmd: bool
+    pub has_query_marker: bool
+    pub is_chitchat: bool
+}
+
+@derive(Copy)
+pub enum IntentClass {
+    IgnoreSelf
+    IgnoreChitchat
+    DuplicateMedia
+    IngestOffer
+    PatchOffer
+    QueryMemory
+    StatusCmd
+}
+
+pub fn route_intent(f: EventFlags) -> IntentClass {
+    if f.from_me { return .IgnoreSelf }
+    if f.is_dup_media { return .DuplicateMedia }
+    if !f.has_media && f.has_ad_ref && f.has_status_cmd { return .StatusCmd }
+    if !f.has_media && f.has_ad_ref && !f.has_query_marker { return .PatchOffer }
+    if f.has_media { return .IngestOffer }
+    if f.is_chitchat { return .IgnoreChitchat }
+    if f.has_query_marker { return .QueryMemory }
+    .IgnoreChitchat
+}
+
+pub fn should_send_reply(c: IntentClass) -> bool {
+    if c is .IgnoreSelf { return false }
+    if c is .IgnoreChitchat { return false }
+    true
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ch = route_intent(EventFlags {
+        from_me: false, is_dup_media: false, has_media: false, has_ad_ref: false,
+        has_status_cmd: false, has_query_marker: false, is_chitchat: true,
+    })
+    let silent = !should_send_reply(ch)
+    std.sys.Stdio.write_out("{\"ok\":${silent},\"pkg\":\"hajjbot_adham_intent_fsm\"}\n")?
+}
+
+test "chitchat_and_self_are_strictly_silent" {
+    let s = route_intent(EventFlags {
+        from_me: true, is_dup_media: false, has_media: true, has_ad_ref: false,
+        has_status_cmd: false, has_query_marker: false, is_chitchat: false,
+    })
+    assert !should_send_reply(s)
+
+    let c = route_intent(EventFlags {
+        from_me: false, is_dup_media: false, has_media: false, has_ad_ref: false,
+        has_status_cmd: false, has_query_marker: false, is_chitchat: true,
+    })
+    assert !should_send_reply(c)
+
+    let q = route_intent(EventFlags {
+        from_me: false, is_dup_media: false, has_media: false, has_ad_ref: false,
+        has_status_cmd: false, has_query_marker: true, is_chitchat: false,
+    })
+    assert (q is .QueryMemory) && should_send_reply(q)
+}

@@ -1,6 +1,6 @@
 {
   "name": "hajjbot",
-  "version": "11.5.0",
+  "version": "13.5.0",
   "timezone": "Europe/Istanbul",
   "timezone_offset_hours": 3,
   "paths": {
@@ -474,9 +474,26 @@
       "interval_minutes": 15,
       "role": "taze_nabiz",
       "name": "🔥 [T1-CODE] TAZE-NABIZ · 0-LLM v11.5 YT Community Tab & telegra.ph/Notion (15 dk)"
+    },
+    "adham_izle": {
+      "automation_id": "aut_2c8c5b9e7001mFhxdkcD82lySt",
+      "session": "ses_d373b2a43ffem1PGAoA0rFeJoV",
+      "interval_minutes": 1,
+      "role": "adham_vekil",
+      "enabled": true,
+      "name": "🤖 [T1-CODE] ADHAM-IZLE · 0-LLM v4.0 6-Katmanli WA Algilama (1 dk)"
+    },
+    "adham_watchdog": {
+      "automation_id": "aut_2c8c5ba9e001oMkEu35s0OmyDu",
+      "session": "ses_d373b2a43ffem1PGAoA0rFeJoV",
+      "interval_minutes": 30,
+      "role": "adham_watchdog",
+      "enabled": true,
+      "name": "🛡️ [T1-CODE] ADHAM-WATCHDOG · 0-LLM v4.0 WAL Yedek & 500MB Butce (30 dk)"
     }
   },
   "automation_bindings": {
     "wa_modal_val": "aut_2c5524c98001FDLgIjst1vON4I"
-  }
+  },
+  "whatsapp_bot_phone": "<SET_WHATSAPP_BOT_PHONE>"
 }

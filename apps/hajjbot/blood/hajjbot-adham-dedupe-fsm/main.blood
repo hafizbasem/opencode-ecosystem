@@ -1,0 +1,90 @@
+namespace hajjbot_adham_dedupe_fsm
+
+// Blood Package #24: Linear OfferWriteLease + Dedupe / PriceUpdate / PartialPatch FSM
+
+@derive(Copy)
+pub enum DedupeDecision {
+    NewOffer
+    ExactDuplicate
+    NearDuplicate
+    PriceUpdate
+    PartialPatch
+}
+
+@derive(Copy)
+pub struct DedupeSignals {
+    pub sha_match: bool
+    pub dhash_hamming: i64
+    pub semantic_match: bool
+    pub price_changed: bool
+    pub is_reply_patch: bool
+}
+
+pub linear struct OfferWriteLease {
+    pub seq_id: i64
+    pub committed: bool
+}
+
+pub fn acquire_offer_lease(seq_id: i64) -> OfferWriteLease {
+    OfferWriteLease { seq_id: seq_id, committed: false }
+}
+
+pub fn commit_offer_lease(move lease: OfferWriteLease) -> OfferWriteLease {
+    let OfferWriteLease { seq_id, committed } = move lease
+    let done = committed || true
+    OfferWriteLease { seq_id: seq_id, committed: done }
+}
+
+pub fn close_offer_lease(move lease: OfferWriteLease) -> bool {
+    let OfferWriteLease { seq_id, committed } = move lease
+    seq_id > 0 && committed
+}
+
+pub fn decide_dedupe(s: DedupeSignals) -> DedupeDecision {
+    if s.is_reply_patch {
+        return .PartialPatch
+    }
+    if s.sha_match {
+        if s.price_changed { return .PriceUpdate }
+        return .ExactDuplicate
+    }
+    if s.dhash_hamming >= 0 && s.dhash_hamming <= 6 {
+        if s.price_changed { return .PriceUpdate }
+        return .NearDuplicate
+    }
+    if s.semantic_match {
+        if s.price_changed { return .PriceUpdate }
+        return .NearDuplicate
+    }
+    .NewOffer
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let l1 = acquire_offer_lease(1)
+    let l2 = commit_offer_lease(move l1)
+    let closed = close_offer_lease(move l2)
+    let d = decide_dedupe(DedupeSignals {
+        sha_match: true, dhash_hamming: 0, semantic_match: true,
+        price_changed: false, is_reply_patch: false,
+    })
+    let ok = closed && (d is .ExactDuplicate)
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_adham_dedupe_fsm\"}\n")?
+}
+
+test "catches_photo3_photo6_duplicate_and_allows_price_update" {
+    let dup = decide_dedupe(DedupeSignals {
+        sha_match: true, dhash_hamming: 0, semantic_match: true,
+        price_changed: false, is_reply_patch: false,
+    })
+    assert dup is .ExactDuplicate
+
+    let upd = decide_dedupe(DedupeSignals {
+        sha_match: false, dhash_hamming: 3, semantic_match: true,
+        price_changed: true, is_reply_patch: false,
+    })
+    assert upd is .PriceUpdate
+
+    let l = acquire_offer_lease(42)
+    let lc = commit_offer_lease(move l)
+    assert close_offer_lease(move lc)
+}

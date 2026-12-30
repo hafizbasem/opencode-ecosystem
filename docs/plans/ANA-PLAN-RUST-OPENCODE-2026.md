@@ -1,7 +1,7 @@
 # ANA PLAN (`Rev 24.0 — PHOENIX v11.0 + HYPER-RUST 1.101 × BLOOD 0.0.26 v11.5 ENTEGRE`) — `APEX-FLEET`: Rust `1.101.0` × **Blood `0.0.26`** Çift-Motorlu Sistem Mimarisi
 
 > **Sürüm:** `Rev 24.1` *(Yaşayan Ana Plan — **🟢 CANLI ÜRETİM `v11.5.0` PHOENIX × HYPER-RUST `1.101.0` × BLOOD `0.0.26` AKTİF (`72/72 qa-v115 PASS`, `52` Rust crate `0` uyarı, `22/22` Blood / `66/66` VM + `36,696` `--fuzz` / `0` lint, `98` MCP, `36/36` aktif otomasyon `0` fail, `wasmtime 31` canlı Blood WASM `21.9 µs`, `daachorse 29.01x`, `SEARX 69s→10.07s`, `WAL drift=0`, `105/105` kusur %100 kapalı!)**)*  
-> **Bağlı Canlı & Uygulanan Planlar:** [🔥 DENETIM-2139-VE-PLAN-v11.0.md (`v11.0 PHOENIX` ✅ CANLI)](./DENETIM-2139-VE-PLAN-v11.0.md) · [⚡ EK-PLAN-v11.5-HYPER-RUST-BLOOD-2026.md (`v11.5 HYPER` ✅ CANLI)](./EK-PLAN-v11.5-HYPER-RUST-BLOOD-2026.md) · [🔬 DENETIM-1814-VE-PLAN-v10.0.md](./DENETIM-1814-VE-PLAN-v10.0.md) · [🩺 Kusurlar Defteri (`105/105` ✅ `K-01..K-105`)](./CANLI-KUSURLAR-VE-IYILESTIRME-PLANI-v5.0.md)  
+> **Bağlı Canlı & Uygulanan Planlar:** [🔥 DENETIM-2139-VE-PLAN-v11.0.md (`v11.0 PHOENIX` ✅ CANLI)](./DENETIM-2139-VE-PLAN-v11.0.md) · [⚡ EK-PLAN-v11.5-HYPER-RUST-BLOOD-2026.md (`v11.5 HYPER` ✅ CANLI)](./EK-PLAN-v11.5-HYPER-RUST-BLOOD-2026.md) · [🤖 ADHAM AI AGENT v4.0 (`v12.0` ✅ CANLI)](./EK-PLAN-5-ADHAM-GUVEN-CRM-DAYANIKLILIK-v4.0.md) · [🧬 **YENİ PLAN (`JUST PLAN`): `v13.0 UNIFIED-KERNEL & CROSS-POLLINATION`**](./PLAN-UNIFIED-KERNEL-CROSS-POLLINATION-v13.0.md) · [🩺 Kusurlar Defteri (`105/105` ✅)](./CANLI-KUSURLAR-VE-IYILESTIRME-PLANI-v5.0.md)  
 > **Tarih:** `2026-12-30 23:00+03:00` · **Makine:** `BASEMASKA` (`i5-8250U 4C/8T`, `11.9 GB RAM`, **`rustc 1.101.0` + `blood 0.0.26`**) + `XBASEMX` (`100.x.x.x`) + `IPHONE173` (`100.x.x.x`)  
 > **Canlı Durum:** **`CANLI AKTİF (LIVE · v11.5.0)`** — `36/36` OpenCode otomasyonu aktif (`fail=0`, yeni `TAZE-NABIZ` dahil), `hajjbotd v11.5.0` (`:8766`, `98` MCP, `zero_drift_wal_daemon=true`), `SearXNG :8888` UP, `:8765` WebPanel UP (`total=3,008`, `csv=3,008`, `drift=0`), `wa_http_429_circuit=recovered (hits=0)`, `CHAIN 252+ ok=True`, `Context Governor compliance=95.0%`, `72/72 qa-v115 PASS`, 5 saatlik sürekli Antigravity denetim daemon'ı (`task-8237`) aktif.
 
@@ -144,3 +144,10 @@ flowchart LR
 - **`Rev 1.0 → Rev 3.0` (`21–29 Ara`):** Rust `1.101.0` × Blood `0.0.26` 5 Alt Plan temel mimarisi ve canlı kurulumu.
 - **`Rev 4.0 → Rev 23.0` (`29–30 Ara`):** `v5.0 → v10.0.0` (`43` Rust crate, `15/15` Blood, `88` MCP, `48/48` QA, `K-01..K-98` %100 çözüm, GitHub `v10.0.0` Release).
 - **`Rev 24.0 → Rev 24.1` (`30 Ara 21:55 → 23:00+03:00` — CANLI UYGULANDI & DOĞRULANDI ✅):** `MASTER PLAN v11.0 — PHOENIX` (`K-99..K-105`) + `EK PLAN v11.5 — HYPER-RUST 1.101 × BLOOD 0.0.26` sıfırdan uygulandı ve canlı doğrulandı: **`52` Rust `1.101.0` crate (`0` uyarı, ThinLTO)** · **`22/22` Blood `0.0.26` paketi (`66/66` VM + `36,696` `--fuzz`, `0` lint)** · **canlı `data/wasm/blood_hot_scorers.wasm` (`676` B, `wasmtime 31` `21.9 µs`, `0` diff `proptest`)** · **`98` MCP aracı** · **`daachorse 29.01x`** · **`SEARX-RS 69s→10.07s` (`6.85x`)** · **WAL `drift=0`** · **6 saf TR İslami grup canlı kurtarıldı** · **`36/36` aktif otomasyon (`TAZE-NABIZ` dahil)** · **`72/72 qa-v115 PASS`** · **GitHub `v11.5.0` Release!**
+
+
+---
+
+### 🏆 `v13.5.0 — UNIFIED-OS KERNEL` TAMAMLANDI (`2026-12-31`, `commit 0ebb46a`)
+- **69 Rust `1.101.0` Crate (`0` uyarı) × 34 Blood `0.0.26` Paketi (`0` lint) × 2 Canlı `wasmtime 31` Blood WASM Oracle × 130 Native MCP Aracı × 21 PIN'li Ajan × Doctor `24/24` (`100/100`) × `12/12` İzole Kaos Stres PASS × `110/110` Birleşik QA PASS × `3/3` Canlı Döngü (`1.03–1.83 ms`, `0` token)!**
+- **Büyük Keşif & Kök Fix (`K-112` / `K-113`):** OpenCode Browse'un idle kapanmasını önlemek için tek WhatsApp sekmesi `--keepOpen --keepVisible` (`wa-main`, `group=wa-join`, `+90 553 174 46 17`) ile kalıcılaştırıldı.

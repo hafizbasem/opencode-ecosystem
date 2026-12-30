@@ -1,0 +1,11 @@
+[package]
+name = "hajjbot-unified-search"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+daachorse.workspace = true
+hajjbot-adham-memory = { path = "../hajjbot-adham-memory" }
+serde.workspace = true
+tantivy.workspace = true

@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_adham_dedupe_fsm"
+    version: "12.0.0"
+    entry: "hajjbot_adham_dedupe_fsm.main"
+}

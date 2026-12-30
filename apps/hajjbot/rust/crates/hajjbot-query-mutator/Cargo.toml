@@ -6,6 +6,7 @@ edition.workspace = true
 [dependencies]
 anyhow.workspace = true
 chrono.workspace = true
+hajjbot-adham-domain-intel = { path = "../hajjbot-adham-domain-intel" }
 hajjbot-db = { path = "../hajjbot-db" }
 hajjbot-lexicon = { path = "../hajjbot-lexicon" }
 rusqlite.workspace = true

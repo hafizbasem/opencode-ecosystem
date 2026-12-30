@@ -1,0 +1,75 @@
+namespace hajjbot_adham_rules
+
+// Blood Package #23: %100 Arabic + Spacious Blank-Line Card + Zero-Jargon Guard
+
+@derive(Copy)
+pub struct CardMetrics {
+    pub arabic_pct: i64
+    pub field_count: i64
+    pub blank_line_breaks: i64
+    pub has_tech_jargon: bool
+    pub has_header_anchor: bool
+    pub is_chitchat_reply: bool
+}
+
+@derive(Copy)
+pub enum CardVerdict {
+    Approved
+    RejectNonArabic
+    RejectCrowded
+    RejectTechJargon
+    RejectChitchat
+}
+
+pub fn validate_adham_card(m: CardMetrics) -> CardVerdict {
+    if m.is_chitchat_reply {
+        return .RejectChitchat
+    }
+    if m.has_tech_jargon {
+        return .RejectTechJargon
+    }
+    if m.arabic_pct < 55 {
+        return .RejectNonArabic
+    }
+    if !m.has_header_anchor || (m.field_count > 1 && m.blank_line_breaks < m.field_count - 1) {
+        return .RejectCrowded
+    }
+    .Approved
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let v = validate_adham_card(CardMetrics {
+        arabic_pct: 84, field_count: 8, blank_line_breaks: 7,
+        has_tech_jargon: false, has_header_anchor: true, is_chitchat_reply: false,
+    })
+    let ok = v is .Approved
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_adham_rules\"}\n")?
+}
+
+test "approves_spacious_arabic_card" {
+    let v = validate_adham_card(CardMetrics {
+        arabic_pct: 80, field_count: 7, blank_line_breaks: 6,
+        has_tech_jargon: false, has_header_anchor: true, is_chitchat_reply: false,
+    })
+    assert v is .Approved
+}
+
+test "rejects_jargon_crowded_and_chitchat" {
+    let j = validate_adham_card(CardMetrics {
+        arabic_pct: 80, field_count: 5, blank_line_breaks: 4,
+        has_tech_jargon: true, has_header_anchor: true, is_chitchat_reply: false,
+    })
+    assert j is .RejectTechJargon
+
+    let c = validate_adham_card(CardMetrics {
+        arabic_pct: 80, field_count: 6, blank_line_breaks: 1,
+        has_tech_jargon: false, has_header_anchor: true, is_chitchat_reply: false,
+    })
+    assert c is .RejectCrowded
+
+    let ch = validate_adham_card(CardMetrics {
+        arabic_pct: 90, field_count: 1, blank_line_breaks: 0,
+        has_tech_jargon: false, has_header_anchor: true, is_chitchat_reply: true,
+    })
+    assert ch is .RejectChitchat
+}

@@ -1,0 +1,100 @@
+namespace hajjbot_domain_firewall
+
+// Blood Package #32 (v13.5 UNIFIED-OS): Strict Bidirectional DomainScope Firewall
+// Domain 0 = HajjBotPublic (invite-code masking REQUIRED, never writes to ADHAM group)
+// Domain 1 = AdhamCommercial (ZERO MASKING, ZERO HIDING, ZERO PIN, real group offers ONLY)
+// Domain 2 = SharedInfra (read-only health/bus/diagnostics)
+
+@derive(Copy)
+pub struct FirewallCheck {
+    pub source_domain: i64
+    pub target_domain: i64
+    pub applies_masking: bool
+    pub is_sample_data: bool
+    pub is_welcome_msg: bool
+}
+
+@derive(Copy)
+pub enum FirewallVerdict {
+    Allow
+    DenyCrossDomainLeak
+    DenyAdhamMaskingForbidden
+    DenyAdhamSampleDataForbidden
+    DenyAdhamWelcomeForbidden
+    DenyHajjBotUnmaskedSecret
+}
+
+pub fn check_firewall(c: FirewallCheck) -> FirewallVerdict {
+    if c.source_domain == 1 || c.target_domain == 1 {
+        if c.source_domain != c.target_domain && c.source_domain != 2 {
+            return .DenyCrossDomainLeak
+        }
+        if c.applies_masking {
+            return .DenyAdhamMaskingForbidden
+        }
+        if c.is_sample_data {
+            return .DenyAdhamSampleDataForbidden
+        }
+        if c.is_welcome_msg {
+            return .DenyAdhamWelcomeForbidden
+        }
+        return .Allow
+    }
+    if c.source_domain == 0 && c.target_domain == 0 {
+        if !c.applies_masking {
+            return .DenyHajjBotUnmaskedSecret
+        }
+        return .Allow
+    }
+    if c.source_domain == 2 && c.target_domain == 2 {
+        return .Allow
+    }
+    .DenyCrossDomainLeak
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let v = check_firewall(FirewallCheck {
+        source_domain: 1, target_domain: 1,
+        applies_masking: false, is_sample_data: false, is_welcome_msg: false,
+    })
+    let ok = v is .Allow
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_domain_firewall\",\"version\":\"13.5.0\"}\n")?
+}
+
+test "enforces_adham_zero_mask_and_zero_sample_and_isolation" {
+    let ok_adham = check_firewall(FirewallCheck {
+        source_domain: 1, target_domain: 1,
+        applies_masking: false, is_sample_data: false, is_welcome_msg: false,
+    })
+    assert ok_adham is .Allow
+
+    let mask_block = check_firewall(FirewallCheck {
+        source_domain: 1, target_domain: 1,
+        applies_masking: true, is_sample_data: false, is_welcome_msg: false,
+    })
+    assert mask_block is .DenyAdhamMaskingForbidden
+
+    let sample_block = check_firewall(FirewallCheck {
+        source_domain: 1, target_domain: 1,
+        applies_masking: false, is_sample_data: true, is_welcome_msg: false,
+    })
+    assert sample_block is .DenyAdhamSampleDataForbidden
+
+    let welcome_block = check_firewall(FirewallCheck {
+        source_domain: 1, target_domain: 1,
+        applies_masking: false, is_sample_data: false, is_welcome_msg: true,
+    })
+    assert welcome_block is .DenyAdhamWelcomeForbidden
+
+    let leak_block = check_firewall(FirewallCheck {
+        source_domain: 1, target_domain: 0,
+        applies_masking: false, is_sample_data: false, is_welcome_msg: false,
+    })
+    assert leak_block is .DenyCrossDomainLeak
+
+    let hajj_unmasked = check_firewall(FirewallCheck {
+        source_domain: 0, target_domain: 0,
+        applies_masking: false, is_sample_data: false, is_welcome_msg: false,
+    })
+    assert hajj_unmasked is .DenyHajjBotUnmaskedSecret
+}

@@ -1,0 +1,9 @@
+[package]
+name = "hajjbot-adham-ingest-omni"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+regex.workspace = true
+serde.workspace = true

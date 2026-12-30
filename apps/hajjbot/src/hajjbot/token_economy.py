@@ -621,6 +621,7 @@ ROLE_CONTEXT_BUDGETS = {
     "wa_scan": 80_000,
     "liste": 70_000,
     "cleanup": 60_000,
+    "adham_vekil": 120_000,
     "coordinator": 220_000,
 }
 
@@ -634,6 +635,8 @@ def _infer_budget_role(title, short_id=None):
     t = str(title or "").translate(_TR_LOWER_MAP).lower().replace("\u0307", "")
     if sid in ("l0tn2u",) or "komutan" in t or "koordinator" in t or "ana sohbet" in t or "basemaska" in t:
         return "coordinator"
+    if sid in ("rfejov",) or "adham" in t or "vekil" in t:
+        return "adham_vekil"
     if "kopru" in t or "bridge" in t:
         return "bridge"
     if "dogrulama" in t or "validate" in t:

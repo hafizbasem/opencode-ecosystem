@@ -1,0 +1,43 @@
+namespace hajjbot_adham_lifecycle_fsm
+
+// Blood Package #29: B2B CRM Lifecycle FSM & Seat Inventory Bound Proof
+
+@derive(Copy)
+pub enum OfferStage {
+    Active
+    Negotiating
+    OptionHold
+    Booked
+    Settled
+    Rejected
+    Expired
+}
+
+pub fn transition_allowed(from: OfferStage, to: OfferStage) -> bool {
+    if (from is .Rejected) && (to is .Settled) { return false }
+    if (from is .Expired) && (to is .Booked) { return false }
+    true
+}
+
+pub fn seats_booking_safe(total_seats: i64, already_booked: i64, delta: i64) -> bool {
+    if delta < 0 { return false }
+    if total_seats <= 0 { return true }
+    already_booked + delta <= total_seats
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let t1 = transition_allowed(.OptionHold, .Booked)
+    let t2 = !transition_allowed(.Rejected, .Settled)
+    let sb = seats_booking_safe(31, 10, 15)
+    let ok = t1 && t2 && sb
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_adham_lifecycle_fsm\"}\n")?
+}
+
+test "lifecycle_and_seat_bounds_proved" {
+    assert transition_allowed(.Active, .Negotiating)
+    assert transition_allowed(.OptionHold, .Booked)
+    assert !transition_allowed(.Rejected, .Settled)
+    assert !transition_allowed(.Expired, .Booked)
+    assert seats_booking_safe(31, 10, 21)
+    assert !seats_booking_safe(31, 10, 25)
+}

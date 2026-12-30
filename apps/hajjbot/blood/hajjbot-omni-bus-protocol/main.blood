@@ -1,0 +1,73 @@
+namespace hajjbot_omni_bus_protocol
+
+// Blood Package #33 (v13.5 UNIFIED-OS): Typed agent_bus v4 Protocol Invariants
+// Guarantees loop-freedom (hop_depth <= 3) and 10-minute QR-alert deduplication across all 21 agents.
+
+@derive(Copy)
+pub struct BusPacket {
+    pub hop_depth: i64
+    pub is_qr_alert: bool
+    pub secs_since_last_qr_alert: i64
+    pub priority: i64
+    pub payload_bytes: i64
+}
+
+@derive(Copy)
+pub enum BusVerdict {
+    DeliverNow
+    DeliverUrgent
+    DropLoopDetected
+    DropQrDedupe
+    DropOversized
+}
+
+pub fn route_bus_packet(p: BusPacket) -> BusVerdict {
+    if p.hop_depth > 3 {
+        return .DropLoopDetected
+    }
+    if p.payload_bytes > 16384 {
+        return .DropOversized
+    }
+    if p.is_qr_alert && p.secs_since_last_qr_alert >= 0 && p.secs_since_last_qr_alert < 600 {
+        return .DropQrDedupe
+    }
+    if p.priority == 0 {
+        return .DeliverUrgent
+    }
+    .DeliverNow
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let v = route_bus_packet(BusPacket {
+        hop_depth: 1, is_qr_alert: false, secs_since_last_qr_alert: 999,
+        priority: 0, payload_bytes: 256,
+    })
+    let ok = v is .DeliverUrgent
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_omni_bus_protocol\",\"version\":\"13.5.0\"}\n")?
+}
+
+test "enforces_hop_limit_qr_dedupe_and_urgent_routing" {
+    let loop_drop = route_bus_packet(BusPacket {
+        hop_depth: 4, is_qr_alert: false, secs_since_last_qr_alert: 999,
+        priority: 1, payload_bytes: 120,
+    })
+    assert loop_drop is .DropLoopDetected
+
+    let qr_dedupe = route_bus_packet(BusPacket {
+        hop_depth: 1, is_qr_alert: true, secs_since_last_qr_alert: 120,
+        priority: 0, payload_bytes: 120,
+    })
+    assert qr_dedupe is .DropQrDedupe
+
+    let qr_pass = route_bus_packet(BusPacket {
+        hop_depth: 1, is_qr_alert: true, secs_since_last_qr_alert: 605,
+        priority: 0, payload_bytes: 120,
+    })
+    assert qr_pass is .DeliverUrgent
+
+    let big_drop = route_bus_packet(BusPacket {
+        hop_depth: 1, is_qr_alert: false, secs_since_last_qr_alert: 999,
+        priority: 1, payload_bytes: 20000,
+    })
+    assert big_drop is .DropOversized
+}

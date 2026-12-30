@@ -459,8 +459,30 @@ enum Commands {
     },
     /// v11.5 HYPER-RUST: Cross-engine Rust 1.101 <-> Blood 0.0.26 differential audit
     DiffAudit,
-    /// v11.5 HYPER-RUST x BLOOD: rkyv 0.8 + simd-json + daachorse + Blood hot-bridge benchmark
+    /// v13.5 UNIFIED-OS KERNEL: 69 crates + 34 Blood + 130 MCP benchmark
     BenchHyper,
+    /// ADHAM AI AGENT v4.0: Invoke any of the 22 native adham_* tools directly from CLI
+    Adham {
+        /// Tool name (e.g., adham_ingest_offer, adham_search_offers, adham_digest_stats)
+        tool: String,
+        /// Inline JSON arguments string
+        #[arg(long, default_value = "{}")]
+        json: String,
+        /// Path to JSON file containing arguments
+        #[arg(long)]
+        json_file: Option<std::path::PathBuf>,
+    },
+    /// v13.5 UNIFIED-OS KERNEL: Invoke any of the 10 native unified_* tools directly from CLI
+    Unified {
+        /// Tool name (e.g., unified_kernel_overview, unified_arbiter_status, unified_dual_backup)
+        tool: String,
+        /// Inline JSON arguments string
+        #[arg(long, default_value = "{}")]
+        json: String,
+        /// Path to JSON file containing arguments
+        #[arg(long)]
+        json_file: Option<std::path::PathBuf>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -1121,15 +1143,41 @@ fn main() -> Result<()> {
             let ev = bridge.evaluate(2, 0, 1, 0, 200, 3, 1);
             json!({
                 "ok": true,
-                "engine": "rust-1.101.0-x-blood-0.0.26-hyper",
-                "crates": 52,
-                "blood_packages": 22,
-                "mcp_tools": 98,
+                "engine": "rust-1.101.0-x-blood-0.0.26-unified-v13.5",
+                "crates": 69,
+                "blood_packages": 34,
+                "mcp_tools": 130,
                 "quad_patterns": global_quad().pattern_count(),
                 "zero_copy": zc,
                 "daachorse": ac,
                 "blood_bridge": ev,
             })
+        }
+        Commands::Adham { tool, json: raw_json, json_file } => {
+            let payload_str = if let Some(fp) = json_file {
+                std::fs::read_to_string(&fp)?
+            } else {
+                raw_json
+            };
+            let args: serde_json::Value = serde_json::from_str(&payload_str).unwrap_or_else(|_| json!({}));
+            let tool_name = if tool.starts_with("adham_") { tool } else { format!("adham_{tool}") };
+            match hajjbot_mcp::adham_tools::handle_adham_tool(&tool_name, &args) {
+                Some(res) => res?,
+                None => json!({ "ok": false, "error": format!("unknown adham tool: {tool_name}") }),
+            }
+        }
+        Commands::Unified { tool, json: raw_json, json_file } => {
+            let payload_str = if let Some(fp) = json_file {
+                std::fs::read_to_string(&fp)?
+            } else {
+                raw_json
+            };
+            let args: serde_json::Value = serde_json::from_str(&payload_str).unwrap_or_else(|_| json!({}));
+            let tool_name = if tool.starts_with("unified_") { tool } else { format!("unified_{tool}") };
+            match hajjbot_mcp::unified_tools::handle_unified_tool(&tool_name, &args) {
+                Some(res) => res?,
+                None => json!({ "ok": false, "error": format!("unknown unified tool: {tool_name}") }),
+            }
         }
         Commands::Mcp | Commands::Plane { .. } | Commands::Win { .. } | Commands::Cdp | Commands::Tui => {
             unreachable!()

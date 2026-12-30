@@ -1,0 +1,39 @@
+namespace hajjbot_adham_domain_invariants
+
+// Blood Package #28: Bi-Di Phone Isolation, 2027 Kandil Overlap & Flight<->Hotel Cross-Match Proof
+
+pub fn intervals_overlap(a_start: i64, a_end: i64, b_start: i64, b_end: i64) -> bool {
+    if a_end < a_start || b_end < b_start {
+        return false
+    }
+    b_start <= a_end && b_end >= a_start
+}
+
+pub fn count_jan2027_kandils(start_day: i64, end_day: i64) -> i64 {
+    // Verified Diyanet 2027: Mirac = Jan 4, Berat = Jan 22
+    let mut_c1: i64 = if start_day <= 4 && end_day >= 4 { 1 } else { 0 }
+    let mut_c2: i64 = if start_day <= 22 && end_day >= 22 { 1 } else { 0 }
+    mut_c1 + mut_c2
+}
+
+pub fn bidi_phone_safe(has_phone: bool, wrapped_lri_pdi: bool) -> bool {
+    if !has_phone { return true }
+    wrapped_lri_pdi
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ov = intervals_overlap(5, 25, 6, 14)
+    let k = count_jan2027_kandils(4, 23)
+    let bi = bidi_phone_safe(true, true)
+    let ok = ov && (k == 2) && bi
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_adham_domain_invariants\",\"kandils\":${k}}\n")?
+}
+
+test "demirbey_halil_overlap_and_cift_kandil_proved" {
+    assert intervals_overlap(5, 25, 6, 14)
+    assert !intervals_overlap(5, 10, 15, 20)
+    assert count_jan2027_kandils(4, 23) == 2
+    assert count_jan2027_kandils(5, 25) == 1
+    assert bidi_phone_safe(true, true)
+    assert !bidi_phone_safe(true, false)
+}

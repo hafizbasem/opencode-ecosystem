@@ -1,0 +1,59 @@
+namespace hajjbot_adham_zero_mask_contract
+
+// Blood Package #26: PERMANENT USER RULE — ZERO MASKING, ZERO HIDING, ZERO PIN!
+// Also enforces strict group isolation between ADHAM AI AGENT and HajjBot channels.
+
+@derive(Copy)
+pub struct OutputAudit {
+    pub contains_stars_mask: bool
+    pub contains_redacted_tag: bool
+    pub contains_pin_gate: bool
+    pub target_is_adham_group: bool
+    pub source_is_adham_domain: bool
+}
+
+@derive(Copy)
+pub enum ContractVerdict {
+    AllowedOpen
+    BlockedMaskingForbidden
+    BlockedCrossGroupLeak
+}
+
+pub fn audit_zero_mask_contract(a: OutputAudit) -> ContractVerdict {
+    if a.contains_stars_mask || a.contains_redacted_tag || a.contains_pin_gate {
+        return .BlockedMaskingForbidden
+    }
+    if a.target_is_adham_group != a.source_is_adham_domain {
+        return .BlockedCrossGroupLeak
+    }
+    .AllowedOpen
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ok_v = audit_zero_mask_contract(OutputAudit {
+        contains_stars_mask: false, contains_redacted_tag: false, contains_pin_gate: false,
+        target_is_adham_group: true, source_is_adham_domain: true,
+    })
+    let ok = ok_v is .AllowedOpen
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_adham_zero_mask_contract\"}\n")?
+}
+
+test "forbids_all_masking_hiding_pin_and_cross_group_leaks" {
+    let m = audit_zero_mask_contract(OutputAudit {
+        contains_stars_mask: true, contains_redacted_tag: false, contains_pin_gate: false,
+        target_is_adham_group: true, source_is_adham_domain: true,
+    })
+    assert m is .BlockedMaskingForbidden
+
+    let p = audit_zero_mask_contract(OutputAudit {
+        contains_stars_mask: false, contains_redacted_tag: false, contains_pin_gate: true,
+        target_is_adham_group: true, source_is_adham_domain: true,
+    })
+    assert p is .BlockedMaskingForbidden
+
+    let x = audit_zero_mask_contract(OutputAudit {
+        contains_stars_mask: false, contains_redacted_tag: false, contains_pin_gate: false,
+        target_is_adham_group: false, source_is_adham_domain: true,
+    })
+    assert x is .BlockedCrossGroupLeak
+}

@@ -53,10 +53,27 @@ members = [
     "crates/hajjbot-rrf-search",
     "crates/hajjbot-blood-bridge",
     "crates/hajjbot-chaos-proptest",
+    "crates/hajjbot-adham-memory",
+    "crates/hajjbot-adham-vision-prep",
+    "crates/hajjbot-adham-pricing",
+    "crates/hajjbot-adham-ingest-omni",
+    "crates/hajjbot-adham-web-sync",
+    "crates/hajjbot-adham-radar",
+    "crates/hajjbot-adham-perception",
+    "crates/hajjbot-adham-domain-intel",
+    "crates/hajjbot-adham-package-builder",
+    "crates/hajjbot-adham-trust-guard",
+    "crates/hajjbot-adham-crm-engine",
+    "crates/hajjbot-adham-media-optimizer",
+    "crates/hajjbot-adham-resilience",
+    "crates/hajjbot-unified-kernel",
+    "crates/hajjbot-unified-storage",
+    "crates/hajjbot-unified-search",
+    "crates/hajjbot-unified-bridge",
 ]
 
 [workspace.package]
-version = "11.5.0"
+version = "13.5.0"
 edition = "2024"
 
 [workspace.dependencies]

@@ -1,0 +1,10 @@
+[package]
+name = "hajjbot-adham-trust-guard"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+hajjbot-adham-ingest-omni = { path = "../hajjbot-adham-ingest-omni" }
+hajjbot-adham-memory = { path = "../hajjbot-adham-memory" }
+serde.workspace = true

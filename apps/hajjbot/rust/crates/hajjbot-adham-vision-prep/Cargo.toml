@@ -1,0 +1,10 @@
+[package]
+name = "hajjbot-adham-vision-prep"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+image.workspace = true
+serde.workspace = true
+sha2.workspace = true

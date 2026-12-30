@@ -1,0 +1,83 @@
+namespace hajjbot_wa_arbiter_fsm
+
+// Blood Package #31 (v13.5 UNIFIED-OS): Priority-Preemptive WA-ARBITER FSM
+// Priority order: P0 (ADHAM-VEKIL) > P1 (KOPRU/KOMUT) > P2 (KATILIM) > P3 (WA-DOGRULA/TARAYICI-WA)
+// Anti-starvation aging: any waiter with wait_sec >= 90 promotes by 1 priority tier (capped at P1).
+
+@derive(Copy)
+pub struct ArbiterReq {
+    pub current_prio: i64
+    pub current_active: bool
+    pub current_fencing: i64
+    pub requester_prio: i64
+    pub requester_wait_sec: i64
+    pub incoming_fencing: i64
+}
+
+@derive(Copy)
+pub enum ArbiterDecision {
+    GrantedFresh
+    GrantedPreempt
+    QueuedWait
+    RejectedStaleToken
+}
+
+pub fn effective_priority(raw_prio: i64, wait_sec: i64) -> i64 {
+    if wait_sec >= 90 && raw_prio > 1 {
+        return raw_prio - 1
+    }
+    raw_prio
+}
+
+pub fn decide_arbiter(r: ArbiterReq) -> ArbiterDecision {
+    if r.incoming_fencing > 0 && r.incoming_fencing < r.current_fencing {
+        return .RejectedStaleToken
+    }
+    if !r.current_active {
+        return .GrantedFresh
+    }
+    let eff = effective_priority(r.requester_prio, r.requester_wait_sec)
+    if eff < r.current_prio {
+        return .GrantedPreempt
+    }
+    .QueuedWait
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let d1 = decide_arbiter(ArbiterReq {
+        current_prio: 2, current_active: true, current_fencing: 10,
+        requester_prio: 0, requester_wait_sec: 0, incoming_fencing: 10,
+    })
+    let ok = d1 is .GrantedPreempt
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_wa_arbiter_fsm\",\"version\":\"13.5.0\"}\n")?
+}
+
+test "arbiter_preempts_for_p0_ages_starved_and_rejects_stale" {
+    // P0 ADHAM preempts P2 KATILIM immediately
+    let p0 = decide_arbiter(ArbiterReq {
+        current_prio: 2, current_active: true, current_fencing: 5,
+        requester_prio: 0, requester_wait_sec: 0, incoming_fencing: 5,
+    })
+    assert p0 is .GrantedPreempt
+
+    // P3 WA-DOGRULA cannot preempt P2 KATILIM when fresh
+    let p3 = decide_arbiter(ArbiterReq {
+        current_prio: 2, current_active: true, current_fencing: 5,
+        requester_prio: 3, requester_wait_sec: 15, incoming_fencing: 5,
+    })
+    assert p3 is .QueuedWait
+
+    // P2 KATILIM waited >= 90s -> ages to P1, preempts P2
+    let aged = decide_arbiter(ArbiterReq {
+        current_prio: 2, current_active: true, current_fencing: 5,
+        requester_prio: 2, requester_wait_sec: 95, incoming_fencing: 5,
+    })
+    assert aged is .GrantedPreempt
+
+    // Stale fencing token strictly rejected
+    let stale = decide_arbiter(ArbiterReq {
+        current_prio: 2, current_active: true, current_fencing: 12,
+        requester_prio: 0, requester_wait_sec: 0, incoming_fencing: 7,
+    })
+    assert stale is .RejectedStaleToken
+}
