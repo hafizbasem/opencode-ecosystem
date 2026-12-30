@@ -1,0 +1,124 @@
+{
+  "profile": "work",
+  "machine": {
+    "label": "MAKINE",
+    "role": "work",
+    "displayName": "Bilgisayar",
+    "hostname": "",
+    "formFactor": "unknown",
+    "isBase": false
+  },
+  "taskPrefix": "AjanInfra",
+  "agentRootName": "AjanInfra",
+  "opencode": {
+    "port": 28894,
+    "hostname": "127.0.0.1",
+    "agent": "operator",
+    "researcherAgent": "researcher",
+    "permissionMode": "max",
+    "defaultModel": "opencode-go/hy4-flash",
+    "agentModel": "opencode-go/hy4-flash#high"
+  },
+  "websearch": { "provider": "exa" },
+  "whatsapp": { "enabled": true, "mode": "auto" },
+  "desktop": {
+    "provider": "windows-mcp",
+    "version": "0.9.1",
+    "pythonVersion": "3.14",
+    "screenshotScale": 0.75,
+    "maxImageSize": "1280x720",
+    "preferUiaSnapshot": true,
+    "coordinateLock": true,
+    "excludeTools": []
+  },
+  "browser": {
+    "engine": "browse",
+    "tabGroup": "Agents",
+    "webmcp": true,
+    "fallback": "none"
+  },
+  "guardian": {
+    "enabled": true,
+    "maxConsecutiveSameTool": 8,
+    "maxSessionToolCalls": 60,
+    "enforceDesktopLock": true,
+    "redactToolOutput": true,
+    "tagUntrustedContent": true
+  },
+  "fleet": {
+    "peers": []
+  },
+  "features": {
+    "whatsapp": true,
+    "research": true,
+    "installer": true,
+    "windowsMcp": true,
+    "controlPlane": true,
+    "knowledgeIndex": true,
+    "chromeAutoStart": true
+  },
+  "access": {
+    "tailscale": true,
+    "rustdesk": true,
+    "ssh": true,
+    "rdp": false,
+    "tailnetCidr": "100.x.x.x/10",
+    "wakeOnLan": {
+      "enabled": false,
+      "macAddress": "",
+      "broadcast": "255.255.255.255",
+      "port": 9
+    }
+  },
+  "controlPlane": {
+    "enabled": true,
+    "port": 28900,
+    "concurrency": 1,
+    "retries": 1,
+    "jobTimeoutMs": 600000,
+    "opencodeJsonFormat": true,
+    "attachToService": true,
+    "mcpTransport": "stdio",
+    "stateBackend": "auto",
+    "rateLimitBurst": 120,
+    "rateLimitPerSec": 2,
+    "schedules": [],
+    "webhooks": [],
+    "hooks": {
+      "rapor": {
+        "prompt": "Şu konuda kısa, kaynaklı bir rapor hazırla ve arşive kaydet: {{konu}}",
+        "agent": "operator",
+        "title": "Webhook: rapor"
+      },
+      "whatsapp-ozet": {
+        "prompt": "WhatsApp Web'deki okunmamış önemli mesajları özetle ve kısaca raporla.",
+        "agent": "operator",
+        "title": "Webhook: WhatsApp özeti"
+      }
+    }
+  },
+  "paths": { "reportDir": "C:\\Users\\Public\\Documents\\Ajan-Raporlari" },
+  "secretKeys": ["OPENROUTER_API_KEY", "EXA_API_KEY", "TAVILY_API_KEY", "FIRECRAWL_API_KEY", "PERPLEXITY_API_KEY", "PARALLEL_API_KEY", "TINYFISH_API_KEY"],
+  "fallback": {
+    "enabled": true,
+    "provider": "openrouter",
+    "baseUrl": "https://openrouter.ai/api/v1",
+    "model": "meta/muse-ember-1.1",
+    "providerOnly": ["google-vertex/global"],
+    "allowFallbacks": false,
+    "reasoningEffort": "max",
+    "maxTokens": 8192,
+    "temperature": 0.2,
+    "timeoutMs": 90000
+  },
+  "watchdog": { "intervalMinutes": 5 },
+  "resources": {
+    "tier": "thin",
+    "localLlm": false,
+    "localEmbeddingModel": false,
+    "heavyBuild": false,
+    "headlessBrowser": false,
+    "controlPlaneNodeHeapMb": 160,
+    "maxParallelHeavyJobs": 1
+  }
+}

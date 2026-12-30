@@ -1,0 +1,15 @@
+# Pre-commit hooks (Z10 + v3.1)
+# Kurulum (bir kez, kit kokunde): pre-commit install
+# Elle calistirma:                pre-commit run --all-files
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: ajan-lint
+        name: Ajan lint (ESM syntax, PS 5.1 ASCII, JSON & VERSION parity)
+        entry: node src/bin/lint.mjs
+        language: system
+        pass_filenames: false

@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "target": "ES2024",
+    "checkJs": false,
+    "allowImportingTsExtensions": false
+  },
+  "include": [
+    "src/**/*.mjs",
+    "scripts/**/*.mjs",
+    "templates/plugins/**/*.mjs"
+  ],
+  "exclude": [
+    "src/node_modules",
+    "rendered"
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "profile": "work",
+  "machine": {
+    "label": "BASEMASKA",
+    "role": "work",
+    "displayName": "BASEMASKA (Ofis Bilgisayari - HP HP 200 G3 AiO)",
+    "hostname": "BASEMASKA",
+    "formFactor": "desktop",
+    "isBase": false,
+    "model": "HP HP 200 G3 AiO",
+    "osEdition": "Windows 11 Home (Build 26300)",
+    "cpu": "Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz (4C/8T)",
+    "ramGb": 11.9,
+    "gpu": "Intel(R) UHD Graphics 620",
+    "tailscaleHost": "<machine>.tailnet.ts.net",
+    "enrolledAt": "2026-12-21"
+  },
+  "access": {
+    "tailscale": true,
+    "rustdesk": true,
+    "ssh": true,
+    "rdp": false,
+    "wakeOnLan": {
+      "enabled": false,
+      "macAddress": "04:0E:3C:A0:B3:FE",
+      "broadcast": "255.255.255.255",
+      "port": 9
+    }
+  },
+  "fleet": {
+    "peers": [
+      {
+        "id": "personal",
+        "label": "XBASEMX",
+        "role": "personal",
+        "opencodeUrl": "https://<machine>.tailnet.ts.net",
+        "controlPlaneUrl": "https://<machine>.tailnet.ts.net:8443",
+        "notes": "Otomatik eslenen filo esi (XBASEMX)"
+      }
+    ]
+  },
+  "controlPlane": {
+    "attachToService": true,
+    "stateBackend": "auto",
+    "schedules": [
+      {
+        "id": "sabah-ozeti",
+        "at": "08:30",
+        "tz": "Europe/Istanbul",
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "agent": "operator",
+        "prompt": "WhatsApp Web'deki okunmamış önemli mesajları özetle; kısa bir günlük özet çıkar ve WhatsApp'ta 'Kendine Mesaj' sohbetine gönder."
+      }
+    ]
+  },
+  "browser": {
+    "engine": "browse",
+    "tabGroup": "Agents",
+    "webmcp": true,
+    "fallback": "chrome-devtools-autoconnect"
+  },
+  "guardian": {
+    "enabled": true,
+    "maxConsecutiveSameTool": 24,
+    "maxSessionToolCalls": 300,
+    "enforceDesktopLock": true,
+    "redactToolOutput": true,
+    "tagUntrustedContent": true
+  },
+  "paths": {
+    "reportDir": "C:\\Users\\Public\\Documents\\BASEMASKA-Raporlari"
+  }
+}

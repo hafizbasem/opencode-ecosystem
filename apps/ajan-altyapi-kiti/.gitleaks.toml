@@ -1,0 +1,8 @@
+# Gitleaks yapilandirmasi (Z10)
+# Varsayilan kural setini genisletir; ozel kural eklenirse bu dosyanin uzerine yazilir.
+# Not: Gercek sirlar bu depoda hic bulunmamali (bkz. .gitignore: secrets/, rendered/*/runtime/settings.json).
+# Pus protection ve Dependabot repo ayarlaridir (dosya degil) - remote kurulunca GitHub'da acilmalidir.
+title = "AJAN ALTYAPI KITI gitleaks"
+
+[extend]
+useDefault = true

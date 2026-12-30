@@ -1,0 +1,126 @@
+name: ajan-altyapi-ci
+
+# Q1 + v3.1: Node 24 LTS + Node 26 matrisi (sifir bagimlilik + yerlesik node:sqlite WAL).
+# Q4: release isi (tag push / workflow_dispatch) zip + CycloneDX SBOM + SLSA attestation uretir.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: validate (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: ['24', '26']
+    defaults:
+      run:
+        working-directory: src
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Bagimlilik yok (dogrulama, saf ESM)
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const p = JSON.parse(fs.readFileSync('./package.json','utf8')); if (Object.keys(p.dependencies || {}).length) { console.error('Beklenmeyen bagimlilik'); process.exit(1); } console.log('Zero-dependency OK');"
+      - name: Lint (syntax + PS 5.1 ASCII + JSON + VERSION paritesi)
+        run: node bin/lint.mjs
+      - name: Testler (node:test)
+        run: node --test
+      - name: Profil render (tum profiller)
+        run: node bin/ajanctl.mjs render --all
+      - name: Doctor
+        run: node bin/ajanctl.mjs doctor
+      - name: Pester (PowerShell 5.1/7 parse + ASCII + DPAPI + SSH, windows runner)
+        if: runner.os == 'Windows' && matrix.node == '24'
+        shell: pwsh
+        working-directory: ${{ github.workspace }}
+        run: |
+          $res = Invoke-Pester -Path ./tests/pester -PassThru
+          if ($res.FailedCount -gt 0) { exit 1 }
+      - name: Versions-lock smoke (pwsh uret+check, windows runner)
+        if: runner.os == 'Windows' && matrix.node == '24'
+        shell: pwsh
+        working-directory: ${{ github.workspace }}
+        run: |
+          $tmpLock = Join-Path $env:RUNNER_TEMP 'versions.lock.json'
+          ./scripts/versions-lock.ps1 -Generate -LockPath $tmpLock -SkipWinget
+          ./scripts/versions-lock.ps1 -Check -LockPath $tmpLock -SkipWinget
+
+  release:
+    name: release (zip + SBOM + attestation)
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Surum eslesmesi (tag <-> VERSION <-> package.json)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          FILE_VER="$(tr -d '[:space:]' < VERSION)"
+          PKG_VER="$(node --input-type=module -e "import fs from 'node:fs'; console.log(JSON.parse(fs.readFileSync('./src/package.json','utf8')).version)")"
+          if [[ "$TAG_VER" != "$FILE_VER" || "$TAG_VER" != "$PKG_VER" ]]; then
+            echo "::error::Tag surumu ($TAG_VER) VERSION ($FILE_VER) / src/package.json ($PKG_VER) ile eslesmiyor"
+            exit 1
+          fi
+          echo "Surum eslesmesi OK: $TAG_VER"
+      - name: Release zip uret
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="manual-$GITHUB_RUN_NUMBER"
+          fi
+          ZIP="ajan-altyapi-kit-${TAG}.zip"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "RELEASE_ZIP=$ZIP" >> "$GITHUB_ENV"
+          zip -r "$ZIP" . \
+            -x "./.git/*" "./logs/*" "./backups/*" "./secrets/*" "./AjanYedek/*" \
+               "./rendered/*/runtime/*" "./src/node_modules/*" \
+               "./versions.lock.json" "./tools-lock.json" \
+               "*.log" "*.bak-*" "sbom.cdx.json" "$ZIP"
+          ls -lh "$ZIP"
+      - name: SBOM uret (CycloneDX)
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+      - name: Attestation (build provenance, Sigstore/SLSA)
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            ${{ env.RELEASE_ZIP }}
+            sbom.cdx.json
+      - name: Artifact yukle (zip + SBOM)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ajan-altyapi-kit-${{ env.RELEASE_TAG }}
+          path: |
+            ${{ env.RELEASE_ZIP }}
+            sbom.cdx.json
+          if-no-files-found: error
+      - name: GitHub Release olustur (yalniz tag push)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ env.RELEASE_ZIP }}
+            sbom.cdx.json
+          generate_release_notes: true

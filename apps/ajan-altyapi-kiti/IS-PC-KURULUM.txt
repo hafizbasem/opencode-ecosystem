@@ -1,0 +1,24 @@
+AJAN ALTYAPI KITI v3.2.0 - YENI PC (IS PC) KURULUM REHBERI
+====================================================================
+
+Bu paket SIFIR SIR icerir (DPAPI tokenlar, parolalar ve loglar dahil degildir).
+Sahsi base makineniz (XBASEMX / <machine>.tailnet.ts.net) zaten profiles/personal.json
+ve profiles/work.json (fleet.peers) icinde hazir kayitlidir.
+
+IS PC'DE YAPILACAKLAR (TEK TIK + 2 KISA ADIM):
+  1. Bu ZIP'i is PC'de OneDrive disi bir klasore cikarin (orn. D:\COMPUTERUSEAGENT veya C:\AjanKit).
+  2. BASLAT.cmd dosyasina cift tiklayin ve [7] secin (Tek tikla Yeni IS PC tam kurulumu):
+     - Is PC donanim/OS/MAC bilgilerini profiles/work.json icine yazar (max erisim + XBASEMX filo bagi),
+     - Tailscale, RustDesk (imzali MSI), OpenSSH, OpenCode, uv/windows-mcp, browse,
+       ajan-agentd (SQLite + DPAPI) ve tum zamanlanmis gorevleri otomatik kurar (UAC EVET),
+     - Kurulum sonunda tam dogrulama (verify) calistirir.
+     (Isterseniz adim adim [5] Tani -> [1] Tam kurulum seklinde de yapabilirsiniz.)
+  3. Tailscale'de ayni hesapla giris yapin + Settings > Run unattended acin.
+     Sonra BASLAT.cmd -> [3] secin (pair.ps1 -Tailscale -ConfigureServe -IncludePanel -QrImage).
+     Hem 443 OpenCode hem 8443 /panel acilir, ekranda net siyah-beyaz QR gorseli cikar.
+  4. Istege bagli: OpenRouter / Exa API anahtarlarini DPAPI kasasina kaydetmek icin:
+     .\scripts\04-research.ps1   (RustDesk icin kalici sifre + Unattended access acin).
+
+NOT: Kurulum bitince is PC'deki profiles\work.json dosyasini (sifir sir icerir)
+XBASEMX'teki kitin profiles\ klasorune kopyalayip `ajanctl render --all` yaparsaniz
+XBASEMX'ten de is PC'nin canli sagligini (ajanctl fleet / /panel) gorebilirsiniz.

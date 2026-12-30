@@ -1,0 +1,176 @@
+# AJAN ALTYAPI KITI - Langfuse self-host ORNEGI (Z4)
+# Amac: OpenCode OTLP trace'leri icin uzak VPS'te kosan Langfuse backend'i.
+# ILKE: Bu compose INCE ISTEMCI PC'LERINDE KOSMAZ. Langfuse ClickHouse ister;
+# kit PC'sine hicbir sey kurulmaz, PC'ler yalniz OTLP HTTP gonderir
+# (bkz. docs/decisions/LANGFUSE-REMOTE.md).
+#
+# KULLANIM (VPS'te):
+#   cp docker-compose.langfuse.example.yml docker-compose.langfuse.yml
+#   cp .env.example .env   # ya da asagidaki degiskenleri iceren bir .env olustur
+#   docker compose -f docker-compose.langfuse.yml up -d
+# Not: .env dosyasi .gitignore'da ('.env*', yalniz '.env.example' haric) -
+# gercek .env'i repo'ya/commit'e ASLA koyma; VPS uzerinde tut.
+#
+# SIRLAR: Asagidaki :? isaretli degiskenler tanimli degilse compose hata verir
+# (sessizce varsayilan parolayla acilmamasi icin). Degerleri .env'e yaz:
+#   LANGFUSE_NEXTAUTH_SECRET, LANGFUSE_SALT  -> openssl rand -hex 32
+#   LANGFUSE_ENCRYPTION_KEY                 -> openssl rand -hex 32 (64 hex karakter)
+#   LANGFUSE_POSTGRES_PASSWORD, LANGFUSE_CLICKHOUSE_PASSWORD,
+#   LANGFUSE_MINIO_ROOT_USER / LANGFUSE_MINIO_ROOT_PASSWORD -> guclu rastgele degerler
+#
+# KALDIRMA / OPSIYONEL BILESENLER:
+#   - MinIO opsiyoneldir: harici S3 uyumlu depo kullanacaksan 'minio' servisini,
+#     langfuse_minio_data volume'unu ve minio'ya bagli healthcheck/health beklemelerini
+#     sil; LANGFUSE_S3_EVENT_UPLOAD_* degiskenlerini harici S3'e gore ayarla.
+#   - Tam kaldirma: 'docker compose -f docker-compose.langfuse.yml down -v'
+#     (volume'lar silinir; once VPS yedegini al) + VPS'teki .env'i guvenli sil.
+#   - Ayrintilar ve dogrulama: docs/decisions/LANGFUSE-REMOTE.md
+
+services:
+  # --- Langfuse web: UI + OTLP HTTP endpoint (/api/public/otel) ---
+  langfuse-web:
+    image: langfuse/langfuse:3
+    container_name: langfuse-web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:?LANGFUSE_NEXTAUTH_SECRET tanimli olmali}
+      DATABASE_URL: postgresql://postgres:${LANGFUSE_POSTGRES_PASSWORD:?LANGFUSE_POSTGRES_PASSWORD tanimli olmali}@postgres:5432/postgres
+      SALT: ${LANGFUSE_SALT:?LANGFUSE_SALT tanimli olmali}
+      ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:?LANGFUSE_ENCRYPTION_KEY 64 hex karakter olmali}
+      CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: ${LANGFUSE_CLICKHOUSE_USER:-clickhouse}
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:?LANGFUSE_CLICKHOUSE_PASSWORD tanimli olmali}
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: ${LANGFUSE_S3_BUCKET:-langfuse-events}
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: ${LANGFUSE_S3_REGION:-us-east-1}
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: ${LANGFUSE_MINIO_ROOT_USER:-langfuseminio}
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_ROOT_PASSWORD:?LANGFUSE_MINIO_ROOT_PASSWORD tanimli olmali}
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+      REDIS_CONNECTION_STRING: redis://redis:6379
+      TELEMETRY_ENABLED: ${LANGFUSE_TELEMETRY_ENABLED:-false}
+      NEXTAUTH_URL: ${LANGFUSE_NEXTAUTH_URL:-http://127.0.0.1:3000}
+    ports:
+      # YALNIZ guvenilir ag: Tailscale IP'si (100.x.y.z) veya 127.0.0.1 yaz.
+      # 0.0.0.0 ile internete acma; bkz. docs/decisions/LANGFUSE-REMOTE.md (Guvenlik).
+      - "${LANGFUSE_BIND:-127.0.0.1}:3000:3000"
+
+  # --- Langfuse worker: ingestion / background islemler ---
+  langfuse-worker:
+    image: langfuse/langfuse-worker:3
+    container_name: langfuse-worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:${LANGFUSE_POSTGRES_PASSWORD:?LANGFUSE_POSTGRES_PASSWORD tanimli olmali}@postgres:5432/postgres
+      SALT: ${LANGFUSE_SALT:?LANGFUSE_SALT tanimli olmali}
+      ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:?LANGFUSE_ENCRYPTION_KEY 64 hex karakter olmali}
+      CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: ${LANGFUSE_CLICKHOUSE_USER:-clickhouse}
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:?LANGFUSE_CLICKHOUSE_PASSWORD tanimli olmali}
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: ${LANGFUSE_S3_BUCKET:-langfuse-events}
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: ${LANGFUSE_S3_REGION:-us-east-1}
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: ${LANGFUSE_MINIO_ROOT_USER:-langfuseminio}
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_ROOT_PASSWORD:?LANGFUSE_MINIO_ROOT_PASSWORD tanimli olmali}
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+      REDIS_CONNECTION_STRING: redis://redis:6379
+      TELEMETRY_ENABLED: ${LANGFUSE_TELEMETRY_ENABLED:-false}
+
+  # --- ClickHouse: trace/event deposu (port yayinlanmaz, yalniz ic ag) ---
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    container_name: langfuse-clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: ${LANGFUSE_CLICKHOUSE_DB:-default}
+      CLICKHOUSE_USER: ${LANGFUSE_CLICKHOUSE_USER:-clickhouse}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:?LANGFUSE_CLICKHOUSE_PASSWORD tanimli olmali}
+    volumes:
+      - langfuse_clickhouse_data:/var/lib/clickhouse
+      - langfuse_clickhouse_logs:/var/log/clickhouse-server
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  # --- MinIO: S3 uyumlu event deposu (OPSIYONEL; harici S3 icin sil, bkz. ust not) ---
+  minio:
+    image: minio/minio:latest
+    container_name: langfuse-minio
+    restart: unless-stopped
+    command: server --console-address ":9001" /data
+    environment:
+      MINIO_ROOT_USER: ${LANGFUSE_MINIO_ROOT_USER:-langfuseminio}
+      MINIO_ROOT_PASSWORD: ${LANGFUSE_MINIO_ROOT_PASSWORD:?LANGFUSE_MINIO_ROOT_PASSWORD tanimli olmali}
+    volumes:
+      - langfuse_minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # --- Redis: kuyruk/cache (port yayinlanmaz, yalniz ic ag) ---
+  redis:
+    image: redis:7
+    container_name: langfuse-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - langfuse_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  # --- Postgres: uygulama veritabani (port yayinlanmaz, yalniz ic ag) ---
+  postgres:
+    image: postgres:17
+    container_name: langfuse-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${LANGFUSE_POSTGRES_PASSWORD:?LANGFUSE_POSTGRES_PASSWORD tanimli olmali}
+      POSTGRES_DB: postgres
+    volumes:
+      - langfuse_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  langfuse_postgres_data:
+  langfuse_clickhouse_data:
+  langfuse_clickhouse_logs:
+  langfuse_minio_data:
+  langfuse_redis_data:

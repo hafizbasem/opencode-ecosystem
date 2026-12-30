@@ -1,0 +1,21 @@
+{
+  "files": [
+    { "src": "AGENTS.md.tpl", "dest": "opencode/AGENTS.md" },
+    { "src": "agents/operator.md.tpl", "dest": "opencode/agents/{{opencode.agent}}.md" },
+    { "src": "agents/researcher.md.tpl", "dest": "opencode/agents/{{opencode.researcherAgent}}.md", "when": "features.research" },
+    { "src": "plugins/ajan-guardian.mjs.tpl", "dest": "opencode/plugins/ajan-guardian/index.mjs", "when": "guardian.enabled" },
+    { "src": "plugins/ajan-guardian.package.json.tpl", "dest": "opencode/plugins/ajan-guardian/package.json", "when": "guardian.enabled" },
+    { "src": "skills/whatsapp-kontrol/SKILL.md.tpl", "dest": "opencode/skills/whatsapp-kontrol/SKILL.md", "when": "features.whatsapp" },
+    { "src": "skills/tarayici-kontrol/SKILL.md.tpl", "dest": "opencode/skills/tarayici-kontrol/SKILL.md", "when": "browser.engine" },
+    { "src": "skills/masaustu-otomasyon/SKILL.md.tpl", "dest": "opencode/skills/masaustu-otomasyon/SKILL.md", "when": "features.windowsMcp" },
+    { "src": "skills/derin-arastirma/SKILL.md.tpl", "dest": "opencode/skills/derin-arastirma/SKILL.md", "when": "features.research" },
+    { "src": "skills/hafiza-yonetimi/SKILL.md.tpl", "dest": "opencode/skills/hafiza-yonetimi/SKILL.md", "when": "features.controlPlane" },
+    { "src": "skills/uygulama-kur/SKILL.md.tpl", "dest": "opencode/skills/uygulama-kur/SKILL.md", "when": "features.installer" },
+    { "src": "commands/whatsapp.md.tpl", "dest": "opencode/commands/whatsapp.md", "when": "features.whatsapp" },
+    { "src": "commands/tarayici.md.tpl", "dest": "opencode/commands/tarayici.md", "when": "browser.engine" },
+    { "src": "commands/arastir.md.tpl", "dest": "opencode/commands/arastir.md", "when": "features.research" },
+    { "src": "commands/kur.md.tpl", "dest": "opencode/commands/kur.md", "when": "features.installer" },
+    { "src": "commands/ozet.md.tpl", "dest": "opencode/commands/ozet.md", "when": "features.whatsapp" },
+    { "src": "commands/durum.md.tpl", "dest": "opencode/commands/durum.md", "when": "features.controlPlane" }
+  ]
+}

@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090f1d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Ajan Komuta Merkezi v3.2</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23090f1d'/%3E%3Ccircle cx='50' cy='50' r='26' fill='%2338bdf8'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #090f1d; color: #e6edf7; }
+  header { padding: 14px 16px; background: #10192d; border-bottom: 1px solid #24334f; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h1 { margin: 0 0 2px; font-size: 19px; letter-spacing: -0.01em; }
+  .sub { margin: 0; color: #90a6c7; font-size: 12.5px; }
+  main { padding: 14px; display: grid; gap: 14px; max-width: 860px; margin: 0 auto; }
+  section { background: #10192d; border: 1px solid #24334f; border-radius: 12px; padding: 14px; }
+  h2 { margin: 0 0 10px; font-size: 15.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  label { display: block; font-size: 12.5px; color: #90a6c7; margin: 9px 0 4px; }
+  input, textarea, select { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid #304464; background: #090f1d; color: #e6edf7; font-size: 14.5px; }
+  textarea { min-height: 70px; resize: vertical; }
+  .checkrow { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 12.5px; color: #c7d6ec; }
+  .checkrow input { width: auto; margin: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+  button, a.btn { padding: 9px 13px; border-radius: 8px; border: 1px solid #2f5485; background: #164478; color: #fff; font-size: 13.5px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  button.secondary, a.btn.secondary { background: #18253f; border-color: #2d4266; color: #dce7f8; }
+  button.danger { background: #701c25; border-color: #a62c38; }
+  button.warnbtn { background: #5a4412; border-color: #8f6d1f; color: #ffe7a8; }
+  button.small, a.btn.small { padding: 5px 9px; font-size: 12px; }
+  button.chip { padding: 4px 10px; font-size: 12px; border-radius: 999px; background: #132038; border-color: #2c436b; color: #b9d4f7; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .warn { border: 1px solid #7c6420; background: #261e0d; color: #f3d27a; font-size: 12.5px; border-radius: 8px; padding: 9px 10px; }
+  .hint { color: #90a6c7; font-size: 12px; margin-top: 6px; }
+  pre { margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 12px; line-height: 1.45; max-height: 40vh; overflow: auto; background: #090f1d; border: 1px solid #24334f; border-radius: 8px; padding: 10px; }
+  .statusline { font-size: 12.5px; color: #90a6c7; min-height: 18px; margin: 8px 0 0; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pill { font-size: 11.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid #2d4266; background: #090f1d; color: #c7d6ec; }
+  .pill.ok { border-color: #1f6b46; background: #0f291c; color: #84e5b3; }
+  .pill.bad { border-color: #8f2d36; background: #2c1115; color: #f69ca5; }
+  .pill.warn { border-color: #7c6420; background: #261e0d; color: #f3d27a; }
+  .pill.info { border-color: #235789; background: #0d2238; color: #93d0ff; }
+  .list { display: grid; gap: 8px; margin-top: 10px; }
+  .card { background: #090f1d; border: 1px solid #24334f; border-radius: 8px; padding: 10px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+  .card-body { font-size: 12.5px; color: #c7d6ec; margin-top: 6px; white-space: pre-wrap; word-break: break-word; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px; color: #8cb2de; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Ajan Komuta Merkezi v3.2</h1>
+    <p class="sub">Yerel kontrol duzlemi (agentd /panel) — yalniz tailnet icinde kullan, internete acma.</p>
+  </div>
+  <div class="pills" id="headerPills"></div>
+</header>
+<main>
+  <section>
+    <h2>Baglanti</h2>
+    <div class="warn">
+      Token varsayilan olarak yalniz bu sekmede (<b>sessionStorage</b>) tutulur.
+      "Bu cihazda hatirla" secilirse <b>localStorage</b> alaninda saklanir; ortak cihazda isaretleme.
+    </div>
+    <label for="base">agentd adresi (bos = ayni adres / same-origin)</label>
+    <input id="base" type="url" inputmode="url" autocomplete="off" placeholder="https://<machine>.tailnet.ts.net:8443 veya bos birak">
+    <label for="token">Bearer token (control-token = admin, agent-token = read)</label>
+    <input id="token" type="password" autocomplete="off" placeholder="Token degeri">
+    <label class="checkrow">
+      <input id="remember" type="checkbox">
+      Bu cihazda hatirla (localStorage)
+    </label>
+    <div class="row">
+      <button id="save" type="button">Kaydet &amp; Yenile</button>
+      <button id="clear" type="button" class="danger">Tokeni sil</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Durum, Filo, Guardian &amp; Denetim <span id="serveSlot" class="row" style="margin-top:0"></span></h2>
+    <div class="row">
+      <button id="btnStatus" type="button">Durum</button>
+      <button id="btnFleet" type="button" class="secondary">Filo (PC'ler)</button>
+      <button id="btnGuardian" type="button" class="secondary">Guardian Guvenlik</button>
+      <button id="btnMcpTest" type="button" class="secondary">MCP 2025-11-25 Test</button>
+      <button id="btnJobs" type="button" class="secondary">Isler</button>
+      <button id="btnLock" type="button" class="secondary">Masaustu Kilidi</button>
+      <button id="btnAudit" type="button" class="secondary">Audit Zinciri</button>
+      <button id="btnHealth" type="button" class="secondary">/health</button>
+    </div>
+    <div class="pills" id="statusPills"></div>
+    <div class="list" id="fleetCards"></div>
+    <div class="list" id="guardianCards"></div>
+    <div class="list" id="lockCard"></div>
+    <p class="statusline" id="statusline"></p>
+    <pre id="out">(sonuc burada gorunur)</pre>
+  </section>
+
+  <section>
+    <h2>Is Baslat &amp; Canli SSE Takibi (/v1/jobs)</h2>
+    <div class="row" style="margin-top:0; margin-bottom:6px">
+      <button type="button" class="chip" data-preset="/durum">/durum</button>
+      <button type="button" class="chip" data-preset="Acik Chrome sekmelerini kisaca ozetle">Chrome sekmeleri</button>
+      <button type="button" class="chip" data-preset="Disk, RAM, OpenCode MCP ve Guardian guvenlik ozetini raporla">Sistem &amp; Guvenlik</button>
+    </div>
+    <label for="jobPrompt">Gorev (OpenCode ajanina)</label>
+    <textarea id="jobPrompt" placeholder="Orn: Chrome sekmelerini ozetle veya /durum calistir"></textarea>
+    <div class="row">
+      <select id="jobKind" style="max-width:220px">
+        <option value="text">Tur: text (yedek zeka destekli)</option>
+        <option value="action">Tur: action (masaustu kilidi alir)</option>
+      </select>
+      <button id="btnRunJob" type="button">Isi Baslat (SSE)</button>
+      <button id="btnStopSse" type="button" class="secondary" disabled>SSE Durdur</button>
+    </div>
+    <div class="list" id="jobCards"></div>
+  </section>
+
+  <section>
+    <h2>Acil Durdurma — Kill Switch (/v1/admin/kill)</h2>
+    <div class="row">
+      <button id="btnKillQueue" type="button" class="warnbtn">Kuyrugu Temizle (queue)</button>
+      <button id="btnKillAll" type="button" class="danger">TUM ISLERI DURDUR (all)</button>
+    </div>
+    <div class="hint">Iki adimli onay ister. "all" calisan OpenCode alt surecini ve OpenRouter istegini aninda keser.</div>
+  </section>
+
+  <section>
+    <h2>Hafiza &amp; Arsiv Ara (/v1/search — BM25)</h2>
+    <label for="searchQuery">Sorgu (bos + Hafiza = son memory notlari)</label>
+    <input id="searchQuery" type="text" placeholder="Orn: yazici, umre, sabah ozeti">
+    <div class="row">
+      <button id="btnSearch" type="button" class="secondary">Arsivde Ara</button>
+      <button id="btnMemory" type="button" class="secondary">Hafiza Notlari</button>
+    </div>
+    <div class="list" id="searchCards"></div>
+  </section>
+
+  <section>
+    <h2>Yedek Zeka — Hizli Soru (/v1/ask — OpenRouter Muse Ember 1.1)</h2>
+    <label for="askPrompt">Metin sorusu (OpenCode kapaliysa da calisir)</label>
+    <textarea id="askPrompt" placeholder="Orn: Bu toplantinin 3 maddelik ozetini cikar..."></textarea>
+    <div class="row">
+      <button id="btnAsk" type="button">Yedek Zekaya Sor</button>
+    </div>
+    <pre id="askOut">(yanit burada gorunur)</pre>
+  </section>
+</main>
+<script>
+(function () {
+  const K_BASE = 'ajan_panel_base';
+  const K_TOK = 'ajan_panel_token';
+  const K_REM = 'ajan_panel_remember';
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, txt) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt != null) n.textContent = String(txt);
+    return n;
+  };
+  const clearNode = (node) => { while (node && node.firstChild) node.removeChild(node.firstChild); };
+
+  function loadCreds() {
+    const rem = localStorage.getItem(K_REM) === '1';
+    $('remember').checked = rem;
+    $('base').value = (rem ? localStorage.getItem(K_BASE) : sessionStorage.getItem(K_BASE)) || '';
+    $('token').value = (rem ? localStorage.getItem(K_TOK) : sessionStorage.getItem(K_TOK)) || '';
+  }
+  function saveCreds() {
+    const rem = $('remember').checked;
+    const base = $('base').value.trim().replace(/\/+$/, '');
+    const tok = $('token').value.trim();
+    localStorage.setItem(K_REM, rem ? '1' : '0');
+    const dst = rem ? localStorage : sessionStorage;
+    const other = rem ? sessionStorage : localStorage;
+    dst.setItem(K_BASE, base);
+    dst.setItem(K_TOK, tok);
+    other.removeItem(K_BASE);
+    other.removeItem(K_TOK);
+  }
+  function clearCreds() {
+    localStorage.removeItem(K_BASE); localStorage.removeItem(K_TOK); localStorage.removeItem(K_REM);
+    sessionStorage.removeItem(K_BASE); sessionStorage.removeItem(K_TOK);
+    $('token').value = ''; $('remember').checked = false;
+    setStatus('Token silindi.');
+  }
+  function baseUrl() {
+    const v = $('base').value.trim().replace(/\/+$/, '');
+    return v || window.location.origin;
+  }
+  function setStatus(msg) { $('statusline').textContent = msg; }
+  function showOut(data) { $('out').textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2); }
+
+  async function api(path, { method = 'GET', body = undefined, headers = {}, timeoutMs = 20000 } = {}) {
+    const tok = $('token').value.trim();
+    const h = { accept: 'application/json', ...headers };
+    if (tok) h.authorization = 'Bearer ' + tok;
+    const opts = { method, headers: h };
+    if (body !== undefined) {
+      h['content-type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    opts.signal = ctrl.signal;
+    try {
+      const res = await fetch(baseUrl() + path, opts);
+      const txt = await res.text();
+      let data = txt;
+      try { data = JSON.parse(txt); } catch {}
+      return { ok: res.ok, status: res.status, headers: res.headers, data };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function addPill(container, text, cls) { container.appendChild(el('span', 'pill' + (cls ? ' ' + cls : ''), text)); }
+
+  function renderServeButtons(ts) {
+    const slot = $('serveSlot');
+    clearNode(slot);
+    const okUrl = (u) => typeof u === 'string' && /^https:\/\/[A-Za-z0-9.-]+\.ts\.net(?::\d+)?(?:\/[^\s]*)?$/i.test(u);
+    if (ts && okUrl(ts.url)) {
+      const a = el('a', 'btn secondary small', 'OpenCode Web (443)');
+      a.href = ts.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      slot.appendChild(a);
+    }
+    if (ts && okUrl(ts.panelUrl)) {
+      const a2 = el('a', 'btn secondary small', 'Panel HTTPS (8443)');
+      a2.href = ts.panelUrl + '/panel'; a2.target = '_blank'; a2.rel = 'noopener noreferrer';
+      slot.appendChild(a2);
+    }
+  }
+
+  async function refreshStatus() {
+    setStatus('/v1/status sorgulaniyor...');
+    const r = await api('/v1/status');
+    showOut(r.data);
+    const hp = $('headerPills'); const sp = $('statusPills');
+    clearNode(hp); clearNode(sp);
+    if (!r.ok || !r.data) { setStatus('Hata: HTTP ' + r.status); return; }
+    const d = r.data;
+    const m = d.machine || {};
+    if (d.label) {
+      const hostTag = m.hostname ? ' · ' + m.hostname : '';
+      const baseTag = m.isBase ? ' [BASE]' : '';
+      addPill(hp, d.label + hostTag + baseTag + ' (' + (d.profile || '?') + ')', 'ok');
+    }
+    if (d.version) addPill(hp, 'v' + d.version, 'info');
+    if (d.stateBackend) addPill(hp, 'DB: ' + d.stateBackend.toUpperCase(), d.stateBackend === 'sqlite' ? 'ok' : 'warn');
+
+    const p = d.probes || {};
+    if (p.opencode) addPill(sp, 'OpenCode: ' + (p.opencode.ok ? 'OK' : p.opencode.detail), p.opencode.ok ? 'ok' : 'bad');
+    if (p.opencodeMcp && p.opencodeMcp.detail) {
+      addPill(sp, 'MCP: ' + p.opencodeMcp.detail, p.opencodeMcp.ok === true ? 'ok' : (p.opencodeMcp.ok === false ? 'bad' : 'warn'));
+    }
+    if (p.chrome) addPill(sp, 'Chrome: ' + p.chrome.detail, p.chrome.ok ? 'ok' : 'warn');
+    if (p.browse) addPill(sp, 'Browse: ' + p.browse.detail, p.browse.ok ? 'ok' : (p.browse.ok === false ? 'bad' : 'warn'));
+    if (p.tailscaleServe) {
+      addPill(sp, 'Serve: ' + (p.tailscaleServe.ok ? 'HTTPS OK' : p.tailscaleServe.detail), p.tailscaleServe.ok ? 'ok' : 'warn');
+      renderServeButtons(p.tailscaleServe);
+    }
+    if (p.resources) {
+      addPill(sp, 'RAM: ' + (p.resources.ramFreeGB ?? '?') + '/' + (p.resources.ramTotalGB ?? '?') + 'GB · Disk: ' + (p.resources.diskFreeGB ?? '?') + 'GB', p.resources.ok === false ? 'bad' : 'ok');
+    }
+    if (p.process) {
+      addPill(sp, 'agentd: ' + (p.process.rssMB ?? '?') + 'MB RSS (heap ' + (p.process.heapUsedMB ?? '?') + '/' + (p.process.heapBudgetMB ?? 160) + 'MB)', p.process.ok === false ? 'warn' : 'info');
+    }
+    if (d.guardian) {
+      addPill(sp, 'Guardian: ' + d.guardian.total + ' olay', d.guardian.total > 0 ? 'warn' : 'ok');
+    }
+    if (d.jobs) addPill(sp, 'Isler: ' + d.jobs.running + ' calisan / ' + d.jobs.queued + ' kuyruk', d.jobs.running > 0 ? 'warn' : '');
+    if (d.fallback) addPill(sp, 'Yedek: ' + (d.fallback.keyPresent ? 'hazir' : 'anahtar yok'), d.fallback.keyPresent ? 'ok' : 'warn');
+    setStatus('Durum guncellendi.');
+  }
+
+  async function refreshGuardian() {
+    setStatus('/v1/guardian sorgulaniyor...');
+    const r = await api('/v1/guardian?tail=20');
+    showOut(r.data);
+    const box = $('guardianCards'); clearNode(box);
+    if (!r.ok || !r.data) { setStatus('Guardian hatasi: HTTP ' + r.status); return; }
+    const d = r.data;
+    const events = Array.isArray(d.events) ? d.events : [];
+    if (events.length === 0) {
+      box.appendChild(el('div', 'card', 'Guardian guvenlik olayi yok (temiz). Engellenen sir/komut/dongu veya redaksiyonlar burada gorunur.'));
+      setStatus('Guardian: 0 olay.');
+      return;
+    }
+    const summaryCard = el('div', 'card');
+    const pills = el('div', 'pills');
+    pills.style.marginTop = '0';
+    for (const [k, v] of Object.entries(d.counts || {})) {
+      addPill(pills, k + ': ' + v, /blocked/i.test(k) ? 'bad' : 'warn');
+    }
+    summaryCard.appendChild(pills);
+    box.appendChild(summaryCard);
+    for (const ev of [...events].reverse().slice(0, 12)) {
+      const card = el('div', 'card');
+      const head = el('div', 'card-head');
+      head.appendChild(el('strong', '', (ev.event || 'event') + ' · ' + (ev.tool || '?')));
+      head.appendChild(el('span', 'mono', ev.ts || ''));
+      card.appendChild(head);
+      card.appendChild(el('div', 'card-body', (ev.detail || '') + (ev.sessionId ? ' [ses: ' + ev.sessionId + ']' : '')));
+      box.appendChild(card);
+    }
+    setStatus('Guardian: ' + d.total + ' toplam olay (son ' + events.length + ').');
+  }
+
+  async function testMcpLive() {
+    setStatus('POST /mcp (MCP 2025-11-25) test ediliyor...');
+    const batch = [
+      { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', clientInfo: { name: 'ajan-panel', version: '3.2.0' } } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }
+    ];
+    const r = await api('/mcp', { method: 'POST', body: batch, headers: { 'mcp-protocol-version': '2025-11-25' } });
+    showOut(r.data);
+    if (r.ok && Array.isArray(r.data) && r.data.length >= 2) {
+      const proto = r.data[0] && r.data[0].result ? r.data[0].result.protocolVersion : '?';
+      const tools = r.data[1] && r.data[1].result && Array.isArray(r.data[1].result.tools) ? r.data[1].result.tools.length : 0;
+      setStatus('MCP OK: protokol=' + proto + ', arac=' + tools + ' (Streamable HTTP)');
+    } else {
+      setStatus('MCP test hatasi: HTTP ' + r.status);
+    }
+  }
+
+  async function refreshFleet() {
+    setStatus('/v1/fleet yoklaniyor...');
+    const r = await api('/v1/fleet');
+    showOut(r.data);
+    const box = $('fleetCards'); clearNode(box);
+    if (!r.ok || !r.data) { setStatus('Filo hatasi: HTTP ' + r.status); return; }
+    const peers = Array.isArray(r.data.peers) ? r.data.peers : [];
+    if (peers.length === 0) {
+      box.appendChild(el('div', 'card', 'Filoda tanimli diger PC yok (profiles/*.json -> fleet.peers ekleyebilirsin).'));
+      setStatus('Filo: 0 peer.');
+      return;
+    }
+    for (const peer of peers) {
+      const card = el('div', 'card');
+      const head = el('div', 'card-head');
+      head.appendChild(el('strong', '', (peer.label || peer.id) + (peer.role ? ' [' + peer.role + ']' : '')));
+      head.appendChild(el('span', 'pill ' + (peer.ok === true ? 'ok' : peer.ok === false ? 'bad' : 'warn'), peer.ok === true ? 'ONLINE' : peer.ok === false ? 'OFFLINE' : 'BILINMIYOR'));
+      card.appendChild(head);
+      const parts = [];
+      if (peer.controlPlane) parts.push('agentd: ' + (peer.controlPlane.ok ? 'OK v' + (peer.controlPlane.version || '?') + ' (' + peer.controlPlane.latencyMs + 'ms)' : (peer.controlPlane.error || 'HTTP ' + peer.controlPlane.status)));
+      if (peer.opencode) parts.push('opencode: ' + (peer.opencode.ok ? 'OK (' + peer.opencode.latencyMs + 'ms)' : (peer.opencode.error || 'HTTP ' + peer.opencode.status)));
+      if (peer.notes) parts.push(peer.notes);
+      card.appendChild(el('div', 'card-body', parts.join(' | ')));
+      box.appendChild(card);
+    }
+    setStatus('Filo: ' + r.data.online + '/' + r.data.total + ' cevrimici.');
+  }
+
+  async function refreshLock() {
+    setStatus('/v1/desktop-lock sorgulaniyor...');
+    const r = await api('/v1/desktop-lock');
+    showOut(r.data);
+    const box = $('lockCard'); clearNode(box);
+    if (!r.ok || !r.data || !r.data.lock) { setStatus('Kilit okunamadi: HTTP ' + r.status); return; }
+    const lk = r.data.lock;
+    const card = el('div', 'card');
+    const head = el('div', 'card-head');
+    head.appendChild(el('strong', '', 'Masaustu Kilidi (Hands-Off)'));
+    head.appendChild(el('span', 'pill ' + (lk.locked ? 'warn' : 'ok'), lk.locked ? ('KILITLI: ' + lk.owner) : 'SERBEST'));
+    card.appendChild(head);
+    if (lk.locked && lk.owner) {
+      card.appendChild(el('div', 'card-body', 'Sahip: ' + lk.owner + ' | Bitis: ' + (lk.expiresAt || '?')));
+      const btn = el('button', 'danger small', 'Kilidi Acil Birak');
+      btn.style.marginTop = '8px';
+      btn.addEventListener('click', async () => {
+        if (!window.confirm('Masaustu kilidi (' + lk.owner + ') zorla birakilsin mi?')) return;
+        const del = await api('/v1/desktop-lock', { method: 'DELETE', body: { owner: lk.owner } });
+        showOut(del.data);
+        await refreshLock();
+      });
+      card.appendChild(btn);
+    }
+    box.appendChild(card);
+    setStatus(lk.locked ? ('Masaustu kilitli: ' + lk.owner) : 'Masaustu kilidi serbest.');
+  }
+
+  function renderJobCards(jobs) {
+    const box = $('jobCards'); clearNode(box);
+    for (const j of (jobs || [])) {
+      const card = el('div', 'card');
+      const head = el('div', 'card-head');
+      head.appendChild(el('span', 'mono', j.id + ' (' + (j.kind || 'text') + ')'));
+      const pillCls = j.status === 'completed' ? 'ok' : (j.status === 'failed' || j.status === 'blocked' ? 'bad' : 'warn');
+      head.appendChild(el('span', 'pill ' + pillCls, j.status + (j.durationMs != null ? ' · ' + j.durationMs + 'ms' : '')));
+      card.appendChild(head);
+      const meta = [];
+      if (j.model) meta.push('model: ' + j.model);
+      if (j.sessionId) meta.push('ses: ' + j.sessionId);
+      if (typeof j.toolCount === 'number' && j.toolCount > 0) meta.push('arac: ' + j.toolCount);
+      if (meta.length) card.appendChild(el('div', 'mono', meta.join(' | ')));
+      card.appendChild(el('div', 'card-body', (j.result || j.error || j.prompt || '').slice(0, 500)));
+      if (j.status === 'queued' || j.status === 'running') {
+        const cancelBtn = el('button', 'danger small', 'Iptal Et');
+        cancelBtn.style.marginTop = '6px';
+        cancelBtn.addEventListener('click', async () => {
+          const cr = await api('/v1/jobs/' + encodeURIComponent(j.id), { method: 'DELETE' });
+          showOut(cr.data);
+          await refreshJobs();
+        });
+        card.appendChild(cancelBtn);
+      }
+      box.appendChild(card);
+    }
+  }
+
+  async function refreshJobs() {
+    setStatus('/v1/jobs aliniyor...');
+    const r = await api('/v1/jobs?limit=10');
+    showOut(r.data);
+    if (r.ok && r.data && Array.isArray(r.data.jobs)) {
+      renderJobCards(r.data.jobs);
+      setStatus(r.data.jobs.length + ' is listelendi.');
+    } else {
+      setStatus('Isler alinamadi: HTTP ' + r.status);
+    }
+  }
+
+  let sseCtrl = null;
+  function stopSse() {
+    if (sseCtrl) { try { sseCtrl.abort(); } catch {} sseCtrl = null; }
+    $('btnStopSse').disabled = true;
+  }
+
+  async function streamJob(jobId) {
+    stopSse();
+    sseCtrl = new AbortController();
+    $('btnStopSse').disabled = false;
+    setStatus('SSE baglaniyor: ' + jobId);
+    try {
+      const tok = $('token').value.trim();
+      const headers = { accept: 'text/event-stream' };
+      if (tok) headers.authorization = 'Bearer ' + tok;
+      const res = await fetch(baseUrl() + '/v1/jobs/' + encodeURIComponent(jobId) + '/events', { headers, signal: sseCtrl.signal });
+      if (!res.ok || !res.body) { setStatus('SSE hatasi: HTTP ' + res.status); stopSse(); return; }
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf('\n\n')) >= 0) {
+          const chunk = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          for (const line of chunk.split(/\r?\n/)) {
+            if (!line.startsWith('data:')) continue;
+            try {
+              const ev = JSON.parse(line.slice(5).trim());
+              if (ev && ev.job) {
+                renderJobCards([ev.job]);
+                showOut(ev.job);
+                setStatus('Canli durum: ' + ev.job.status);
+              }
+            } catch {}
+          }
+        }
+      }
+      setStatus('SSE akisi kapandi.');
+    } catch (err) {
+      if (err && err.name !== 'AbortError') setStatus('SSE kesildi: ' + err.message);
+    } finally {
+      stopSse();
+    }
+  }
+
+  async function runJob() {
+    const prompt = $('jobPrompt').value.trim();
+    if (!prompt) { setStatus('Gorev metni bos olamaz.'); return; }
+    const kind = $('jobKind').value;
+    const idem = 'panel-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    setStatus('Is gonderiliyor...');
+    const r = await api('/v1/jobs', { method: 'POST', body: { prompt, kind, source: 'panel' }, headers: { 'idempotency-key': idem } });
+    showOut(r.data);
+    if (r.ok && r.data && r.data.job) {
+      renderJobCards([r.data.job]);
+      await streamJob(r.data.job.id);
+    } else {
+      setStatus('Is baslatilamadi: HTTP ' + r.status);
+    }
+  }
+
+  async function triggerKill(scope) {
+    if (!window.confirm('Acil durdurma (scope=' + scope + ') tetiklensin mi?')) return;
+    if (scope === 'all' && !window.confirm('EMIN MISINIZ? Calisan is ve alt surecler aninda kesilecek.')) return;
+    const r = await api('/v1/admin/kill', { method: 'POST', body: { scope } });
+    showOut(r.data);
+    setStatus(r.ok ? ('Kill switch tamam: ' + JSON.stringify(r.data)) : ('Kill hatasi: HTTP ' + r.status));
+    await refreshJobs();
+  }
+
+  function renderArtifactsList(items, nowMs) {
+    const box = $('searchCards'); clearNode(box);
+    if (!items || items.length === 0) {
+      box.appendChild(el('div', 'card', 'Sonuc bulunamadi.'));
+      return;
+    }
+    for (const item of items) {
+      const card = el('div', 'card');
+      const head = el('div', 'card-head');
+      head.appendChild(el('strong', '', item.title || item.id));
+      const ageDays = item.createdAt ? Math.floor((nowMs - Date.parse(item.createdAt)) / 86400000) : null;
+      const stale = item.kind === 'memory' && ageDays != null && ageDays > 90;
+      head.appendChild(el('span', 'pill ' + (stale ? 'warn' : ''), (item.kind || 'note') + (ageDays != null ? ' · ' + ageDays + 'g' : '') + (stale ? ' (ESKI >90g)' : '')));
+      card.appendChild(head);
+      card.appendChild(el('div', 'card-body', item.snippet || ('id: ' + item.id + ' | etiket: ' + (item.tags || []).join(', '))));
+      box.appendChild(card);
+    }
+  }
+
+  document.querySelectorAll('button.chip[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => { $('jobPrompt').value = btn.getAttribute('data-preset') || ''; $('jobPrompt').focus(); });
+  });
+
+  $('save').addEventListener('click', () => { saveCreds(); refreshStatus(); });
+  $('clear').addEventListener('click', clearCreds);
+  $('btnHealth').addEventListener('click', async () => { const r = await api('/health'); showOut(r.data); setStatus('/health HTTP ' + r.status); });
+  $('btnStatus').addEventListener('click', refreshStatus);
+  $('btnFleet').addEventListener('click', refreshFleet);
+  $('btnGuardian').addEventListener('click', refreshGuardian);
+  $('btnMcpTest').addEventListener('click', testMcpLive);
+  $('btnJobs').addEventListener('click', refreshJobs);
+  $('btnLock').addEventListener('click', refreshLock);
+  $('btnAudit').addEventListener('click', async () => {
+    const r = await api('/v1/audit?tail=20');
+    showOut(r.data);
+    const ok = r.ok && r.data && r.data.chain && r.data.chain.ok;
+    setStatus(ok ? ('Audit zinciri GECERLI (' + r.data.total + ' kayit).') : ('Audit hatasi/bozuk: HTTP ' + r.status));
+  });
+  $('btnRunJob').addEventListener('click', runJob);
+  $('btnStopSse').addEventListener('click', stopSse);
+  $('btnKillQueue').addEventListener('click', () => triggerKill('queue'));
+  $('btnKillAll').addEventListener('click', () => triggerKill('all'));
+  $('btnSearch').addEventListener('click', async () => {
+    const q = $('searchQuery').value.trim();
+    if (!q) { setStatus('Arama sorgusu gir.'); return; }
+    const r = await api('/v1/search?q=' + encodeURIComponent(q) + '&limit=10');
+    showOut(r.data);
+    renderArtifactsList(r.ok && r.data ? r.data.results : [], Date.now());
+  });
+  $('btnMemory').addEventListener('click', async () => {
+    const r = await api('/v1/artifacts?kind=memory&limit=15');
+    showOut(r.data);
+    renderArtifactsList(r.ok && r.data ? r.data.artifacts : [], Date.now());
+  });
+  $('btnAsk').addEventListener('click', async () => {
+    const prompt = $('askPrompt').value.trim();
+    if (!prompt) { setStatus('Soru metni bos olamaz.'); return; }
+    $('askOut').textContent = 'Yedek zekaya soruluyor (max 95 sn)...';
+    const r = await api('/v1/ask', { method: 'POST', body: { prompt }, timeoutMs: 95000 });
+    $('askOut').textContent = (r.ok && r.data && r.data.text) ? r.data.text : JSON.stringify(r.data, null, 2);
+    setStatus('/v1/ask HTTP ' + r.status);
+  });
+
+  loadCreds();
+})();
+</script>
+</body>
+</html>

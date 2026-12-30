@@ -1,0 +1,21 @@
+{
+  "name": "ajan-altyapi-control-plane",
+  "version": "3.2.0",
+  "private": true,
+  "description": "Zero-dependency local control plane + CLI + MCP bridge for Ajan Altyapi Kiti (OpenCode tabanli cok makineli ajan altyapisi)",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "bin": {
+    "ajanctl": "bin/ajanctl.mjs",
+    "ajan-mcp": "lib/mcp-server.mjs"
+  },
+  "scripts": {
+    "lint": "node bin/lint.mjs",
+    "test": "node --test",
+    "render:all": "node bin/ajanctl.mjs render --all",
+    "ci": "node --test && node bin/ajanctl.mjs render --all && node bin/ajanctl.mjs doctor"
+  },
+  "dependencies": {}
+}
