@@ -9,11 +9,13 @@ const ROOT = "C:\\COMPUTERUSEAGENT\\whatsapp-groups";
 const HJ_EXE = ROOT + "\\rust\\target\\release\\hj.exe";
 const OUT_JSON = ROOT + "\\logs\\outbox\\wa_modal_verified.json";
 const STAGING_CHAT = "LINK";
-const BATCH_LIMIT = 6;
-const LEASE_SEC = 95;
+const RL_STATE_PATH = ROOT + "\\data\\wa_modal_rl_state.json";
+const BATCH_LIMIT = 4;
+const CLICK_SPACING_MS = 4200;
+const LEASE_SEC = 65;
 const T0 = Date.now();
 const st = {
-  v: "v8.5",
+  v: "v9.0",
   at: new Date().toISOString(),
   batch_size: 0,
   validated: 0,
@@ -77,7 +79,19 @@ if (zTxt.includes("skip_stop_coordinator") || zTxt.includes("skip_paused")) {
   return await finish();
 }
 
-// 2) Pull up to 6 unvalidated codes from SQLite `unchecked` + `transient_retry_queue.json`!
+// 1B) K-73 v9.0 Deterministic Modal Rate-Limit Cooldown (18 min after `wa_modal_rate_limited`, zero spam!)
+try {
+  const rlRaw = await tools.read({ path: RL_STATE_PATH });
+  const rlObj = JSON.parse((rlRaw && rlRaw.content) || "{}");
+  const untilMs = Number(rlObj.cooldown_until_ms || 0);
+  if (untilMs > Date.now()) {
+    st.skip = "modal_rl_cooldown";
+    st.cooldown_remaining_sec = Math.ceil((untilMs - Date.now()) / 1000);
+    return await finish();
+  }
+} catch (e) {}
+
+// 2) Pull up to 4 ROI-prioritized unvalidated codes from SQLite `unchecked` + `transient_retry_queue.json`!
 const mbSh = await tools.shell({ command: '& "' + HJ_EXE + '" --compact modal-batch --limit ' + BATCH_LIMIT, timeout: 15000 });
 const mb = pJson((mbSh && mbSh.output) || "");
 const cands = (mb && Array.isArray(mb.selected)) ? mb.selected : [];
@@ -260,7 +274,7 @@ if (!(await openLinkChat())) {
 }
 
 // 6) Send ONE single-line space-separated batch message (NO \n so insertText never splits/submits early!)
-const batchMsg = "[DOGRULA v8.5] " + cands.map(function (c) { return "https://chat.whatsapp.com/" + c.code; }).join(" ");
+const batchMsg = "[DOGRULA v9.0] " + cands.map(function (c) { return "https://chat.whatsapp.com/" + c.code; }).join(" ");
 const insRes = await ev("(() => { const el=document.querySelector('#main footer [data-testid=\"conversation-compose-box-input\"], #main footer [contenteditable=\"true\"]'); if(!el) return 'NO_CE'; el.focus(); const ok=document.execCommand('insertText',false," + JSON.stringify(batchMsg) + "); return ok ? 'OK' : 'FAIL'; })()");
 if (insRes !== "OK") {
   st.skip = "insert_failed:" + String(insRes);
@@ -380,9 +394,16 @@ for (let i = 0; i < cands.length; i++) {
   verified.push(outcome);
   if (outcome.modal_state === "rate_limited") {
     st.skip = "wa_modal_rate_limited";
+    try {
+      await tools.write({
+        path: RL_STATE_PATH,
+        content: JSON.stringify({ cooldown_until_ms: Date.now() + 18 * 60 * 1000, hit_at: new Date().toISOString() }, null, 2)
+      });
+    } catch (e) {}
     break;
   }
-  await nap(450);
+  // K-73 v9.0: Natural 4.2s spacing between modal lookups so WhatsApp Web NEVER triggers modal rate-limit!
+  if (i < cands.length - 1) await nap(CLICK_SPACING_MS);
 }
 
 // 8) Pass all modal verdicts atomically into Rust `hj.exe ingest-verified --apply` (K-56 + 4-layer shield!)

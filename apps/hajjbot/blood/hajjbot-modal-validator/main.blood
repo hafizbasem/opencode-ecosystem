@@ -70,13 +70,19 @@ pub fn circuit_429_cooldown_sec(hits: i32) -> i32 {
     21600
 }
 
+// K-73 v9.0 Formal Modal Pace Bound: <= 4 codes per batch & >= 6 min interval (<= 40/hr safe below WA Web RL!)
+pub fn modal_pace_safe(batch_size: i32, interval_min: i32) -> bool {
+    batch_size >= 1 && batch_size <= 4 && interval_min >= 6
+}
+
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    let lease = acquire_modal_lease(85)
+    let lease = acquire_modal_lease(90)
     let clean = release_modal_lease(move lease)
     let v = judge_modal(ModalSignal { state_code: 1, tr_pure: true, already_in_db_shield: false })
     let cd = circuit_429_cooldown_sec(4)
-    let ok = clean && (v is .PendingCheckTR) && cd == 21600
-    std.sys.Stdio.write_out("{\"ok\":true,\"pkg\":\"hajjbot_modal_validator\",\"verified\":${ok},\"cooldown_cap\":${cd}}\n")?
+    let pace_ok = modal_pace_safe(4, 6)
+    let ok = clean && (v is .PendingCheckTR) && cd == 21600 && pace_ok
+    std.sys.Stdio.write_out("{\"ok\":true,\"pkg\":\"hajjbot_modal_validator\",\"v\":\"9.0.0\",\"verified\":${ok},\"cooldown_cap\":${cd}}\n")?
 }
 
 test "linear_modal_lease_enforces_zero_tabs_and_clean_release" {
@@ -97,4 +103,11 @@ test "circuit_429_exponential_cooldown_reaches_6h_cap" {
     assert circuit_429_cooldown_sec(2) == 1800
     assert circuit_429_cooldown_sec(3) == 7200
     assert circuit_429_cooldown_sec(6) == 21600
+}
+
+test "modal_pace_bounds_prevent_rate_limit" {
+    assert modal_pace_safe(4, 6)
+    assert modal_pace_safe(3, 6)
+    assert !modal_pace_safe(6, 4)
+    assert !modal_pace_safe(5, 6)
 }

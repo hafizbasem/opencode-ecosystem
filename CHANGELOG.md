@@ -1,5 +1,13 @@
 # 📜 Değişiklik Günlüğü (`CHANGELOG.md`)
 
+## `v9.0.0` — `ZERO-BOTTLENECK TURBO-JOIN` (`2026-12-30`)
+- **`K-72` (P0):** `transient_retry_queue` kapasitesi `600 → 2000` yükseltildi, ROI-öncelikli tahliye + kaynak koruma (`drain_transient_retry_queue` açık devrede `0` sürtünme & orijinal kaynak koruma) + `bio-hopper` TR İslami sayfa sinyali & `12` kod/tur tavanı.
+- **`K-73` (P0):** `WA-DOGRULA v9.0` — `4` kod / `6` dk, `4,2 sn` tıklama aralığı, `18 dk` deterministik modal soğuma, 3-kademeli Tier-0 ROI sıralama + Blood `#15` `modal_pace_safe(4,6)` (`46/46` VM testi, `0` lint).
+- **`K-74` (P0):** `hajjbotd /api/validate_og` simetrik Tailscale eş doğrulama uç noktası + `XBASEMX` otomatik algılama.
+- **`K-75` (P1):** `TARAYICI-WA v9.0` Mikro-Eval (`a[href]` + son 25 mesaj satırı `<15ms`, sıfır `30s eval timeout`).
+- **`K-76` (P1):** `tr_classifier_lexicon.json v9.0` (`ehad`, `evrensel hafiz`, `manevi rehberlik`, `telakki`, `ihl`, `mekteb`) + `hajjbot-youtube-deep` sıkı TR İslami kanal filtresi.
+- **`K-77/78/79` (P1/P2):** `SOSYAL-DERIN v9.0` hızlı SERP, `HİCAZ`/`KAŞİF` `highRoiRetry >= 15` Smart Starvation-Gate, `Doctor 96/100`, `Pre-Resume 10/10`, 36-kapılı `scripts/qa-v9.ps1` (`36/36 PASS`).
+
 ## `v8.5.0` — `ZERO-429 BREAKOUT` (`2026-12-30`)
 - **`K-66` (P0):** `WA-DOGRULA` (`browser/wa_web_modal_validator.js`), Rust `hj modal-batch` & `hj ingest-verified`, Blood `#15 hajjbot-modal-validator` (`ModalLease` lineer kilit), üstel 429 devre kesici (`10m→30m→2h→6h`), 4 yeni MCP aracı (`84 → 88`).
 - **`K-67`:** `hajjbot-nextjs-dir` 6 Türkçe WhatsApp grup dizinine genişletildi + `wpg_git_done` 7g TTL + `SOSYAL-DERIN` 4x sosyal yedek tarama.

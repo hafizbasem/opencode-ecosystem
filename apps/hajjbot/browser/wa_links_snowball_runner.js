@@ -9,11 +9,11 @@ const CURSOR_PATH = ROOT + "\\data\\snowball_cursor.json";
 const GRAPH_PATH = ROOT + "\\data\\snowball_pagerank.json";
 const OUT_FILE = ROOT + "\\logs\\outbox\\wa_snowball_codes.json";
 const T0 = Date.now();
-const BUDGET_MS = 72000;
-const LEASE_SEC = 90;
-const BATCH_SIZE = 10;
+const BUDGET_MS = 52000;
+const LEASE_SEC = 75;
+const BATCH_SIZE = 6;
 const HJ_EXE = ROOT + "\\rust\\target\\release\\hj.exe";
-const st = { v: "v8", at: new Date().toISOString(), chats_scanned: 0, raw_codes: 0, new_codes: 0, accepted_tr: 0, wait_retries: 0, errors: [], skip: null };
+const st = { v: "v9", at: new Date().toISOString(), chats_scanned: 0, raw_codes: 0, new_codes: 0, accepted_tr: 0, wait_retries: 0, errors: [], skip: null };
 let TAB = null;
 let LEASE = null;
 
@@ -167,27 +167,28 @@ async function openMemberChat(name) {
   return matchesTitle(hdr, name);
 }
 async function harvestCurrentChat() {
-  // Scan #main messages first, then open right info drawer -> Media, links and docs -> Links tab (NEVER Invite via link!)
-  const extractExpr = "(() => { const re=/chat\\.whatsapp\\.com\\/(?:invite\\/)?([A-Za-z0-9]{14,24})/gi; const seen={}; const out=[]; function scan(root){ if(!root) return; for(const a of root.querySelectorAll('a[href*=\"chat.whatsapp.com\"]')){ let m; re.lastIndex=0; while((m=re.exec(a.getAttribute('href')||''))!==null){ if(!seen[m[1]]){seen[m[1]]=1;out.push(m[1]);} } } let m; re.lastIndex=0; while((m=re.exec(root.innerText||''))!==null){ if(!seen[m[1]]){seen[m[1]]=1;out.push(m[1]);} } } scan(document.querySelector('#main')); scan(document.querySelector('[data-testid=\"drawer-right\"]')||document.querySelector('section[aria-label*=\"Media\" i]')||document.querySelector('section[aria-label*=\"Medya\" i]')); return JSON.stringify({codes:out}); })()";
+  // K-75 v9.0 MICRO-EVAL: NEVER call `#main.innerText` (which freezes Chrome >30s on large chats!).
+  // Only inspect `a[href*="chat.whatsapp.com"]` (<5ms!) + text of the last 25 message rows (<15ms total).
+  const extractExpr = "(() => { const re=/chat\\.whatsapp\\.com\\/(?:invite\\/)?([A-Za-z0-9]{14,24})/gi; const seen={}; const out=[]; function addStr(s){ if(!s) return; let m; re.lastIndex=0; while((m=re.exec(s))!==null){ if(!seen[m[1]]){seen[m[1]]=1;out.push(m[1]);} } } function scanFast(root){ if(!root) return; for(const a of root.querySelectorAll('a[href*=\"chat.whatsapp.com\"]')){ addStr(a.getAttribute('href')||''); addStr(a.textContent||''); } const rows=[...root.querySelectorAll('[data-testid=\"msg-container\"],[role=\"row\"]')].slice(-25); for(const r of rows){ addStr((r.textContent||'').slice(0,1200)); } } scanFast(document.querySelector('#main')); scanFast(document.querySelector('[data-testid=\"drawer-right\"]')||document.querySelector('section[aria-label*=\"Media\" i]')||document.querySelector('section[aria-label*=\"Medya\" i]')); return JSON.stringify({codes:out}); })()";
   let codes = (pJson(await ev(extractExpr)) || {}).codes || [];
   // Click #main header to open group info drawer, then ONLY click Media/Links button (NEVER Invite!)
   await ev("(() => { const h=document.querySelector('#main header [role=\"button\"],#main header span[title]'); if(h) h.click(); return 'H'; })()");
-  await nap(650);
-  const clickedMedia = String(await ev("(() => { const els=[...document.querySelectorAll('button,[role=\"button\"],div[tabindex]')]; for(const e of els){ const t=((e.innerText||'')+' '+(e.getAttribute('aria-label')||'')).toLowerCase(); if(/invite|davet/.test(t)) continue; if(/media, links|medya, ba[gğ]lant|links and docs|ba[gğ]lant[iı]lar ve belge/.test(t)){ e.click(); return 'M'; } } return 'NO'; })()") || "");
+  await nap(550);
+  const clickedMedia = String(await ev("(() => { const els=[...document.querySelectorAll('button,[role=\"button\"],div[tabindex]')]; for(const e of els){ const t=((e.textContent||'')+' '+(e.getAttribute('aria-label')||'')).toLowerCase(); if(/invite|davet/.test(t)) continue; if(/media, links|medya, ba[gğ]lant|links and docs|ba[gğ]lant[iı]lar ve belge/.test(t)){ e.click(); return 'M'; } } return 'NO'; })()") || "");
   if (clickedMedia === "M") {
-    await nap(600);
-    await ev("(() => { const tabs=[...document.querySelectorAll('button,[role=\"tab\"]')]; for(const b of tabs){ const t=((b.innerText||'')+' '+(b.getAttribute('aria-label')||'')).trim().toLowerCase(); if(t==='links'||t==='bağlantılar'||t==='baglantilar'){ b.click(); return 'L'; } } return 'NO'; })()");
-    await nap(700);
-    // v7 Virtual Scroll: scroll the Links drawer 6 steps to harvest full shared link history!
-    for (let si = 0; si < 6; si++) {
+    await nap(500);
+    await ev("(() => { const tabs=[...document.querySelectorAll('button,[role=\"tab\"]')]; for(const b of tabs){ const t=((b.textContent||'')+' '+(b.getAttribute('aria-label')||'')).trim().toLowerCase(); if(t==='links'||t==='bağlantılar'||t==='baglantilar'){ b.click(); return 'L'; } } return 'NO'; })()");
+    await nap(550);
+    // v9 Micro-Scroll: 4 fast steps using textContent/a[href] only (ZERO layout reflow!)
+    for (let si = 0; si < 4 && (Date.now() - T0) < (BUDGET_MS - 12000); si++) {
       const more = (pJson(await ev(extractExpr)) || {}).codes || [];
       for (const c of more) { if (codes.indexOf(c) < 0) codes.push(c); }
       const atEnd = String(await ev("(() => { const d=document.querySelector('[data-testid=\"drawer-right\"]')||document.querySelector('section[aria-label*=\"Media\" i]')||document.querySelector('section[aria-label*=\"Medya\" i]'); if(!d) return 'END'; const sc=[...d.querySelectorAll('div')].find(x=>x.scrollHeight>x.clientHeight+40); if(!sc) return 'END'; const b=sc.scrollTop; sc.scrollTop=Math.min(sc.scrollHeight,b+520); return (sc.scrollTop===b)?'END':'MORE'; })()") || "END");
       if (atEnd === "END") break;
-      await nap(320);
+      await nap(260);
     }
     try { await tools.browse.press({ tab: TAB, key: "Escape" }); } catch (e) {}
-    await nap(250);
+    await nap(220);
   }
   try { await tools.browse.press({ tab: TAB, key: "Escape" }); } catch (e) {}
   return codes;
@@ -203,8 +204,8 @@ try {
   const sOk = String(await ev("(() => { const sels=['#side [data-testid=\"chat-list-search\"]','#side [aria-label*=\"Search\"]','#side [aria-label*=\"Ara\"]','#side input[type=\"text\"]','#side input','#side [role=\"textbox\"][contenteditable=\"true\"]']; for(const s of sels){ for(const e of document.querySelectorAll(s)){ const r=e.getBoundingClientRect(); if(r.width>20&&r.height>10){ e.focus(); const q='chat.whatsapp.com'; if(e.tagName==='INPUT'){ const p=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value'); if(p&&p.set) p.set.call(e,q); else e.value=q; e.dispatchEvent(new Event('input',{bubbles:true})); } else { document.execCommand('selectAll',false,null); document.execCommand('insertText',false,q); } return 'OK'; } } } return 'NO'; })()") || "");
   if (sOk === "OK") {
     await nap(1600);
-    for (let gi = 0; gi < 16 && (Date.now() - T0) < (BUDGET_MS - 18000); gi++) {
-      const batch = pJson(await ev("(() => { const re=/chat\\.whatsapp\\.com\\/(?:invite\\/)?([A-Za-z0-9]{14,24})/gi; const out=[]; const cells=[...document.querySelectorAll('#pane-side [data-testid=\"cell-frame-container\"],#pane-side [role=listitem],#pane-side [role=row]')]; for(const c of cells){ const txt=c.innerText||''; const te=c.querySelector('[data-testid=\"cell-frame-title\"]')||c.querySelector('span[title]'); const chat=((te&&(te.getAttribute('title')||te.innerText))||'').trim(); if(/^(link|hajjbot|opencode|ajanlar|comptia)/i.test(chat)) continue; let m; re.lastIndex=0; while((m=re.exec(txt))!==null){ out.push({code:m[1],chat:chat.slice(0,80)}); } } const p=document.querySelector('#pane-side'); let end=true; if(p){ const b=p.scrollTop; p.scrollTop=Math.min(p.scrollHeight,b+420); end=(p.scrollTop===b||p.scrollTop+p.clientHeight>=p.scrollHeight-4); } return JSON.stringify({items:out,end}); })()")) || { items: [], end: true };
+    for (let gi = 0; gi < 10 && (Date.now() - T0) < (BUDGET_MS - 22000); gi++) {
+      const batch = pJson(await ev("(() => { const re=/chat\\.whatsapp\\.com\\/(?:invite\\/)?([A-Za-z0-9]{14,24})/gi; const out=[]; const cells=[...document.querySelectorAll('#pane-side [data-testid=\"cell-frame-container\"],#pane-side [role=listitem],#pane-side [role=row]')].slice(0,25); for(const c of cells){ const txt=(c.textContent||'').slice(0,800); const te=c.querySelector('[data-testid=\"cell-frame-title\"]')||c.querySelector('span[title]'); const chat=((te&&(te.getAttribute('title')||te.textContent))||'').trim(); if(/^(link|hajjbot|opencode|ajanlar|comptia)/i.test(chat)) continue; let m; re.lastIndex=0; while((m=re.exec(txt))!==null){ out.push({code:m[1],chat:chat.slice(0,80)}); } } const p=document.querySelector('#pane-side'); let end=true; if(p){ const b=p.scrollTop; p.scrollTop=Math.min(p.scrollHeight,b+420); end=(p.scrollTop===b||p.scrollTop+p.clientHeight>=p.scrollHeight-4); } return JSON.stringify({items:out,end}); })()")) || { items: [], end: true };
       for (const it of (batch.items || [])) {
         if (it.code && !harvestMap[it.code]) {
           harvestMap[it.code] = it.chat || "wa-global-search";
@@ -269,19 +270,13 @@ if (harvested.length > 0) {
       };
     });
     await writeJ(OUT_FILE, payload);
-    // v7: Pipe fresh codes IMMEDIATELY into Rust smart-ingest v7 so eligible_tr jumps in <3s!
+    // K-75B v9.0: Pipe fresh Tier-0 snowball codes cleanly through Rust smart-ingest ONLY (no legacy `ingest --raw`!)
     try {
       const batchTxtPath = ROOT + "\\logs\\outbox\\wa_snowball_batch.txt";
       await tools.write({ path: batchTxtPath, content: fresh.map(function (c) { return "https://chat.whatsapp.com/" + c; }).join("\n") + "\n" });
-      const ig = await tools.shell({ command: '& "' + HJ_EXE + '" --compact ingest-smart --file "' + batchTxtPath + '" --source "wa-chat-links-snowball" --hint "WA-Snowball-v7" --apply', timeout: 45000 });
+      const ig = await tools.shell({ command: '& "' + HJ_EXE + '" --compact ingest-smart --file "' + batchTxtPath + '" --source "wa-chat-links-snowball" --hint "WA-Snowball-v9" --apply', timeout: 45000 });
       const igObj = pJson((ig && ig.output) || "");
       if (igObj) st.accepted_tr = Number(igObj.accepted_tr || 0);
-    } catch (e) {}
-    // Ingest+validate fresh snowball codes cleanly into SQLite via canonical `ingest --raw`!
-    const outTxt = ROOT + "\\logs\\outbox\\wa_snowball_batch.txt";
-    await tools.write({ path: outTxt, content: payload.slice(0, 30).map(function (x) { return x.url; }).join("\n") + "\n" });
-    try {
-      await tools.shell({ command: 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + ROOT + '\\scripts\\wa.ps1" ingest "' + outTxt + '" --raw --lang tr --region Turkiye --source wa-chat-links-snowball --hint "WA Snowball Media->Links" --json', timeout: 45000 });
     } catch (e) {}
   }
 }

@@ -1,11 +1,11 @@
-# 🚀 OpenCode Computer-Use Ecosystem (`v8.5.0 ZERO-429 BREAKOUT`)
+# 🚀 OpenCode Computer-Use Ecosystem (`v9.0.0 ZERO-BOTTLENECK TURBO-JOIN`)
 
 > **Rust `1.101.0` × Blood (`v0.0.26` by OpenCode) × OpenCode `v2.6.6`**  
 > Tam otonom, sıfır-sızıntılı, çok-ajanlı masaüstü/tarayıcı/WhatsApp otomasyon, keşif, doğrulama ve kontrol düzlemi yazılım ekosistemi.
 
-[![Version](https://img.shields.io/badge/version-v8.5.0--ZERO--429-blue.svg)](#sürüm-özeti)
+[![Version](https://img.shields.io/badge/version-v9.0.0--ZERO--BOTTLENECK-blue.svg)](#sürüm-özeti)
 [![Rust](https://img.shields.io/badge/Rust-43%20Crates%20%7C%200%20Warnings-orange.svg)](apps/hajjbot/rust/Cargo.toml)
-[![Blood](https://img.shields.io/badge/Blood-15%20Formal%20Packages%20%7C%2045%2F45%20VM-crimson.svg)](apps/hajjbot/blood/)
+[![Blood](https://img.shields.io/badge/Blood-15%20Formal%20Packages%20%7C%2046%2F46%20VM-crimson.svg)](apps/hajjbot/blood/)
 [![MCP](https://img.shields.io/badge/Native%20MCP-88%20Tools%20%2B%20Warroom%20UI-purple.svg)](apps/hajjbot/rust/crates/hajjbot-mcp/src/lib.rs)
 [![OpenCode](https://img.shields.io/badge/OpenCode-20%20Agents%20%7C%2062%20Skills%20%7C%2021%20Commands-green.svg)](opencode/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)

@@ -1,6 +1,6 @@
 {
   "name": "hajjbot",
-  "version": "7.0.0",
+  "version": "9.0.0",
   "timezone": "Europe/Istanbul",
   "timezone_offset_hours": 3,
   "paths": {
@@ -462,6 +462,15 @@
       "automation_id": "aut_2c384819d001xxeXm3wpZ6MJaa",
       "interval_minutes": 8,
       "name": "🌐 [T1-CODE] SOSYAL-DERIN · 0-LLM v8 Next.js /git/ & Facebook/Forum Çözücü (8 dk)"
+    },
+    "wa_modal_val": {
+      "automation_id": "aut_2c5524c98001FDLgIjst1vON4I",
+      "interval_minutes": 6,
+      "role": "wa_modal_val",
+      "enabled": true
     }
+  },
+  "automation_bindings": {
+    "wa_modal_val": "aut_2c5524c98001FDLgIjst1vON4I"
   }
 }

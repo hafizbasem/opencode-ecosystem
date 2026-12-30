@@ -28,6 +28,7 @@ hajjbot-omni-bridge = { path = "../hajjbot-omni-bridge" }
 hajjbot-opencode-sse = { path = "../hajjbot-opencode-sse" }
 hajjbot-pulse-push = { path = "../hajjbot-pulse-push" }
 hajjbot-security = { path = "../hajjbot-security" }
+hajjbot-smart-ingest = { path = "../hajjbot-smart-ingest" }
 hajjbot-sovereign-os = { path = "../hajjbot-sovereign-os" }
 hajjbot-types = { path = "../hajjbot-types" }
 hajjbot-wasm = { path = "../hajjbot-wasm" }

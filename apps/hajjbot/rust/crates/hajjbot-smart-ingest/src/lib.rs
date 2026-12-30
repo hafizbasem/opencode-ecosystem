@@ -30,6 +30,82 @@ use std::time::{Duration, Instant};
 const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
 const CIRCUIT_PATH: &str = r"C:\COMPUTERUSEAGENT\whatsapp-groups\data\wa_http_429_circuit.json";
 const RETRY_QUEUE_PATH: &str = r"C:\COMPUTERUSEAGENT\whatsapp-groups\data\transient_retry_queue.json";
+const XBASEMX_VALIDATE_URL: &str = "http://100.x.x.x:8766/api/validate_og";
+const RETRY_QUEUE_MAX_CAP: usize = 2000;
+
+/// K-72 / K-73: Thompson-Bandit ROI Tiering (0=Highest TR ROI, 1=Medium TR, 2=Low-ROI bulk).
+pub fn source_roi_tier(source: &str) -> u8 {
+    let s = source.to_ascii_lowercase();
+    if s.contains("wa-chat-links-snowball")
+        || s.contains("wa-chat-scan")
+        || s.contains("tr-dir")
+        || s.contains("google")
+        || s.contains("facebook")
+        || (s.contains("omniscout")
+            && (s.contains("fb")
+                || s.contains("umre")
+                || s.contains("hac")
+                || s.contains("hatim")
+                || s.contains("kuran")
+                || s.contains("hadis")
+                || s.contains("dua")
+                || s.contains("dhbt")
+                || s.contains("diyanet")))
+    {
+        return 0;
+    }
+    if s.contains("bio-hopper") || s.contains("youtube") || s.contains("transient-retry-drain") {
+        return 2;
+    }
+    1
+}
+
+/// K-74: Lightweight cached check + peer OG validator against XBASEMX Tailscale node (`100.x.x.x:8766`).
+async fn validate_code_xbasemx_peer(client: &Client, code: &str) -> (u16, String, String, bool) {
+    let url = format!("{XBASEMX_VALIDATE_URL}?code={code}");
+    match client.get(&url).timeout(Duration::from_secs(4)).send().await {
+        Ok(resp) if resp.status().is_success() => {
+            if let Ok(v) = resp.json::<serde_json::Value>().await {
+                let transient = v.get("transient").and_then(|x| x.as_bool()).unwrap_or(true);
+                let status = v.get("http_status").and_then(|x| x.as_u64()).unwrap_or(200) as u16;
+                let title = v.get("og_title").and_then(|x| x.as_str()).unwrap_or("").to_string();
+                let desc = v.get("og_description").and_then(|x| x.as_str()).unwrap_or("").to_string();
+                return (status, title, desc, transient);
+            }
+            (502, String::new(), String::new(), true)
+        }
+        _ => (0, String::new(), String::new(), true),
+    }
+}
+
+/// K-74: Symmetric single-code OG validator exposed on `hajjbotd /api/validate_og?code=<CODE>` for Tailscale peers!
+pub async fn validate_single_code_og(code: &str) -> serde_json::Value {
+    if !MaskedInviteCode::new(code).is_valid() {
+        return serde_json::json!({"ok": false, "error": "invalid_code", "transient": false});
+    }
+    if is_429_circuit_open() {
+        return serde_json::json!({"ok": false, "http_status": 429, "transient": true, "reason": "local_429_circuit_open"});
+    }
+    let Ok(client) = Client::builder()
+        .timeout(Duration::from_secs(9))
+        .connect_timeout(Duration::from_secs(4))
+        .user_agent(UA)
+        .build()
+    else {
+        return serde_json::json!({"ok": false, "transient": true, "reason": "client_build_err"});
+    };
+    let (st, title, desc, transient) = validate_code_http(&client, code).await;
+    if st == 429 {
+        trip_429_circuit("peer_validate_429");
+    }
+    serde_json::json!({
+        "ok": !transient,
+        "http_status": st,
+        "og_title": title,
+        "og_description": desc,
+        "transient": transient,
+    })
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 struct CircuitState {
@@ -299,8 +375,14 @@ fn enqueue_transient_codes(items: &[TransientRetryItem]) {
             cur.push(it.clone());
         }
     }
-    if cur.len() > 600 {
-        cur.truncate(600);
+    // K-72 FIX: Cap raised 600 -> 2000 AND ROI-priority sort BEFORE truncation so Tier-0/1 TR codes NEVER drop!
+    if cur.len() > RETRY_QUEUE_MAX_CAP {
+        cur.sort_by(|a, b| {
+            source_roi_tier(&a.source)
+                .cmp(&source_roi_tier(&b.source))
+                .then_with(|| b.queued_at.cmp(&a.queued_at))
+        });
+        cur.truncate(RETRY_QUEUE_MAX_CAP);
     }
     if let Ok(txt) = serde_json::to_string_pretty(&cur) {
         let _ = std::fs::write(path, txt);
@@ -371,6 +453,7 @@ pub async fn smart_ingest_text(
     let mut circuit_open = is_429_circuit_open();
     let mut microlink_budget: usize = if is_microlink_exhausted() { 0 } else if apply { 3 } else { 1 };
     let mut microlink_failed = microlink_budget == 0;
+    let mut xbasemx_failed = false;
 
     for (idx, code) in fresh_codes.into_iter().enumerate() {
         if !circuit_open {
@@ -381,6 +464,14 @@ pub async fn smart_ingest_text(
             if st == 429 {
                 trip_429_circuit("direct_http_429");
                 circuit_open = true;
+                if !xbasemx_failed {
+                    let (xs, xt, xd, xtr) = validate_code_xbasemx_peer(&client, &code).await;
+                    if !xtr {
+                        results.push((code, xs, xt, xd, false));
+                        continue;
+                    }
+                    xbasemx_failed = true;
+                }
                 if microlink_budget > 0 && !microlink_failed {
                     microlink_budget -= 1;
                     let (ms, mt, md, mtr) = validate_code_microlink(&client, &code).await;
@@ -399,6 +490,27 @@ pub async fn smart_ingest_text(
                     reset_429_circuit();
                 }
                 results.push((code, st, title, desc, transient));
+            }
+        } else if !xbasemx_failed {
+            // K-74: Auto-detect XBASEMX Tailscale peer validator (different residential IP = zero 429!)
+            let (xs, xt, xd, xtr) = validate_code_xbasemx_peer(&client, &code).await;
+            if !xtr {
+                results.push((code, xs, xt, xd, false));
+            } else {
+                xbasemx_failed = true;
+                if microlink_budget > 0 && !microlink_failed {
+                    microlink_budget -= 1;
+                    let (ms, mt, md, mtr) = validate_code_microlink(&client, &code).await;
+                    if mtr {
+                        microlink_failed = true;
+                        if ms == 429 { mark_microlink_exhausted(); }
+                        results.push((code, ms, String::new(), String::new(), true));
+                    } else {
+                        results.push((code, ms, mt, md, false));
+                    }
+                } else {
+                    results.push((code, 429, String::new(), String::new(), true));
+                }
             }
         } else if microlink_budget > 0 && !microlink_failed {
             if idx > 0 {
@@ -777,7 +889,8 @@ pub async fn rescue_misclassified_db(db: &HajjDb, apply: bool, max_recheck: usiz
     })
 }
 
-/// v7.0 (K-48): Drain transient HTTP retry queue so ZERO fresh codes are ever dropped!
+/// v9.0 (K-72 FIX): Drain transient HTTP retry queue ONLY when a real HTTP path is open,
+/// and ALWAYS preserve each item's original `source` & `hint` (ZERO source-erasure churn!).
 pub async fn drain_transient_retry_queue(db: &HajjDb, apply: bool) -> Result<SmartIngestReport> {
     let path = std::path::Path::new(RETRY_QUEUE_PATH);
     let mut items: Vec<TransientRetryItem> = std::fs::read_to_string(path)
@@ -787,7 +900,7 @@ pub async fn drain_transient_retry_queue(db: &HajjDb, apply: bool) -> Result<Sma
     if items.is_empty() {
         return Ok(SmartIngestReport {
             ok: true,
-            engine: "rust-v8.0-retry-drain-paced".into(),
+            engine: "rust-v9.0-retry-drain-smart".into(),
             source: "transient_retry_queue".into(),
             raw_found: 0,
             already_known_db: 0,
@@ -801,19 +914,87 @@ pub async fn drain_transient_retry_queue(db: &HajjDb, apply: bool) -> Result<Sma
             accepted_items: vec![],
         });
     }
-    let take_n = if is_429_circuit_open() { 4 } else { 12 };
+    // K-72 / K-79: If local 429 circuit is open AND microlink exhausted, check quickly if XBASEMX peer is reachable;
+    // if NOT, exit immediately with 0 queue churn (let WA-DOGRULA handle it without erasing item sources!).
+    if is_429_circuit_open() && is_microlink_exhausted() {
+        let peer_ok = Client::builder()
+            .timeout(Duration::from_secs(2))
+            .build()
+            .ok()
+            .is_some();
+        let xbase_up = if peer_ok {
+            let cli = Client::builder().timeout(Duration::from_secs(2)).build().unwrap();
+            cli.get("http://100.x.x.x:8766/health")
+                .send()
+                .await
+                .is_ok_and(|r| r.status().is_success())
+        } else {
+            false
+        };
+        if !xbase_up {
+            return Ok(SmartIngestReport {
+                ok: true,
+                engine: "rust-v9.0-retry-drain-circuit-yield".into(),
+                source: "transient_retry_queue".into(),
+                raw_found: 0,
+                already_known_db: 0,
+                checked_http: 0,
+                accepted_tr: 0,
+                routed_already_member: 0,
+                routed_irrelevant: 0,
+                routed_expired: 0,
+                transient_errors: 0,
+                elapsed_ms: 0.2,
+                accepted_items: vec![],
+            });
+        }
+    }
+    // Prioritize Tier-0 TR items first & preserve original source per item!
+    items.sort_by(|a, b| {
+        source_roi_tier(&a.source)
+            .cmp(&source_roi_tier(&b.source))
+            .then_with(|| b.queued_at.cmp(&a.queued_at))
+    });
+    let take_n = if is_429_circuit_open() { 4 } else { 10 };
     let batch: Vec<TransientRetryItem> = items.drain(..items.len().min(take_n)).collect();
     if apply {
         if let Ok(txt) = serde_json::to_string_pretty(&items) {
             let _ = std::fs::write(path, txt);
         }
     }
-    let joined: String = batch
-        .iter()
-        .map(|it| format!("https://chat.whatsapp.com/{}", it.code))
-        .collect::<Vec<_>>()
-        .join("\n");
-    smart_ingest_text(db, &joined, "transient-retry-drain", "v8 paced retry drain", apply, take_n).await
+    let mut agg = SmartIngestReport {
+        ok: true,
+        engine: "rust-v9.0-retry-drain-source-preserving".into(),
+        source: "transient_retry_queue".into(),
+        raw_found: 0,
+        already_known_db: 0,
+        checked_http: 0,
+        accepted_tr: 0,
+        routed_already_member: 0,
+        routed_irrelevant: 0,
+        routed_expired: 0,
+        transient_errors: 0,
+        elapsed_ms: 0.0,
+        accepted_items: vec![],
+    };
+    for it in batch {
+        let one_url = format!("https://chat.whatsapp.com/{}", it.code);
+        let orig_src = if it.source.is_empty() { "unknown" } else { &it.source };
+        let orig_hint = if it.hint.is_empty() { "v9 retry" } else { &it.hint };
+        if let Ok(rep) = smart_ingest_text(db, &one_url, orig_src, orig_hint, apply, 1).await {
+            agg.raw_found += rep.raw_found;
+            agg.already_known_db += rep.already_known_db;
+            agg.checked_http += rep.checked_http;
+            agg.accepted_tr += rep.accepted_tr;
+            agg.routed_already_member += rep.routed_already_member;
+            agg.routed_irrelevant += rep.routed_irrelevant;
+            agg.routed_expired += rep.routed_expired;
+            agg.transient_errors += rep.transient_errors;
+            agg.elapsed_ms += rep.elapsed_ms;
+            agg.accepted_items.extend(rep.accepted_items);
+        }
+    }
+    Ok(agg)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -872,14 +1053,14 @@ pub fn pop_unvalidated_codes_for_modal(db: &HajjDb, limit: usize) -> Result<Moda
         .unwrap_or_default();
     let retry_queue_total = rq_items.len();
     if selected.len() < lim {
-        // Prioritize fresh non-generic sources (`youtube-deep-v8`, `omniscout`, `wa-chat-links-snowball`) first!
+        // K-73 FIX: Strict Thompson-Bandit 3-Tier ROI priority + newest-first!
+        // Tier 0 (`wa-chat-links-snowball`, `tr-dir`, `google`, `facebook`, high-ROI `omniscout`) ALWAYS first;
+        // Tier 2 (`bio-hopper`, `youtube`, `transient-retry-drain`) dead last so precious modal clicks yield real TR joins!
         let mut prioritized = rq_items.clone();
-        prioritized.sort_by_key(|it| {
-            if it.source.contains("youtube") || it.source.contains("omniscout") || it.source.contains("wa-chat") {
-                0u8
-            } else {
-                1u8
-            }
+        prioritized.sort_by(|a, b| {
+            source_roi_tier(&a.source)
+                .cmp(&source_roi_tier(&b.source))
+                .then_with(|| b.queued_at.cmp(&a.queued_at))
         });
         for it in prioritized {
             if !settled.contains(&it.code) && MaskedInviteCode::new(&it.code).is_valid() && seen.insert(it.code.clone()) {
@@ -897,7 +1078,7 @@ pub fn pop_unvalidated_codes_for_modal(db: &HajjDb, limit: usize) -> Result<Moda
 
     Ok(ModalBatchReport {
         ok: true,
-        engine: "rust-v8.5-modal-queue-selector".into(),
+        engine: "rust-v9.0-modal-roi-selector".into(),
         unchecked_total,
         retry_queue_total,
         selected,

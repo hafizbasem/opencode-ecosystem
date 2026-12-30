@@ -392,6 +392,20 @@ fn extract_hop2_bio_links(html: &str) -> Vec<String> {
     out
 }
 
+/// K-72 FIX: Require Turkish Islamic page-context signal BEFORE extracting codes from a bio-hopper page
+/// so bulk spam/foreign pages can NEVER flood `transient_retry_queue.json`!
+fn has_tr_islamic_page_signal(text: &str) -> bool {
+    let low = text.to_lowercase();
+    let tr_islamic = [
+        "umre", "hac", "kuran", "kur'an", "hatim", "mukabele", "hadis", "tefsir", "fikih", "fıkıh",
+        "diyanet", "ilahiyat", "dhbt", "mbsts", "hafızlık", "hafizlik", "tecvid", "islami", "dini",
+        "tasavvuf", "risale", "salavat", "zikir", "esma", "mekke", "medine", "kudüs", "kudus",
+        "ehad", "sohbet grubu", "dua grubu", "imam hatip", "semerkand", "ismailağa",
+    ];
+    let tr_geo = ["türkiye", "turkiye", "grubu", "grupları", "gruplari", "katıl", "katil", "sohbet", "dersi", "duyuru", "istanbul", "ankara", "konya", "bursa"];
+    tr_islamic.iter().any(|k| low.contains(k)) && tr_geo.iter().any(|g| low.contains(g))
+}
+
 /// Motor 7: Consume `hop_url_queue.jsonl`, fetch via BoringSSL `/fetch_batch` (depth 1 + depth 2), ingest clean TR!
 pub async fn run_bio_hopper(
     db: &HajjDb,
@@ -463,21 +477,27 @@ pub async fn run_bio_hopper(
                 if it.get("ok").and_then(|x| x.as_bool()).unwrap_or(false) {
                     hop1_fetched += 1;
                 }
-                if let Some(fu) = it.get("final_url").and_then(|x| x.as_str()) {
-                    raw_blob.push_str(fu);
-                    raw_blob.push('\n');
-                }
-                if let Some(codes) = it.get("wa_codes").and_then(|x| x.as_array()) {
-                    for c in codes.iter().filter_map(|x| x.as_str()) {
-                        raw_blob.push_str("https://chat.whatsapp.com/");
-                        raw_blob.push_str(c);
+                let html_str = it.get("html").and_then(|x| x.as_str()).unwrap_or("");
+                let page_tr_ok = has_tr_islamic_page_signal(html_str);
+                if page_tr_ok {
+                    if let Some(fu) = it.get("final_url").and_then(|x| x.as_str()) {
+                        raw_blob.push_str(fu);
                         raw_blob.push('\n');
                     }
+                    if let Some(codes) = it.get("wa_codes").and_then(|x| x.as_array()) {
+                        for c in codes.iter().filter_map(|x| x.as_str()).take(6) {
+                            raw_blob.push_str("https://chat.whatsapp.com/");
+                            raw_blob.push_str(c);
+                            raw_blob.push('\n');
+                        }
+                    }
                 }
-                if let Some(html) = it.get("html").and_then(|x| x.as_str()) {
-                    raw_blob.push_str(html);
-                    raw_blob.push('\n');
-                    for h2 in extract_hop2_bio_links(html) {
+                if !html_str.is_empty() {
+                    if page_tr_ok {
+                        raw_blob.push_str(html_str);
+                        raw_blob.push('\n');
+                    }
+                    for h2 in extract_hop2_bio_links(html_str) {
                         if !visited.contains(&h2) && seen_h2.insert(h2.clone()) {
                             hop2_urls.push(h2);
                         }
@@ -500,33 +520,36 @@ pub async fn run_bio_hopper(
                 if it.get("ok").and_then(|x| x.as_bool()).unwrap_or(false) {
                     hop2_fetched += 1;
                 }
-                if let Some(fu) = it.get("final_url").and_then(|x| x.as_str()) {
-                    raw_blob.push_str(fu);
-                    raw_blob.push('\n');
-                }
-                if let Some(codes) = it.get("wa_codes").and_then(|x| x.as_array()) {
-                    for c in codes.iter().filter_map(|x| x.as_str()) {
-                        raw_blob.push_str("https://chat.whatsapp.com/");
-                        raw_blob.push_str(c);
+                let html_str = it.get("html").and_then(|x| x.as_str()).unwrap_or("");
+                if has_tr_islamic_page_signal(html_str) {
+                    if let Some(fu) = it.get("final_url").and_then(|x| x.as_str()) {
+                        raw_blob.push_str(fu);
                         raw_blob.push('\n');
                     }
-                }
-                if let Some(html) = it.get("html").and_then(|x| x.as_str()) {
-                    raw_blob.push_str(html);
+                    if let Some(codes) = it.get("wa_codes").and_then(|x| x.as_array()) {
+                        for c in codes.iter().filter_map(|x| x.as_str()).take(6) {
+                            raw_blob.push_str("https://chat.whatsapp.com/");
+                            raw_blob.push_str(c);
+                            raw_blob.push('\n');
+                        }
+                    }
+                    raw_blob.push_str(html_str);
                     raw_blob.push('\n');
                 }
             }
         }
     }
 
+    // K-72 FIX: Cap bio-hopper to at most 12 codes per run so it can NEVER flood the retry queue!
+    let capped_validate = max_validate.min(12);
     let raw_codes_extracted = fast_scan_bytes(&raw_blob).group_codes.len();
     let smart_ingest = smart_ingest_text(
         db,
         &raw_blob,
         "bio-hopper-v7",
-        &format!("v7 2-Hop Bio/Directory ({hop1_fetched}+{hop2_fetched} pages)"),
+        &format!("v9 TR-Pure 2-Hop Bio/Directory ({hop1_fetched}+{hop2_fetched} pages)"),
         apply,
-        max_validate,
+        capped_validate,
     )
     .await?;
 

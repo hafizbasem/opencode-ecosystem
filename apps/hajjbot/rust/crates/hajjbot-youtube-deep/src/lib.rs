@@ -172,6 +172,31 @@ fn extract_tr_bio_hops(text: &str) -> Vec<String> {
     out
 }
 
+fn is_tr_islamic_yt_channel(author: &str, text: &str) -> bool {
+    let combo = format!("{author} {text}").to_lowercase();
+    let foreign_or_offtopic = [
+        "boutique", "saree", "textile", "elampillai", "etemaad", "urdu", "hindi", "pakistan",
+        "indonesia", "malaysia", "oyun geliştirici", "oyun gelistirici", "indie oyun",
+        "kundalini", "yoga", "aile dizimi", "gaming", "minecraft", "pubg", "trading", "forex",
+        "crypto", "investment", "kamileen", "umrah with",
+    ];
+    if foreign_or_offtopic.iter().any(|b| combo.contains(b)) {
+        return false;
+    }
+    let tr_islamic = [
+        "umre", "hac", "kur'an", "kuran", "hatim", "mukabele", "hadis", "tefsir", "fıkıh", "fikih",
+        "diyanet", "ilahiyat", "dhbt", "mbsts", "dkab", "hafızlık", "hafizlik", "tecvid", "islami",
+        "dini", "tasavvuf", "risale", "salavat", "zikir", "esma", "mekke", "medine", "ehlibeyt",
+        "ehad", "siyer", "ilmihal", "imam hatip", "semerkand", "ismailağa", "ismailaga", "hoca",
+        "sohbet", "namaz", "dua grubu", "kudüs", "kudus", "islama hizmet",
+    ];
+    let tr_hint = [
+        "türkiye", "turkiye", "grubu", "dersi", "sohbet", "hoca", "derneği", "dernegi", "vakfı",
+        "vakfi", "müftülüğü", "muftulugu", "kursu", "ü", "ö", "ş", "ğ", "ı", "ç",
+    ];
+    tr_islamic.iter().any(|k| combo.contains(k)) && tr_hint.iter().any(|t| combo.contains(t))
+}
+
 fn load_channels() -> HashMap<String, YtChannelEntry> {
     std::fs::read_to_string(CH_CACHE_PATH)
         .ok()
@@ -294,8 +319,9 @@ pub async fn run_youtube_deep(
         }
     }
 
-    // Channel Snowball: pick up to 2 previously winning TR channels and pull their latest 12 videos!
+    // Channel Snowball: K-76B auto-prune secular/foreign channels & pick up to 2 pure TR Islamic channels!
     let mut ch_map = load_channels();
+    ch_map.retain(|_, c| is_tr_islamic_yt_channel(&c.author, ""));
     let mut top_chs: Vec<String> = ch_map
         .values()
         .filter(|c| c.hits > 0)
@@ -351,8 +377,12 @@ pub async fn run_youtube_deep(
     let mut comment_targets = Vec::new();
 
     for (vid, text, cid, author) in &player_res {
+        // K-76B FIX: Only mine & snowball Turkish Islamic channels/videos (blocks Indian textile/boutique/game/yoga noise!)
+        if !is_tr_islamic_yt_channel(author, text) {
+            continue;
+        }
         let codes = fast_scan_bytes(text).group_codes;
-        if !codes.is_empty() && !cid.is_empty() {
+        if !codes.is_empty() && !cid.is_empty() && is_tr_islamic_yt_channel(author, "") {
             let entry = ch_map.entry(cid.clone()).or_insert(YtChannelEntry {
                 channel_id: cid.clone(),
                 author: author.clone(),

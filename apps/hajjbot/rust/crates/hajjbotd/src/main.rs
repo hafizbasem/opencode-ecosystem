@@ -109,8 +109,8 @@ const COCKPIT_HTML: &str = r#"<!DOCTYPE html>
 <body>
 <header>
   <div>
-    <h1 style="margin:0;font-size:20px;">🌌 HajjBot v8.5 ZERO-429 BREAKOUT · 43 RUST CRATES × 15 BLOOD PKGS × 88 MCP × ZERO-429 MODAL</h1>
-    <div class="sub">Rust 1.101.0 (43 Crates · 88 MCP Tools · Zero-429 WA-Web Modal Validator · 6-Dir Next.js · WP-JSON · Round-Robin Mutator) × Blood v0.0.26 (15 Formal Pkgs) × OpenCode v2.6.6</div>
+    <h1 style="margin:0;font-size:20px;">🚀 HajjBot v9.0 ZERO-BOTTLENECK TURBO-JOIN · 43 RUST CRATES × 15 BLOOD PKGS × 88 MCP</h1>
+    <div class="sub">Rust 1.101.0 (43 Crates · 88 MCP Tools · Tier-0 ROI Modal Validator · XBASEMX Peer OG Offload · 2000-Cap Smart Queue · TR-Pure YouTube & BioHopper) × Blood v0.0.26 (15 Formal Pkgs) × OpenCode v2.6.6</div>
   </div>
   <div><span id="sseBadge" class="badge">SSE CONNECTING...</span></div>
 </header>
@@ -167,6 +167,16 @@ async function runSearch() {
 </script>
 </body>
 </html>"#;
+
+#[derive(Deserialize)]
+struct ValidateOgParams {
+    code: String,
+}
+
+async fn api_validate_og(Query(q): Query<ValidateOgParams>) -> impl IntoResponse {
+    let rep = hajjbot_smart_ingest::validate_single_code_og(&q.code).await;
+    (StatusCode::OK, Json(rep))
+}
 
 #[derive(Deserialize)]
 struct SearchParams {
@@ -582,6 +592,7 @@ async fn main() -> Result<()> {
         .route("/api/bandit", get(api_bandit))
         .route("/api/security/chain", get(api_security_chain))
         .route("/api/forge", get(api_forge))
+        .route("/api/validate_og", get(api_validate_og))
         .route("/api/stream", get(api_stream))
         .route("/api/commander/live", get(api_commander_live))
         .route("/api/commander/notifications", get(api_commander_notifications))
