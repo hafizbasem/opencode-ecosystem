@@ -1,0 +1,8 @@
+{
+  "hostname": "127.0.0.1",
+  "port": 28894,
+  "password": "<SET_PASSWORD>",
+  "remote": {
+    "route": "4ce245c21a7a8618"
+  }
+}

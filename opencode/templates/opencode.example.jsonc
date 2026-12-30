@@ -1,0 +1,335 @@
+// AJAN ALTYAPI KITI v3.2.0 - profil: work (BASEMASKA)
+// Birincil model her zaman: GECICI FREE MODE: opencode-go/hy4-flash#xhigh (Go haftalik %100, ~3g9sa)
+// Bu dosya `ajanctl render` ile uretilir; elle duzenlemek yerine profiles/*.json degistirin.
+// "browse" MCP kaydini `browse install -a opencode` komutu kendisi ekler; "ajan" MCP shimi `07-controlplane.ps1` ile kurulur.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "operator",
+  "model": "opencode-go/hy4-flash",
+  "websearch": {
+    "provider": "exa"
+  },
+  "mcp": {
+    "servers": {
+      "windows": {
+        "type": "local",
+        "protocol": "2026-07-28",
+        "command": [
+          "C:\\Users\\BasemAska\\AppData\\Local\\Microsoft\\WinGet\\Packages\\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe\\uvx.exe",
+          "--python",
+          "3.14",
+          "windows-mcp@0.9.1",
+          "serve"
+        ],
+        "environment": {
+          "ANONYMIZED_TELEMETRY": "false",
+          "WINDOWS_MCP_SCREENSHOT_SCALE": "0.75",
+          "WINDOWS_MCP_MAX_IMAGE_SIZE": "1280x720"
+        },
+        "timeout": {
+          "startup": 45000,
+          "catalog": 30000,
+          "execution": 600000
+        }
+      },
+      "ajan": {
+        "type": "local",
+        "command": [
+          "C:\\Program Files\\nodejs\\node.exe",
+          "C:\\Users\\BasemAska\\AppData\\Local\\AjanInfra\\control-plane\\lib\\mcp-server.mjs"
+        ],
+        "environment": {
+          "AJAN_AGENTD_URL": "http://127.0.0.1:28900",
+          "AJAN_AGENT_ROOT_NAME": "AjanInfra"
+        },
+        "timeout": {
+          "startup": 15000,
+          "catalog": 15000,
+          "execution": 120000
+        }
+      },
+      "chrome_devtools": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "chrome-devtools-mcp@latest",
+          "--autoConnect"
+        ],
+        "timeout": {
+          "startup": 30000,
+          "catalog": 30000,
+          "execution": 120000
+        }
+      }
+    }
+  },
+  "permissions": [
+    {
+      "action": "*",
+      "resource": "*",
+      "effect": "allow"
+    }
+  ],
+  "plugins": [
+    "./plugins/ajan-guardian",
+    "./plugins/hajjbot-native"
+  ],
+  "policies": [
+    {
+      "action": "tool.use",
+      "resource": "read:*secrets*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*control-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*agent-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*opencode-password*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*openrouter-key*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.ssh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "grep:*secrets*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "grep:*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "grep:*.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "grep:*control-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "grep:*agent-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "grep:*opencode-password*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "grep:*openrouter-key*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "grep:*/.ssh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "glob:*secrets*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "glob:*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "glob:*.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "glob:*control-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "glob:*agent-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "glob:*opencode-password*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "glob:*openrouter-key*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "glob:*/.ssh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:*secrets*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:*.env*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:*control-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:*agent-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:*opencode-password*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:*openrouter-key*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_PowerShell:*secrets*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_PowerShell:*.env*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_PowerShell:*control-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_PowerShell:*agent-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_PowerShell:*opencode-password*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_PowerShell:*openrouter-key*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_FileSystem:*secrets*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_FileSystem:*.env*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_FileSystem:*control-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_FileSystem:*agent-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_FileSystem:*opencode-password*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_FileSystem:*openrouter-key*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_Registry:*secrets*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_Registry:*.env*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_Registry:*control-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_Registry:*agent-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_Registry:*opencode-password*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "windows_Registry:*openrouter-key*",
+      "effect": "deny"
+    }
+  ],
+  "providers": {
+    "openrouter": {
+      "env": [
+        "OPENROUTER_API_KEY"
+      ],
+      "body": {
+        "provider": {
+          "only": [
+            "google-vertex/global"
+          ],
+          "allow_fallbacks": false
+        }
+      }
+    }
+  }
+}

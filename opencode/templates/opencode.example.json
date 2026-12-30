@@ -1,0 +1,328 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode-go/hy4-flash#high",
+  "agents": {
+    "build": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "plan": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "general": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "explore": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "researcher": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "reviewer": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "title": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "summary": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "compaction": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "komutan": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "katilim": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "kasif": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "kopru": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "denetci": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "demirci-bld": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "radar": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "hicaz": {
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    }
+  },
+  "update": "auto",
+  "permissions": [
+    {
+      "action": "*",
+      "resource": "*",
+      "effect": "allow"
+    }
+  ],
+  "policies": [
+    {
+      "action": "provider.use",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "mcp.use",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "skill.use",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "websearch.use",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "integration.use",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "integration.connect",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "experimental.tool.auto",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "experimental.permission.save",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "experimental.server.pair",
+      "resource": "*",
+      "effect": "allow"
+    }
+  ],
+  "snapshots": true,
+  "formatter": true,
+  "lsp": true,
+  "tool_output": {
+    "max_lines": 20000,
+    "max_bytes": 1048576
+  },
+  "mcp": {
+    "servers": {
+      "browse": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\BasemAska\\.local\\bin\\browse.exe",
+          "mcp"
+        ],
+        "cwd": "C:\\Users\\BasemAska",
+        "pool": true,
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        }
+      },
+      "hajjbot": {
+        "type": "local",
+        "pool": true,
+        "command": [
+          "C:\\Users\\BasemAska\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+          "-X",
+          "utf8",
+          "-m",
+          "hajjbot.mcp_server"
+        ],
+        "cwd": "C:\\COMPUTERUSEAGENT\\whatsapp-groups",
+        "environment": {
+          "PYTHONPATH": "C:\\COMPUTERUSEAGENT\\whatsapp-groups\\src",
+          "HAJJBOT_ROOT": "C:\\COMPUTERUSEAGENT\\whatsapp-groups",
+          "PYTHONIOENCODING": "utf-8"
+        },
+        "timeout": {
+          "startup": 15000,
+          "catalog": 15000,
+          "execution": 60000
+        }
+      },
+      "hajjbot_rust": {
+        "type": "local",
+        "pool": true,
+        "command": [
+          "C:\\COMPUTERUSEAGENT\\whatsapp-groups\\rust\\target\\release\\hj.exe",
+          "mcp"
+        ],
+        "cwd": "C:\\COMPUTERUSEAGENT\\whatsapp-groups",
+        "environment": {
+          "HAJJBOT_ROOT": "C:\\COMPUTERUSEAGENT\\whatsapp-groups"
+        },
+        "timeout": {
+          "startup": 10000,
+          "catalog": 10000,
+          "execution": 45000
+        }
+      }
+    }
+  },
+  "websearch": {
+    "provider": "exa"
+  },
+  "compaction": {
+    "auto": true,
+    "background": true
+  },
+  "warming": {
+    "interval": "auto",
+    "duration": "30 minutes"
+  },
+  "automations": true,
+  "experimental": {
+    "todo": true,
+    "subagent_depth": 5,
+    "location_idle_timeout": false,
+    "session_tools": true,
+    "full_codemode": true,
+    "codemode_agents": true,
+    "codemode_wait": true,
+    "codemode_repl": true,
+    "codemode_vm": true,
+    "codemode_shell_timeout": true,
+    "machines": true,
+    "browser_stream_tunnel": true,
+    "mcp_apps": true,
+    "env_secrets": true,
+    "model_promotions": true,
+    "model_speeds": true
+  }
+}
