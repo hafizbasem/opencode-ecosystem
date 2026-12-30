@@ -407,6 +407,30 @@ def goal_text(st):
     return f"{new}/{target} (kalan {remaining})"
 
 
+def _retry_queue_stats():
+    """K-86 v9.5: Live WA-DOGRULA modal queue & cooldown telemetry for accurate mobile status reports."""
+    rq_p = config.ROOT / "data" / "transient_retry_queue.json"
+    rl_p = config.ROOT / "data" / "wa_modal_rl_state.json"
+    total = 0
+    try:
+        if rq_p.exists():
+            arr = json.loads(rq_p.read_text(encoding="utf-8"))
+            if isinstance(arr, list):
+                total = len(arr)
+    except Exception:
+        pass
+    rl_rem_min = 0
+    try:
+        if rl_p.exists():
+            obj = json.loads(rl_p.read_text(encoding="utf-8"))
+            rem_ms = int(obj.get("cooldown_until_ms") or 0) - int(time.time() * 1000)
+            if rem_ms > 0:
+                rl_rem_min = max(1, (rem_ms + 59999) // 60000)
+    except Exception:
+        pass
+    return {"retry_total": total, "modal_rl_rem_min": rl_rem_min}
+
+
 def _explain_guard(conn, g):
     if g.get("paused"):
         return "Duraklatıldı (wa.ps1 resume bekleniyor)"
@@ -420,12 +444,21 @@ def _explain_guard(conn, g):
         return f"Katılım denemesi sürüyor (kilit {rem} sn)"
     if g.get("reason") == "wait":
         return f"Hız aralığı: {g.get('wait_seconds', 0)} sn sonra uygun"
-    return "Sıradaki tetikte deneme yapılacak"
+    c = g.get("counts") or {}
+    rqs = _retry_queue_stats()
+    if int(c.get("pendingCheck", 0) or 0) == 0:
+        if rqs["modal_rl_rem_min"] > 0:
+            return f"WA-DOGRULA modal soğuması ({rqs['modal_rl_rem_min']} dk) · {rqs['retry_total']} kod bekliyor"
+        if rqs["retry_total"] > 0:
+            return f"WA-DOGRULA kuyruğu eritiyor ({rqs['retry_total']} kod · 6 dk/4-kod)"
+        return "Yeni TR grup keşfi sürüyor"
+    return "Sıradaki tetikte katılım denemesi yapılacak"
 
 
 def _status_message(conn, st, g):
     c = g.get("counts") or {}
     now_s = _now().strftime("%H:%M")
+    rqs = _retry_queue_stats()
     last = _last_attempt_row(conn)
     if last:
         last_txt = f"{last['outcome']} — {(last['name'] or '(isimsiz)')[:45]} ({str(last['ts'])[11:19]})"
@@ -438,11 +471,16 @@ def _status_message(conn, st, g):
         mm = re.search(r"->\s*([a-z_]+)\s*[—-]\s*(.*)$", er["message"] or "")
         if mm:
             recent.append(f"{mm.group(1)}: {mm.group(2)[:38]} ({str(er['ts'])[11:19]})")
+    today_ro = conn.execute(
+        "SELECT COUNT(*) FROM attempts WHERE outcome='joined_readonly' AND substr(ts,1,10)=?",
+        (_now().strftime("%Y-%m-%d"),),
+    ).fetchone()[0]
     lines = [
-        f"📊 HajjBot durum — {now_s}",
-        f"Sohbet açık: {c.get('joinedChat', 0)} | İstek bekleyen: {c.get('requested', 0)} | Kuyruk: {c.get('pendingCheck', 0)} doğrulanmış, {c.get('unchecked', 0)} doğrulanmamış",
-        f"Bugün sohbet açık katılım: {_today_joined(conn)} | Otomatik kullanım: {g.get('used', 0)}/{g.get('cap', 0)} (kalan {g.get('cap_remaining', 0)})",
-        f"Yeni hedef: {goal_text(st)} | Son işlem: {last_txt}",
+        f"📊 HajjBot v9.5 Durum — {now_s}",
+        f"Katılım: {c.get('joinedChat', 0)} açık · {c.get('joinedReadonly', 0)} salt-okunur · {c.get('requested', 0)} istek",
+        f"Kuyruk: {c.get('pendingCheck', 0)} hazır TR · {rqs['retry_total']} doğrulama kuyruğunda (WA-DOGRULA)",
+        f"Bugün: {_today_joined(conn)} açık / {today_ro} salt-okunur · Kota: {g.get('used', 0)}/{g.get('cap', 0)} (kalan {g.get('cap_remaining', 0)})",
+        f"Son işlem: {last_txt}",
         ("Son hareketler: " + " | ".join(recent[:2]))
         if recent
         else "Son hareketler: kayıt yok",
@@ -453,7 +491,9 @@ def _status_message(conn, st, g):
 
 def _celebration_message(conn, st, g, row):
     c = g.get("counts") or {}
-    code = row["code"]
+    code = str(row["code"] or "")
+    # K-88 v9.5: NEVER print raw 22-char invite code/link in WhatsApp celebration channel!
+    masked_code = f"****{code[-6:]}" if len(code) > 6 else "****"
     name = row["name"] or "(isimsiz)"
     ts = str(row["ts"] or "")
     hhmm = ts[11:19] if len(ts) >= 19 else ts
@@ -465,8 +505,7 @@ def _celebration_message(conn, st, g, row):
     lines = [
         "🎉 Tebrikler! Yeni sohbet açık gruba katılım sağlandı.",
         f"Grup: {name}",
-        f"Kod: {code}",
-        f"Link: https://chat.whatsapp.com/{code}",
+        f"Kod: {masked_code}",
         f"Zaman: {hhmm} | Süre: {dur_txt} | Durum: joined (sohbet kutusu doğrulandı)",
         f"Güncel: sohbet açık {c.get('joinedChat', 0)} | istek bekleyen {c.get('requested', 0)} | kuyruk {c.get('pendingCheck', 0)} doğrulanmış, {c.get('unchecked', 0)} doğrulanmamış",
         f"Bugün sohbet açık katılım: {_today_joined(conn)} | Otomatik kullanım: {g.get('used', 0)}/{g.get('cap', 0)} | Yeni hedef: {new}/{target} (kalan {kalan})",
@@ -1071,9 +1110,20 @@ def _check_and_queue_alerts(conn, st, g, now):
         alerts.append(f"⛔ Limit molası aktif -> {g.get('stop_until')}")
     val_alarm = db.get_state(conn, "validate_alarm", None)
     if isinstance(val_alarm, dict) and val_alarm.get("active"):
-        alerts.append(
-            "⚠️ " + str(val_alarm.get("message") or "Doğrulama geçici hata sıçraması")
-        )
+        # K-85 v9.5: Auto-expire stale validate_alarm after 2h OR when unchecked == 0 (ends 30-min HTTP 429=3 spam!)
+        c = g.get("counts") or {}
+        va_at = config.parse_iso(val_alarm.get("at")) if val_alarm.get("at") else None
+        is_stale = (va_at is not None and (now - va_at).total_seconds() > 7200) or int(c.get("unchecked", 0) or 0) == 0
+        if is_stale:
+            val_alarm["active"] = False
+            val_alarm["auto_cleared_at"] = _iso(now)
+            val_alarm["clear_reason"] = "k85_v95_ttl_or_unchecked_zero"
+            db.set_state(conn, "validate_alarm", val_alarm)
+            conn.commit()
+        else:
+            alerts.append(
+                "⚠️ " + str(val_alarm.get("message") or "Doğrulama geçici hata sıçraması")
+            )
     if not alerts:
         return None
     sig = "|".join(alerts)
@@ -1081,7 +1131,8 @@ def _check_and_queue_alerts(conn, st, g, now):
     last_at = (
         config.parse_iso(st.get("last_alert_at")) if st.get("last_alert_at") else None
     )
-    if sig == last_sig and last_at and (now - last_at).total_seconds() < 1800:
+    # K-85 v9.5: Dedupe identical alert for 4 hours (14400s instead of 1800s!)
+    if sig == last_sig and last_at and (now - last_at).total_seconds() < 14400:
         return None
     st["last_alert_sig"] = sig
     st["last_alert_at"] = _iso(now)
@@ -1156,8 +1207,8 @@ def sync(conn):
             queued.append(item)
         st["last_notified_attempt_id"] = int(r["id"])
 
-    # periyodik durum mesajı -> status kanali (auto_periodic=True damgali!)
-    interval = int(st.get("status_interval_seconds", 180) or 180)
+    # K-86 v9.5: periyodik durum mesajı -> status kanali (en az 25 dk = 1500 sn aralik, cift gonderim yok!)
+    interval = max(1500, int(st.get("status_interval_seconds", 1800) or 1800))
     last_s = st.get("last_status_at")
     last_dt = config.parse_iso(last_s) if last_s else None
     if (not last_dt) or ((now - last_dt).total_seconds() >= interval):

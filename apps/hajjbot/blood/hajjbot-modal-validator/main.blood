@@ -75,14 +75,25 @@ pub fn modal_pace_safe(batch_size: i32, interval_min: i32) -> bool {
     batch_size >= 1 && batch_size <= 4 && interval_min >= 6
 }
 
+// K-80 v9.5 Poison-Pill Immunity: single malformed/try-again code NEVER triggers global RL!
+pub fn is_global_modal_rl(hard_rl: bool, consecutive_soft_fails: i32) -> bool {
+    hard_rl || consecutive_soft_fails >= 3
+}
+
+// K-80B v9.5 Quarantine Proof: non-22-char codes OR >=2 modal failures MUST be quarantined immediately!
+pub fn should_quarantine_code(code_len: i32, fail_count: i32) -> bool {
+    code_len != 22 || fail_count >= 2
+}
+
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    let lease = acquire_modal_lease(90)
+    let lease = acquire_modal_lease(95)
     let clean = release_modal_lease(move lease)
     let v = judge_modal(ModalSignal { state_code: 1, tr_pure: true, already_in_db_shield: false })
     let cd = circuit_429_cooldown_sec(4)
     let pace_ok = modal_pace_safe(4, 6)
-    let ok = clean && (v is .PendingCheckTR) && cd == 21600 && pace_ok
-    std.sys.Stdio.write_out("{\"ok\":true,\"pkg\":\"hajjbot_modal_validator\",\"v\":\"9.0.0\",\"verified\":${ok},\"cooldown_cap\":${cd}}\n")?
+    let poison_ok = !is_global_modal_rl(false, 1) && is_global_modal_rl(false, 3) && should_quarantine_code(23, 0) && !should_quarantine_code(22, 1)
+    let ok = clean && (v is .PendingCheckTR) && cd == 21600 && pace_ok && poison_ok
+    std.sys.Stdio.write_out("{\"ok\":true,\"pkg\":\"hajjbot_modal_validator\",\"v\":\"9.5.0\",\"verified\":${ok},\"cooldown_cap\":${cd}}\n")?
 }
 
 test "linear_modal_lease_enforces_zero_tabs_and_clean_release" {
@@ -110,4 +121,15 @@ test "modal_pace_bounds_prevent_rate_limit" {
     assert modal_pace_safe(3, 6)
     assert !modal_pace_safe(6, 4)
     assert !modal_pace_safe(5, 6)
+}
+
+test "poison_pill_immunity_and_strict_22_char_quarantine" {
+    assert !is_global_modal_rl(false, 1)
+    assert !is_global_modal_rl(false, 2)
+    assert is_global_modal_rl(false, 3)
+    assert is_global_modal_rl(true, 0)
+    assert should_quarantine_code(23, 0)
+    assert should_quarantine_code(21, 0)
+    assert should_quarantine_code(22, 2)
+    assert !should_quarantine_code(22, 1)
 }

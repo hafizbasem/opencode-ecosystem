@@ -392,8 +392,7 @@ fn extract_hop2_bio_links(html: &str) -> Vec<String> {
     out
 }
 
-/// K-72 FIX: Require Turkish Islamic page-context signal BEFORE extracting codes from a bio-hopper page
-/// so bulk spam/foreign pages can NEVER flood `transient_retry_queue.json`!
+/// K-84B v9.5: Require >=2 distinct Turkish Islamic signals + Turkish context BEFORE extracting codes!
 fn has_tr_islamic_page_signal(text: &str) -> bool {
     let low = text.to_lowercase();
     let tr_islamic = [
@@ -403,7 +402,8 @@ fn has_tr_islamic_page_signal(text: &str) -> bool {
         "ehad", "sohbet grubu", "dua grubu", "imam hatip", "semerkand", "ismailağa",
     ];
     let tr_geo = ["türkiye", "turkiye", "grubu", "grupları", "gruplari", "katıl", "katil", "sohbet", "dersi", "duyuru", "istanbul", "ankara", "konya", "bursa"];
-    tr_islamic.iter().any(|k| low.contains(k)) && tr_geo.iter().any(|g| low.contains(g))
+    let islamic_hits = tr_islamic.iter().filter(|k| low.contains(**k)).count();
+    islamic_hits >= 2 && tr_geo.iter().any(|g| low.contains(g))
 }
 
 /// Motor 7: Consume `hop_url_queue.jsonl`, fetch via BoringSSL `/fetch_batch` (depth 1 + depth 2), ingest clean TR!

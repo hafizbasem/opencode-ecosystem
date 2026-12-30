@@ -79,6 +79,11 @@ pub fn default_seed_channels() -> Vec<&'static str> {
         "dinibilgiler", "islamiyet", "muslumanlar", "islamkitaplari", "dini_paylasimlar",
         "namazvakti", "sabahnamazi", "ramazanayi", "cumasohbeti", "hikmetlisozler",
         "whatsappgruplari", "islamiwhatsapp", "trwhatsappgruplari", "dinigruplar",
+        // K-84B v9.5 Fresh TR Islamic / Umre / DHBT / Hatim / Tasavvuf Telegram Seeds
+        "diyanetisleri", "diyanetgenclik", "kuranhalkasi", "onlinehatim", "hanimlarhatim",
+        "dhbthazirlik", "mbstshazirlik", "dkabdersleri", "imamhatipgenclik", "umrehizmeti",
+        "mekkemedinecanli", "islamisohbetgrubu", "tecvidvekurandersleri", "risaleinurdersi",
+        "ehadgenelmerkez",
     ]
 }
 

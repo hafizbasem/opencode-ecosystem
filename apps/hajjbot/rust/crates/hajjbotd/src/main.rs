@@ -109,8 +109,8 @@ const COCKPIT_HTML: &str = r#"<!DOCTYPE html>
 <body>
 <header>
   <div>
-    <h1 style="margin:0;font-size:20px;">🚀 HajjBot v9.0 ZERO-BOTTLENECK TURBO-JOIN · 43 RUST CRATES × 15 BLOOD PKGS × 88 MCP</h1>
-    <div class="sub">Rust 1.101.0 (43 Crates · 88 MCP Tools · Tier-0 ROI Modal Validator · XBASEMX Peer OG Offload · 2000-Cap Smart Queue · TR-Pure YouTube & BioHopper) × Blood v0.0.26 (15 Formal Pkgs) × OpenCode v2.6.6</div>
+    <h1 style="margin:0;font-size:20px;">🚀 HajjBot v9.5 ZERO-POISON · FULL-CHANNEL · 43 RUST CRATES × 15 BLOOD PKGS × 88 MCP</h1>
+    <div class="sub">Rust 1.101.0 (43 Crates · 88 MCP Tools · Strict 22-Char Poison-Immune Modal · Global HTTP Pacing · XBASEMX Peer Offload) × Blood v0.0.26 (15 Formal Pkgs) × OpenCode v2.6.6</div>
   </div>
   <div><span id="sseBadge" class="badge">SSE CONNECTING...</span></div>
 </header>

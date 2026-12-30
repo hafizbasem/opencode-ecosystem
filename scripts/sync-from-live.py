@@ -315,6 +315,7 @@ def main() -> int:
         "PLAN-v8.0-APEX-OMNI-DISCOVERY-15X.md",
         "DENETIM-6SAAT-VE-PLAN-v8.5.md",
         "DENETIM-1007-VE-PLAN-v9.0.md",
+        "DENETIM-1148-VE-PLAN-v9.5.md",
         "CANLI-KUSURLAR-VE-IYILESTIRME-PLANI-v5.0.md",
     ]
     plan_count = 0

@@ -31,7 +31,65 @@ const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (
 const CIRCUIT_PATH: &str = r"C:\COMPUTERUSEAGENT\whatsapp-groups\data\wa_http_429_circuit.json";
 const RETRY_QUEUE_PATH: &str = r"C:\COMPUTERUSEAGENT\whatsapp-groups\data\transient_retry_queue.json";
 const XBASEMX_VALIDATE_URL: &str = "http://100.x.x.x:8766/api/validate_og";
+const PACING_LOCK_PATH: &str = r"C:\COMPUTERUSEAGENT\whatsapp-groups\data\wa_http_pacing.lock";
+const PACING_TS_PATH: &str = r"C:\COMPUTERUSEAGENT\whatsapp-groups\data\wa_http_last_req.txt";
+const POISON_QUARANTINE_PATH: &str = r"C:\COMPUTERUSEAGENT\whatsapp-groups\logs\poison_codes_quarantine.jsonl";
 const RETRY_QUEUE_MAX_CAP: usize = 2000;
+const GLOBAL_HTTP_MIN_GAP_MS: i64 = 2200;
+
+/// K-83 v9.5: Cross-process global HTTP pacing lock (>=2.2s gap across all parallel Rust discovery workers)
+/// so once BASEMASKA's IP heals at 14:00, parallel workers NEVER hammer chat.whatsapp.com back into 429!
+async fn enforce_global_http_pacing() {
+    let wait_ms: u64 = tokio::task::spawn_blocking(|| {
+        use fs4::fs_std::FileExt;
+        let Ok(lock_f) = std::fs::OpenOptions::new()
+            .create(true)
+            .read(true)
+            .write(true)
+            .open(PACING_LOCK_PATH)
+        else {
+            return 0u64;
+        };
+        let _ = lock_f.lock_exclusive();
+        let now_ms = Utc::now().timestamp_millis();
+        let last_ms = std::fs::read_to_string(PACING_TS_PATH)
+            .ok()
+            .and_then(|s| s.trim().parse::<i64>().ok())
+            .unwrap_or(0);
+        let diff = now_ms - last_ms;
+        let sleep_ms = if diff < GLOBAL_HTTP_MIN_GAP_MS {
+            (GLOBAL_HTTP_MIN_GAP_MS - diff) as u64
+        } else {
+            0
+        };
+        let next_ts = now_ms + (sleep_ms as i64);
+        let _ = std::fs::write(PACING_TS_PATH, next_ts.to_string());
+        let _ = lock_f.unlock();
+        sleep_ms
+    })
+    .await
+    .unwrap_or(0);
+    if wait_ms > 0 {
+        tokio::time::sleep(Duration::from_millis(wait_ms.min(4000))).await;
+    }
+}
+
+fn log_poison_quarantine(code: &str, reason: &str) {
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(POISON_QUARANTINE_PATH)
+    {
+        use std::io::Write;
+        let rec = serde_json::json!({
+            "ts": Utc::now().to_rfc3339(),
+            "code_masked": MaskedInviteCode::new(code).masked(),
+            "code_len": code.len(),
+            "reason": reason,
+        });
+        let _ = writeln!(f, "{rec}");
+    }
+}
 
 /// K-72 / K-73: Thompson-Bandit ROI Tiering (0=Highest TR ROI, 1=Medium TR, 2=Low-ROI bulk).
 pub fn source_roi_tier(source: &str) -> u8 {
@@ -327,6 +385,8 @@ struct TransientRetryItem {
     hint: String,
     attempts: u32,
     queued_at: String,
+    #[serde(default)]
+    modal_fails: u32,
 }
 
 fn archive_whatsapp_channels(raw_text: &str, source: &str) {
@@ -454,12 +514,13 @@ pub async fn smart_ingest_text(
     let mut microlink_budget: usize = if is_microlink_exhausted() { 0 } else if apply { 3 } else { 1 };
     let mut microlink_failed = microlink_budget == 0;
     let mut xbasemx_failed = false;
+    // K-83 v9.5: Cap direct HTTP probes to at most 5 per run (rest gently queued!) so BASEMASKA IP stays healed!
+    let mut direct_http_budget: usize = if apply { 5 } else { 2 };
 
     for (idx, code) in fresh_codes.into_iter().enumerate() {
-        if !circuit_open {
-            if idx > 0 {
-                tokio::time::sleep(Duration::from_millis(650)).await;
-            }
+        if !circuit_open && direct_http_budget > 0 {
+            direct_http_budget -= 1;
+            enforce_global_http_pacing().await;
             let (st, title, desc, transient) = validate_code_http(&client, &code).await;
             if st == 429 {
                 trip_429_circuit("direct_http_429");
@@ -551,6 +612,7 @@ pub async fn smart_ingest_text(
                     hint: hint.to_string(),
                     attempts: 1,
                     queued_at: now_iso.clone(),
+                    modal_fails: 0,
                 });
                 continue;
             }
@@ -1141,28 +1203,41 @@ pub fn ingest_verified_modal_items(
     let mut skipped_errors = 0usize;
     let mut accepted_items = Vec::new();
     let mut settled_codes: HashSet<String> = HashSet::new();
+    let mut failed_modal_codes: HashSet<String> = HashSet::new();
 
     for it in items {
         let code = it.code.trim().to_string();
         if !MaskedInviteCode::new(&code).is_valid() {
+            // K-80/K-80B: Non-22-char poison code MUST be purged from retry queue immediately!
+            settled_codes.insert(code.clone());
+            if apply {
+                log_poison_quarantine(&code, "invalid_length_not_22");
+            }
             skipped_errors += 1;
             continue;
         }
         let st_low = it.modal_state.trim().to_ascii_lowercase();
-        if st_low == "error" || st_low == "timeout" || st_low == "rate_limited" {
+        if st_low == "rate_limited" {
+            // True global rate limit -> leave untouched in queue
+            skipped_errors += 1;
+            continue;
+        }
+        if st_low == "error" || st_low == "timeout" {
+            // K-80: Track consecutive modal errors/timeouts -> quarantine after 2 failures so ZERO poison loops!
+            failed_modal_codes.insert(code.clone());
             skipped_errors += 1;
             continue;
         }
         settled_codes.insert(code.clone());
-        let src = if it.source.trim().is_empty() { "wa-modal-v85" } else { it.source.trim() };
+        let src = if it.source.trim().is_empty() { "wa-modal-v95" } else { it.source.trim() };
         let title = decode_html_entities_full(it.modal_title.trim()).trim().to_string();
         let masked = MaskedInviteCode::new(&code).masked();
         let url = format!("https://chat.whatsapp.com/{code}");
 
         let (status, lang, note) = match st_low.as_str() {
-            "expired" => {
+            "expired" | "invalid_or_reset" => {
                 routed_expired += 1;
-                ("expired", "tr", "wa_modal_v85:expired".to_string())
+                ("expired", "tr", format!("wa_modal_v95:{st_low}"))
             }
             "already_member" => {
                 routed_already_member += 1;
@@ -1238,7 +1313,7 @@ pub fn ingest_verified_modal_items(
         }
     }
 
-    // Remove settled codes from `transient_retry_queue.json`!
+    // K-80 v9.5: Remove settled codes, non-22-char poison pills, AND increment/quarantine >=2 modal failures!
     let mut retry_queue_removed = 0usize;
     let mut retry_queue_remaining = 0usize;
     let rq_path = std::path::Path::new(RETRY_QUEUE_PATH);
@@ -1246,10 +1321,23 @@ pub fn ingest_verified_modal_items(
         && let Ok(mut rq) = serde_json::from_str::<Vec<TransientRetryItem>>(&raw)
     {
         let before = rq.len();
-        rq.retain(|x| !settled_codes.contains(&x.code));
+        let mut modified = false;
+        for item in &mut rq {
+            if failed_modal_codes.contains(&item.code) {
+                item.modal_fails = item.modal_fails.saturating_add(1);
+                modified = true;
+                if item.modal_fails >= 2 {
+                    settled_codes.insert(item.code.clone());
+                    if apply {
+                        log_poison_quarantine(&item.code, "modal_fails_ge_2");
+                    }
+                }
+            }
+        }
+        rq.retain(|x| !settled_codes.contains(&x.code) && MaskedInviteCode::new(&x.code).is_valid());
         retry_queue_remaining = rq.len();
         retry_queue_removed = before.saturating_sub(retry_queue_remaining);
-        if apply && retry_queue_removed > 0 {
+        if apply && (retry_queue_removed > 0 || modified) {
             if let Ok(txt) = serde_json::to_string_pretty(&rq) {
                 let _ = std::fs::write(rq_path, txt);
             }
@@ -1257,12 +1345,12 @@ pub fn ingest_verified_modal_items(
     }
 
     if apply && accepted_tr > 0 {
-        signal_eligible_push(accepted_tr, "wa-modal-v85");
+        signal_eligible_push(accepted_tr, "wa-modal-v95");
     }
 
     Ok(ModalIngestReport {
         ok: true,
-        engine: "rust-v8.5-wa-modal-ingestor".into(),
+        engine: "rust-v9.5-wa-modal-poison-immune".into(),
         apply,
         processed: items.len(),
         accepted_tr,

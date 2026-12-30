@@ -1,5 +1,13 @@
 # 📜 Değişiklik Günlüğü (`CHANGELOG.md`)
 
+## `v9.5.0` — `ZERO-POISON · FULL-CHANNEL · MULTI-ENGINE TURBO-BREAKOUT` (`2026-12-30`)
+- **`K-80` & `K-80B` (P0):** Zehir-kod (23–26 karakter yapışık sohbet zaman damgalı kodlar) sonsuz `modal_rl_cooldown` kilidi tamamen kırıldı! `hajjbot-types` & `hajjbot-parse` kesin `22` karakter kuralına geçirildi (`fast_scan_bytes` 22-karakter kırpma + `MaskedInviteCode::normalize_22`); `wa_web_modal_validator.js v9.5` `HARD_RATE_RE` vs `SOFT_TRY_AGAIN_RE` (`>= 3` ardışık geçerli 22-karakter kod eşiği) ayrımı eklendi; `hajjbot-smart-ingest` zehir-kod karantinası (`logs/poison_codes_quarantine.jsonl`); `TARAYICI-WA v9.5` kesin `{22}` regex; Blood `#15` `is_global_modal_rl` + `should_quarantine_code` (**`47/47` VM PASS, `0` lint**).
+- **`K-82` (P1):** `liste.py::export_lists_incremental()` gerçek `lists/link-kayit-defteri.csv` yazımına bağlandı → **`lists_drift: 359 → 0`** ve **`DENEY` E2E Simülasyonu `8/8` (`100%`)**!
+- **`K-83` (P1):** `hajjbot-smart-ingest` içine süreçler-arası **`fs4` global HTTP hız kilidi** (`data/wa_http_pacing.lock`, `>= 2200 ms` aralık, en fazla `5` doğrudan HTTP probu/tur) eklendi.
+- **`K-84B` (P1):** `hajjbot-bio-hopper` `>= 2` belirgin TR İslami sinyal kuralı + `hajjbot-telegram-graph` 15 taze Türkçe İslami Telegram tohum kanalı.
+- **`K-85` & `K-86` (P1):** `comptia.py` bayat `validate_alarm` (`> 2 sa` veya `unchecked == 0`) otomatik temizliği + `4 sa` (`14400 sn`) uyarı tekilleştirme (30 dk'lık `HTTP 429=3` spamı bitti!); durum mesajına canlı `WA-DOGRULA` kuyruk telemetrisi + en az `25 dk` periyodik aralık eklendi.
+- **`K-87` & `K-88` & `K-89` (P2):** `[OMNISCOUT v9.5]` canlı kuyruk telemetrisi, `HajjBot · Katılımlar` davet kodu maskeleme (`****SON6`, sıfır ham kod sızıntısı), `HajjBot · Komut` v9.5 rehberi ve **42-kapılı `scripts/qa-v95.ps1` (`42/42 PASS`)**!
+
 ## `v9.0.0` — `ZERO-BOTTLENECK TURBO-JOIN` (`2026-12-30`)
 - **`K-72` (P0):** `transient_retry_queue` kapasitesi `600 → 2000` yükseltildi, ROI-öncelikli tahliye + kaynak koruma (`drain_transient_retry_queue` açık devrede `0` sürtünme & orijinal kaynak koruma) + `bio-hopper` TR İslami sayfa sinyali & `12` kod/tur tavanı.
 - **`K-73` (P0):** `WA-DOGRULA v9.0` — `4` kod / `6` dk, `4,2 sn` tıklama aralığı, `18 dk` deterministik modal soğuma, 3-kademeli Tier-0 ROI sıralama + Blood `#15` `modal_pace_safe(4,6)` (`46/46` VM testi, `0` lint).

@@ -1208,7 +1208,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-actor"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1217,7 +1217,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-analytics-duck"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1228,7 +1228,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-bandit-v7"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1240,7 +1240,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-bio-hopper"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1257,7 +1257,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-brain"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "csv",
@@ -1271,7 +1271,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-cdp"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -1280,7 +1280,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-cli"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1328,7 +1328,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-core"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1346,7 +1346,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-db"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1362,7 +1362,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-deep-crawl"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1379,7 +1379,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-discovery"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1398,7 +1398,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-events"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1411,7 +1411,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-hygiene"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1422,7 +1422,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-jina-archive"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1438,7 +1438,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-lexicon"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1447,7 +1447,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-mcp"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "hajjbot-analytics-duck",
@@ -1494,7 +1494,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-mcp-app"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "hajjbot-db",
  "hajjbot-types",
@@ -1505,7 +1505,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-mission-dag"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1520,7 +1520,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-nextjs-dir"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1536,7 +1536,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-nexus"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1549,7 +1549,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-omni-bridge"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1567,7 +1567,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-opencode-sse"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1578,7 +1578,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-parse"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "aho-corasick",
  "serde",
@@ -1586,7 +1586,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-pulse-push"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1601,7 +1601,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-query-mutator"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1614,7 +1614,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-security"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "chrono",
  "hajjbot-types",
@@ -1627,7 +1627,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-sitemap-rss"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1643,10 +1643,11 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-smart-ingest"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
+ "fs4 0.13.1",
  "futures-util",
  "hajjbot-db",
  "hajjbot-lexicon",
@@ -1663,7 +1664,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-sovereign-os"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1676,7 +1677,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-telegram-graph"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1693,7 +1694,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-tui-hud"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "hajjbot-db",
@@ -1706,7 +1707,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-types"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "schemars",
  "serde",
@@ -1715,7 +1716,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-uia-dxgi"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1727,7 +1728,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-vec"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "petgraph",
  "serde",
@@ -1736,7 +1737,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-vision"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "hajjbot-parse",
@@ -1747,7 +1748,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-wasm"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "parking_lot 0.12.5",
@@ -1758,7 +1759,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-win"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -1767,7 +1768,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-worker"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -1784,7 +1785,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-wreq-spider"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1801,7 +1802,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-xray"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1815,7 +1816,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-youtube-deep"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1832,7 +1833,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-youtube-miner"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1849,7 +1850,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbotd"
-version = "9.0.0"
+version = "9.5.0"
 dependencies = [
  "anyhow",
  "axum",

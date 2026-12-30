@@ -74,7 +74,8 @@ fn foreign_ac() -> &'static AhoCorasick {
 
 fn is_valid_code(s: &str) -> bool {
     let b = s.as_bytes();
-    if b.len() < 14 || b.len() > 24 {
+    // K-80B v9.5: Strictly 22-char canonical WhatsApp invite codes (eliminates 21/23/24-char poison pills!)
+    if b.len() != 22 {
         return false;
     }
     let mut has_up = false;
@@ -111,6 +112,10 @@ pub fn fast_scan_bytes(input: &str) -> FastScanResult {
             let mut end = start;
             while end < bytes.len() && bytes[end].is_ascii_alphanumeric() {
                 end += 1;
+            }
+            // K-80B v9.5: Clamp glued 23-24 char timestamps/words back to canonical 22-char code!
+            if end.saturating_sub(start) >= 22 && end.saturating_sub(start) <= 26 {
+                end = start + 22;
             }
             let code = &input[start..end];
             if is_valid_code(code) && seen_g.insert(code) {

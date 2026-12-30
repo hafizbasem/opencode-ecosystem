@@ -15,7 +15,7 @@ const CLICK_SPACING_MS = 4200;
 const LEASE_SEC = 65;
 const T0 = Date.now();
 const st = {
-  v: "v9.0",
+  v: "v9.5",
   at: new Date().toISOString(),
   batch_size: 0,
   validated: 0,
@@ -273,8 +273,13 @@ if (!(await openLinkChat())) {
   return await finish();
 }
 
-// 6) Send ONE single-line space-separated batch message (NO \n so insertText never splits/submits early!)
-const batchMsg = "[DOGRULA v9.0] " + cands.map(function (c) { return "https://chat.whatsapp.com/" + c.code; }).join(" ");
+// 6) Send ONE single-line space-separated batch message (strictly 22-char codes only!)
+const validCands = cands.filter(function (c) { return c && String(c.code || "").length === 22; });
+if (validCands.length === 0) {
+  st.skip = "no_valid_22char_codes";
+  return await finish();
+}
+const batchMsg = "[DOGRULA v9.5] " + validCands.map(function (c) { return "https://chat.whatsapp.com/" + c.code; }).join(" ");
 const insRes = await ev("(() => { const el=document.querySelector('#main footer [data-testid=\"conversation-compose-box-input\"], #main footer [contenteditable=\"true\"]'); if(!el) return 'NO_CE'; el.focus(); const ok=document.execCommand('insertText',false," + JSON.stringify(batchMsg) + "); return ok ? 'OK' : 'FAIL'; })()");
 if (insRes !== "OK") {
   st.skip = "insert_failed:" + String(insRes);
@@ -285,13 +290,19 @@ try { await tools.browse.press({ tab: TAB, key: "Enter" }); } catch (e) { st.ski
 await nap(1100);
 
 // 7) Click each link in-chat & inspect authenticated WebSocket modal preview!
-const ERR_RE = /was reset|link (?:is |was )?(?:invalid|expired|revoked|reset)|invite link (?:is |was )?(?:invalid|expired|revoked|reset)|couldn't find|couldn't join|no longer|can't join|cannot join|was removed|not available|expired|geçersiz|sıfırlandı|bulunamadı/i;
-const RATE_RE = /too many|try again later|banned|rate limit|çok fazla/i;
+// K-80 v9.5 POISON-PILL IMMUNITY:
+//   - HARD_RATE_RE = true global rate limit (18 min cooldown)
+//   - SOFT_TRY_AGAIN_RE = single malformed/deleted code ("Couldn't join this group. Please try again later.") -> marks `invalid_or_reset` & purges!
+//     Only triggers global cooldown (12 min) if >=3 consecutive valid 22-char codes ALL return SOFT_TRY_AGAIN_RE!
+const ERR_RE = /was reset|link (?:is |was )?(?:invalid|expired|revoked|reset)|invite link (?:is |was )?(?:invalid|expired|revoked|reset)|couldn't find|no longer|can't join|cannot join|was removed|not available|expired|geçersiz|sıfırlandı|bulunamadı/i;
+const HARD_RATE_RE = /too many requests|rate limit|temporarily banned|banned|çok fazla istek|çok fazla deneme/i;
+const SOFT_TRY_AGAIN_RE = /couldn't join this group\.?\s*please try again later|please try again later|tekrar deneyin/i;
 const verified = [];
+let consecutiveSoftFails = 0;
 
-for (let i = 0; i < cands.length; i++) {
+for (let i = 0; i < validCands.length; i++) {
   if (Date.now() - T0 > 75000) break;
-  const cand = cands[i];
+  const cand = validCands[i];
   // Ensure we're still on LINK chat (previous already_member redirect may have switched chats!)
   const sPre = await readWaState();
   if (sPre.pop) await closeModalSafely();
@@ -348,27 +359,41 @@ for (let i = 0; i < cands.length; i++) {
       const mm = txt.match(/(\d[\d,\.]*)\s*(?:participants?|members?|katılımcı|üye)/i) || txt.match(/\s\+(\d[\d,\.]*)(?:\s|$)/);
       if (mm) mCount = parseInt(mm[1].replace(/[,\.]/g, ""), 10) || null;
 
-      if (RATE_RE.test(txt)) {
+      if (HARD_RATE_RE.test(txt)) {
         await closeModalSafely();
         outcome = { code: cand.code, modal_state: "rate_limited", modal_title: title, member_count: mCount, source: cand.source, modal_text: txt.slice(0, 220) };
         break;
       }
+      if (SOFT_TRY_AGAIN_RE.test(txt)) {
+        await closeModalSafely();
+        consecutiveSoftFails++;
+        if (consecutiveSoftFails >= 3) {
+          outcome = { code: cand.code, modal_state: "rate_limited", modal_title: title, member_count: mCount, source: cand.source, modal_text: "3x_soft_try_again:" + txt.slice(0, 180) };
+        } else {
+          outcome = { code: cand.code, modal_state: "invalid_or_reset", modal_title: title, member_count: mCount, source: cand.source, modal_text: txt.slice(0, 220) };
+        }
+        break;
+      }
       if (ERR_RE.test(txt)) {
+        consecutiveSoftFails = 0;
         await closeModalSafely();
         outcome = { code: cand.code, modal_state: "expired", modal_title: title, member_count: mCount, source: cand.source, modal_text: txt.slice(0, 220) };
         break;
       }
       if (hasBtn(/join community|view community|topluluğa katıl/i) || /join community/i.test(txt)) {
+        consecutiveSoftFails = 0;
         await closeModalSafely();
         outcome = { code: cand.code, modal_state: "community", modal_title: title, member_count: mCount, source: cand.source, modal_text: txt.slice(0, 220) };
         break;
       }
       if (hasBtn(/view group|grubu görüntüle/i) || /already in this group|zaten bu gruptasınız/i.test(txt)) {
+        consecutiveSoftFails = 0;
         await closeModalSafely();
         outcome = { code: cand.code, modal_state: "already_member", modal_title: title, member_count: mCount, source: cand.source, modal_text: txt.slice(0, 220) };
         break;
       }
       if (hasBtn(/join group|request to join|gruba katıl|katılma isteği/i)) {
+        consecutiveSoftFails = 0;
         await closeModalSafely();
         outcome = { code: cand.code, modal_state: "valid", modal_title: title, member_count: mCount, source: cand.source, modal_text: txt.slice(0, 220) };
         break;
@@ -394,16 +419,17 @@ for (let i = 0; i < cands.length; i++) {
   verified.push(outcome);
   if (outcome.modal_state === "rate_limited") {
     st.skip = "wa_modal_rate_limited";
+    const cdMin = consecutiveSoftFails >= 3 ? 12 : 18;
     try {
       await tools.write({
         path: RL_STATE_PATH,
-        content: JSON.stringify({ cooldown_until_ms: Date.now() + 18 * 60 * 1000, hit_at: new Date().toISOString() }, null, 2)
+        content: JSON.stringify({ cooldown_until_ms: Date.now() + cdMin * 60 * 1000, hit_at: new Date().toISOString(), reason: outcome.modal_text }, null, 2)
       });
     } catch (e) {}
     break;
   }
   // K-73 v9.0: Natural 4.2s spacing between modal lookups so WhatsApp Web NEVER triggers modal rate-limit!
-  if (i < cands.length - 1) await nap(CLICK_SPACING_MS);
+  if (i < validCands.length - 1) await nap(CLICK_SPACING_MS);
 }
 
 // 8) Pass all modal verdicts atomically into Rust `hj.exe ingest-verified --apply` (K-56 + 4-layer shield!)

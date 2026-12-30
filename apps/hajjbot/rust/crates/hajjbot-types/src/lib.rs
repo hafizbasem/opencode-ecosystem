@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fmt;
 
-pub const ENGINE_VERSION: &str = "9.0.0";
+pub const ENGINE_VERSION: &str = "9.5.0";
 pub const POLICY_VERSION: &str = "r16-strict-v1";
 pub const EXIT_CODE_PLANE_VIOLATION: i32 = 42;
 pub const HTTP_STATUS_PLANE_VIOLATION: u16 = 403;
@@ -22,6 +22,18 @@ pub struct MaskedInviteCode(String);
 impl MaskedInviteCode {
     pub fn new(raw: impl Into<String>) -> Self {
         Self(raw.into().trim().to_string())
+    }
+
+    /// K-80B v9.5: Normalizes glued 23-24 char chat-scraped tokens down to their canonical 22-char invite prefix.
+    pub fn normalize_22(raw: &str) -> Option<Self> {
+        let t = raw.trim();
+        let cand = if t.len() >= 22 && t.len() <= 24 && t.is_ascii() {
+            &t[..22]
+        } else {
+            t
+        };
+        let m = Self(cand.to_string());
+        if m.is_valid() { Some(m) } else { None }
     }
 
     /// Explicit opt-in for database persistence or WhatsApp LINK staging.
@@ -39,9 +51,10 @@ impl MaskedInviteCode {
         }
     }
 
+    /// K-80B v9.5: Canonical WhatsApp group invite codes are strictly 22 alphanumeric chars.
     pub fn is_valid(&self) -> bool {
         let s = self.0.as_bytes();
-        if !(14..=24).contains(&s.len()) {
+        if s.len() != 22 {
             return false;
         }
         let mut has_upper = false;

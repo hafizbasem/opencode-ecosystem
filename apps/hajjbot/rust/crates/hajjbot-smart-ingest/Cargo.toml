@@ -6,6 +6,7 @@ edition.workspace = true
 [dependencies]
 anyhow.workspace = true
 chrono.workspace = true
+fs4.workspace = true
 futures-util = "0.3"
 hajjbot-db = { path = "../hajjbot-db" }
 hajjbot-lexicon = { path = "../hajjbot-lexicon" }

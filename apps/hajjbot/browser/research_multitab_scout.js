@@ -169,11 +169,17 @@ if (harvested.length > 0) {
   }
 }
 
-if (st.accepted_tr > 0 || (cur.runs % 6 === 0)) {
+if (st.accepted_tr > 0 || (cur.runs % 6 === 0 && (st.new_codes > 0 || st.hop_urls_queued > 0))) {
   try {
+    let rqCount = 0;
+    try {
+      const rqRes = await tools.read({ path: ROOT + "\\data\\transient_retry_queue.json" });
+      const rqArr = JSON.parse((rqRes && rqRes.content) || "[]");
+      if (Array.isArray(rqArr)) rqCount = rqArr.length;
+    } catch (e) {}
     const msg = st.accepted_tr > 0
-      ? ("🔎 [OMNISCOUT v7 Tur #" + cur.runs + "] +" + st.accepted_tr + " SAF TR İslami grup kabul (hop_url:+" + st.hop_urls_queued + ", ham:" + st.raw_codes + ")")
-      : ("🔎 [OMNISCOUT v7 Tur #" + cur.runs + "] 6 sorgu tarandi (saf TR:0, hop_url:+" + st.hop_urls_queued + ", eligible_tr:" + elig + ")");
+      ? ("🔎 [OMNISCOUT v9.5 Tur #" + cur.runs + "] +" + st.accepted_tr + " SAF TR kabul · yeni_kod:+" + st.new_codes + " · hop:+" + st.hop_urls_queued + " · modal_kuyruk:" + rqCount)
+      : ("🔎 [OMNISCOUT v9.5 Tur #" + cur.runs + "] 6 sorgu tarandi · yeni_kod:+" + st.new_codes + " · hop:+" + st.hop_urls_queued + " · WA-DOGRULA kuyruğu:" + rqCount + " · hazır_TR:" + elig);
     await tools.hajjbot.hajjbot_channels({ action: "send", channel: "research", kind: "research", text: msg });
   } catch (e) {}
 }

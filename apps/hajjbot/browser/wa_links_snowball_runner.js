@@ -13,7 +13,7 @@ const BUDGET_MS = 52000;
 const LEASE_SEC = 75;
 const BATCH_SIZE = 6;
 const HJ_EXE = ROOT + "\\rust\\target\\release\\hj.exe";
-const st = { v: "v9", at: new Date().toISOString(), chats_scanned: 0, raw_codes: 0, new_codes: 0, accepted_tr: 0, wait_retries: 0, errors: [], skip: null };
+const st = { v: "v9.5", at: new Date().toISOString(), chats_scanned: 0, raw_codes: 0, new_codes: 0, accepted_tr: 0, wait_retries: 0, errors: [], skip: null };
 let TAB = null;
 let LEASE = null;
 
@@ -169,7 +169,7 @@ async function openMemberChat(name) {
 async function harvestCurrentChat() {
   // K-75 v9.0 MICRO-EVAL: NEVER call `#main.innerText` (which freezes Chrome >30s on large chats!).
   // Only inspect `a[href*="chat.whatsapp.com"]` (<5ms!) + text of the last 25 message rows (<15ms total).
-  const extractExpr = "(() => { const re=/chat\\.whatsapp\\.com\\/(?:invite\\/)?([A-Za-z0-9]{14,24})/gi; const seen={}; const out=[]; function addStr(s){ if(!s) return; let m; re.lastIndex=0; while((m=re.exec(s))!==null){ if(!seen[m[1]]){seen[m[1]]=1;out.push(m[1]);} } } function scanFast(root){ if(!root) return; for(const a of root.querySelectorAll('a[href*=\"chat.whatsapp.com\"]')){ addStr(a.getAttribute('href')||''); addStr(a.textContent||''); } const rows=[...root.querySelectorAll('[data-testid=\"msg-container\"],[role=\"row\"]')].slice(-25); for(const r of rows){ addStr((r.textContent||'').slice(0,1200)); } } scanFast(document.querySelector('#main')); scanFast(document.querySelector('[data-testid=\"drawer-right\"]')||document.querySelector('section[aria-label*=\"Media\" i]')||document.querySelector('section[aria-label*=\"Medya\" i]')); return JSON.stringify({codes:out}); })()";
+  const extractExpr = "(() => { const re=/chat\\.whatsapp\\.com\\/(?:invite\\/)?([A-Za-z0-9]{22})/gi; const seen={}; const out=[]; function addStr(s){ if(!s) return; let m; re.lastIndex=0; while((m=re.exec(s))!==null){ if(!seen[m[1]]){seen[m[1]]=1;out.push(m[1]);} } } function scanFast(root){ if(!root) return; for(const a of root.querySelectorAll('a[href*=\"chat.whatsapp.com\"]')){ addStr(a.getAttribute('href')||''); addStr(a.textContent||''); } const rows=[...root.querySelectorAll('[data-testid=\"msg-container\"],[role=\"row\"]')].slice(-25); for(const r of rows){ addStr((r.textContent||'').slice(0,1200)); } } scanFast(document.querySelector('#main')); scanFast(document.querySelector('[data-testid=\"drawer-right\"]')||document.querySelector('section[aria-label*=\"Media\" i]')||document.querySelector('section[aria-label*=\"Medya\" i]')); return JSON.stringify({codes:out}); })()";
   let codes = (pJson(await ev(extractExpr)) || {}).codes || [];
   // Click #main header to open group info drawer, then ONLY click Media/Links button (NEVER Invite!)
   await ev("(() => { const h=document.querySelector('#main header [role=\"button\"],#main header span[title]'); if(h) h.click(); return 'H'; })()");
@@ -205,7 +205,7 @@ try {
   if (sOk === "OK") {
     await nap(1600);
     for (let gi = 0; gi < 10 && (Date.now() - T0) < (BUDGET_MS - 22000); gi++) {
-      const batch = pJson(await ev("(() => { const re=/chat\\.whatsapp\\.com\\/(?:invite\\/)?([A-Za-z0-9]{14,24})/gi; const out=[]; const cells=[...document.querySelectorAll('#pane-side [data-testid=\"cell-frame-container\"],#pane-side [role=listitem],#pane-side [role=row]')].slice(0,25); for(const c of cells){ const txt=(c.textContent||'').slice(0,800); const te=c.querySelector('[data-testid=\"cell-frame-title\"]')||c.querySelector('span[title]'); const chat=((te&&(te.getAttribute('title')||te.textContent))||'').trim(); if(/^(link|hajjbot|opencode|ajanlar|comptia)/i.test(chat)) continue; let m; re.lastIndex=0; while((m=re.exec(txt))!==null){ out.push({code:m[1],chat:chat.slice(0,80)}); } } const p=document.querySelector('#pane-side'); let end=true; if(p){ const b=p.scrollTop; p.scrollTop=Math.min(p.scrollHeight,b+420); end=(p.scrollTop===b||p.scrollTop+p.clientHeight>=p.scrollHeight-4); } return JSON.stringify({items:out,end}); })()")) || { items: [], end: true };
+      const batch = pJson(await ev("(() => { const re=/chat\\.whatsapp\\.com\\/(?:invite\\/)?([A-Za-z0-9]{22})/gi; const out=[]; const cells=[...document.querySelectorAll('#pane-side [data-testid=\"cell-frame-container\"],#pane-side [role=listitem],#pane-side [role=row]')].slice(0,25); for(const c of cells){ const txt=(c.textContent||'').slice(0,800); const te=c.querySelector('[data-testid=\"cell-frame-title\"]')||c.querySelector('span[title]'); const chat=((te&&(te.getAttribute('title')||te.textContent))||'').trim(); if(/^(link|hajjbot|opencode|ajanlar|comptia)/i.test(chat)) continue; let m; re.lastIndex=0; while((m=re.exec(txt))!==null){ out.push({code:m[1],chat:chat.slice(0,80)}); } } const p=document.querySelector('#pane-side'); let end=true; if(p){ const b=p.scrollTop; p.scrollTop=Math.min(p.scrollHeight,b+420); end=(p.scrollTop===b||p.scrollTop+p.clientHeight>=p.scrollHeight-4); } return JSON.stringify({items:out,end}); })()")) || { items: [], end: true };
       for (const it of (batch.items || [])) {
         if (it.code && !harvestMap[it.code]) {
           harvestMap[it.code] = it.chat || "wa-global-search";

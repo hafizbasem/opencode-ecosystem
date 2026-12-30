@@ -138,11 +138,38 @@ def build_wa_lists_sync_plan(chunk_size=10):
     }
 
 
+def _write_link_registry_csv(conn):
+    """K-82 v9.5: Atomically regenerate lists/link-kayit-defteri.csv from SQLite so lists_drift stays 0!"""
+    ldir = config.ROOT / "lists"
+    ldir.mkdir(parents=True, exist_ok=True)
+    target = ldir / "link-kayit-defteri.csv"
+    tmp = ldir / "link-kayit-defteri.csv.tmp"
+    rows = conn.execute(
+        """
+        SELECT g.code, COALESCE(g.name,''), COALESCE(g.lang,''), COALESCE(g.region,''),
+               COALESCE(g.source,''), COALESCE(g.status,''), COALESCE(g.found_at,''),
+               COALESCE(g.validated_at,''),
+               (SELECT COUNT(*) FROM attempts a WHERE a.code = g.code) AS try_cnt,
+               COALESCE((SELECT a.outcome FROM attempts a WHERE a.code = g.code ORDER BY a.id DESC LIMIT 1), '') AS last_out
+        FROM groups g
+        ORDER BY g.status ASC, g.name ASC, g.id ASC
+        """
+    ).fetchall()
+    with tmp.open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["code", "name", "lang", "region", "source", "status", "found_at", "validated_at", "deneme_sayısı", "son_sonuc"])
+        for r in rows:
+            w.writerow(list(r))
+    os.replace(str(tmp), str(target))
+    return len(rows)
+
+
 def export_lists_incremental(conn, state_path=None, dry_run=True):
-    """F3-LISTE: DB (COUNT, MAX(updated_at)) hash'i degismediyse <5ms unchanged doner (0 disk yazimi)."""
+    """F3/K-82-LISTE: DB (COUNT, MAX(updated_at)) veya link-kayit-defteri drift varsa atomik CSV ihraci yapar."""
     t0 = time.perf_counter()
     row = conn.execute("SELECT COUNT(*) c, COALESCE(MAX(updated_at),'') mx FROM groups").fetchone()
-    sig_str = f"{int(row['c'])}|{row['mx']}"
+    db_count = int(row["c"])
+    sig_str = f"{db_count}|{row['mx']}"
     cur_hash = hashlib.sha256(sig_str.encode("utf-8")).hexdigest()[:12]
 
     sp = Path(state_path) if state_path else _export_state_path()
@@ -153,21 +180,34 @@ def export_lists_incremental(conn, state_path=None, dry_run=True):
         except Exception:
             prev_hash = None
 
-    if prev_hash == cur_hash:
+    # Also detect CSV row drift directly so lists_drift can NEVER stay stuck!
+    reg_p = config.ROOT / "lists" / "link-kayit-defteri.csv"
+    csv_rows = 0
+    if reg_p.exists():
+        try:
+            with reg_p.open("r", encoding="utf-8-sig", errors="ignore", newline="") as cf:
+                csv_rows = max(0, sum(1 for _ in csv.reader(cf)) - 1)
+        except Exception:
+            csv_rows = 0
+    has_drift = abs(db_count - csv_rows) > 0
+
+    if prev_hash == cur_hash and not has_drift:
         return {
             "ok": True,
             "unchanged": True,
             "db_hash": cur_hash,
-            "groups_count": int(row["c"]),
+            "groups_count": db_count,
             "written": False,
             "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
         }
 
+    exported_rows = csv_rows
     if not dry_run:
+        exported_rows = _write_link_registry_csv(conn)
         sp.parent.mkdir(parents=True, exist_ok=True)
         tmp = sp.with_suffix(".json.tmp")
         tmp.write_text(
-            json.dumps({"db_hash": cur_hash, "groups_count": int(row["c"]), "updated_at_utc": config.now_utc_iso()}, ensure_ascii=False, indent=2),
+            json.dumps({"db_hash": cur_hash, "groups_count": db_count, "csv_rows": exported_rows, "updated_at_utc": config.now_utc_iso()}, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
         os.replace(str(tmp), str(sp))
@@ -176,7 +216,8 @@ def export_lists_incremental(conn, state_path=None, dry_run=True):
         "ok": True,
         "unchanged": False,
         "db_hash": cur_hash,
-        "groups_count": int(row["c"]),
+        "groups_count": db_count,
+        "csv_rows": exported_rows,
         "written": not bool(dry_run),
         "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
     }
