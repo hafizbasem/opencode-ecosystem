@@ -200,6 +200,23 @@ fn searx_15cat_queries() -> Vec<(String, String)> {
         ("sx-dir-wpg", "whatsappgruplari.com islami dini kuran hatim umre".into()),
         ("sx-forum-tr", "chat.whatsapp.com islami dini grup linki turkiye".into()),
         ("sx-tme-wa", "t.me chat.whatsapp.com kuran hadis umre islami".into()),
+        // K-96 v10.0: +16 Open-Chat TR Islamic & Community Forum SearX Queries!
+        ("sx-open-hatim", "\"chat.whatsapp.com\" \"hatim grubu\" OR \"cuz paylasim\" turkiye".into()),
+        ("sx-open-sohbet", "\"chat.whatsapp.com\" \"dini sohbet\" OR \"islami sohbet\" grubu".into()),
+        ("sx-open-umre", "\"chat.whatsapp.com\" \"umre arkadasi\" OR \"umre yardimlasma\" OR \"bireysel umre\"".into()),
+        ("sx-open-soru", "\"chat.whatsapp.com\" \"dini soru\" OR \"ilahiyat soru\" OR \"dhbt calisma\"".into()),
+        ("sx-open-kuran", "\"chat.whatsapp.com\" \"kuran okuma\" OR \"mukabele grubu\" turkiye".into()),
+        ("sx-open-zikir", "\"chat.whatsapp.com\" \"zikir halkasi\" OR \"salavat zinciri\" OR \"dua kardesligi\"".into()),
+        ("sx-open-namaz", "\"chat.whatsapp.com\" \"sabah namazi\" OR \"teheccud\" grubu".into()),
+        ("sx-open-tefsir", "\"chat.whatsapp.com\" \"tefsir okuma\" OR \"siyer okuma\" OR \"hadis halkasi\"".into()),
+        ("sx-open-hanim", "\"chat.whatsapp.com\" \"hanimlar hatim\" OR \"bayanlar dini sohbet\"".into()),
+        ("sx-open-aof", "\"chat.whatsapp.com\" \"aof ilahiyat\" OR \"ilitam\" OR \"oabt dkab\"".into()),
+        ("sx-open-reddit", "site:reddit.com/r/MuslumanTurkiye whatsapp OR grup OR sohbet".into()),
+        ("sx-open-ks", "site:kizlarsoruyor.com \"chat.whatsapp.com\" hatim OR kuran OR dini OR umre".into()),
+        ("sx-open-dh", "site:donanimhaber.com \"chat.whatsapp.com\" islami OR kuran OR umre OR dini".into()),
+        ("sx-open-r10", "site:r10.net \"chat.whatsapp.com\" dini OR islami OR kuran OR umre".into()),
+        ("sx-open-blog", "site:blogspot.com \"chat.whatsapp.com\" hatim OR kuran OR hadis OR umre".into()),
+        ("sx-open-fb-grp", "site:facebook.com/groups \"chat.whatsapp.com\" kuran OR hatim OR umre OR ilahiyat".into()),
     ];
     let slot = (Utc::now().timestamp() as usize / 300) % qs.len().max(1);
     qs.rotate_left(slot);
@@ -250,6 +267,17 @@ fn is_hoppable_url(u: &str) -> bool {
         || low.contains("umroh")
         || low.contains("sinif")
         || low.contains("anime")
+        || low.contains("mobilya")
+        || low.contains("networkmarketing")
+        || low.contains("emlak")
+        || low.contains("satilik")
+        || low.contains("kiralik")
+        || low.contains("otomotiv")
+        || low.contains("kuafor")
+        || low.contains("guzellik")
+        || low.contains("fitness")
+        || low.contains("bahis")
+        || low.contains("pubg")
         || low.ends_with(".pdf")
         || low.ends_with(".jpg")
         || low.ends_with(".png")
@@ -260,8 +288,7 @@ fn is_hoppable_url(u: &str) -> bool {
     if !(low.starts_with("http://") || low.starts_with("https://")) {
         return false;
     }
-    // K-68 FIX: Require Bio-Hub/Directory/Telegram domain OR explicit WhatsApp/grup/davet signal in URL!
-    // Eliminates 0.8%-yield plain religious blog/news articles that never contain invite links.
+    // K-68 & K-94 v10.0: Accept Bio-Hubs, TR Directories, Telegram, Facebook Islamic/Group URLs, & TR Community Forums!
     let is_hub_or_dir = low.contains("linktr.ee/")
         || low.contains("beacons.ai/")
         || low.contains("bio.link/")
@@ -277,12 +304,23 @@ fn is_hoppable_url(u: &str) -> bool {
         || low.contains("whatsappgrup.")
         || low.contains("sefernur.com")
         || low.contains("whatshafiz.org")
-        || low.contains("facebook.com");
+        || low.contains("facebook.com/groups/")
+        || low.contains("facebook.com/")
+        || low.contains("reddit.com/r/muslumanturkiye")
+        || low.contains("kizlarsoruyor.com")
+        || low.contains("donanimhaber.com")
+        || low.contains("r10.net")
+        || low.contains("blogspot.com");
     let has_group_slug = low.contains("whatsapp")
         || low.contains("grup")
         || low.contains("davet")
         || low.contains("katil")
-        || low.contains("hatim");
+        || low.contains("hatim")
+        || low.contains("muftulug")
+        || low.contains("ilahiyat")
+        || low.contains("ilitam")
+        || low.contains("hafiz")
+        || low.contains("umre");
     is_hub_or_dir || has_group_slug
 }
 
@@ -466,6 +504,7 @@ pub async fn run_bio_hopper(
     let mut hop2_urls = Vec::new();
     let mut seen_h2 = HashSet::new();
 
+    let mut jina_escalate: Vec<String> = Vec::new();
     if !batch1.is_empty() {
         let req_body = json!({ "urls": batch1, "timeout": 9, "include_html": true });
         if let Ok(resp) = client.post(format!("{SEARX_BASE}/fetch_batch")).json(&req_body).send().await
@@ -474,11 +513,31 @@ pub async fn run_bio_hopper(
             && let Some(items) = v.get("items").and_then(|x| x.as_array())
         {
             for it in items {
-                if it.get("ok").and_then(|x| x.as_bool()).unwrap_or(false) {
+                let u_orig = it.get("url").and_then(|x| x.as_str()).unwrap_or("");
+                let ok_flag = it.get("ok").and_then(|x| x.as_bool()).unwrap_or(false);
+                let html_str = it.get("html").and_then(|x| x.as_str()).unwrap_or("");
+                if ok_flag {
                     hop1_fetched += 1;
                 }
-                let html_str = it.get("html").and_then(|x| x.as_str()).unwrap_or("");
                 let page_tr_ok = has_tr_islamic_page_signal(html_str);
+                let found_direct_codes = it
+                    .get("wa_codes")
+                    .and_then(|x| x.as_array())
+                    .map(|a| a.len())
+                    .unwrap_or(0);
+                // K-94 v10.0: Escalate JS-rendered Facebook/Social/Forum URLs to Jina Reader L2 when raw primp returns thin shell!
+                let low_u = u_orig.to_ascii_lowercase();
+                if (!ok_flag || (found_direct_codes == 0 && !page_tr_ok))
+                    && jina_escalate.len() < 6
+                    && (low_u.contains("facebook.com/")
+                        || low_u.contains("kizlarsoruyor.com")
+                        || low_u.contains("donanimhaber.com")
+                        || low_u.contains("reddit.com/")
+                        || low_u.contains("linktr.ee/")
+                        || low_u.contains("beacons.ai/"))
+                {
+                    jina_escalate.push(u_orig.to_string());
+                }
                 if page_tr_ok {
                     if let Some(fu) = it.get("final_url").and_then(|x| x.as_str()) {
                         raw_blob.push_str(fu);
@@ -501,6 +560,37 @@ pub async fn run_bio_hopper(
                         if !visited.contains(&h2) && seen_h2.insert(h2.clone()) {
                             hop2_urls.push(h2);
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    // K-94 v10.0: Jina Reader L2 escalation for JS-heavy Facebook/Forum/BioHub URLs!
+    for ju in &jina_escalate {
+        let jb = json!({ "url": ju, "timeout": 12 });
+        if let Ok(resp) = client.post(format!("{SEARX_BASE}/fetch_jina")).json(&jb).send().await
+            && resp.status().is_success()
+            && let Ok(v) = resp.json::<Value>().await
+        {
+            let md = v.get("markdown").and_then(|x| x.as_str()).unwrap_or("");
+            if !md.is_empty() {
+                hop1_fetched += 1;
+            }
+            let tr_ok = has_tr_islamic_page_signal(md) || has_tr_islamic_page_signal(ju);
+            if tr_ok {
+                if let Some(codes) = v.get("wa_codes").and_then(|x| x.as_array()) {
+                    for c in codes.iter().filter_map(|x| x.as_str()).take(6) {
+                        raw_blob.push_str("https://chat.whatsapp.com/");
+                        raw_blob.push_str(c);
+                        raw_blob.push('\n');
+                    }
+                }
+                raw_blob.push_str(md);
+                raw_blob.push('\n');
+                for h2 in extract_hop2_bio_links(md) {
+                    if !visited.contains(&h2) && seen_h2.insert(h2.clone()) {
+                        hop2_urls.push(h2);
                     }
                 }
             }
@@ -555,7 +645,7 @@ pub async fn run_bio_hopper(
 
     Ok(BioHopReport {
         ok: true,
-        engine: "rust-v7.0-bio-hopper-2hop".into(),
+        engine: "rust-v10.0-bio-hopper-2hop-jina".into(),
         hop1_fetched,
         hop2_fetched,
         queue_remaining,

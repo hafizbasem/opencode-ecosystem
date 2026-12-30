@@ -21,7 +21,34 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 const GRAPH_PATH: &str = r"C:\COMPUTERUSEAGENT\whatsapp-groups\data\tr_telegram_channels.json";
+const HOP_QUEUE_PATH: &str = r"C:\COMPUTERUSEAGENT\whatsapp-groups\data\hop_url_queue.jsonl";
 const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
+
+fn extract_tg_bio_hops(html: &str) -> Vec<String> {
+    static RE_URL: OnceLock<Regex> = OnceLock::new();
+    let re = RE_URL.get_or_init(|| Regex::new(r#"https?://[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]{12,180}"#).unwrap());
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    for m in re.find_iter(html) {
+        let u = m.as_str().trim_end_matches(&['"', '\'', ')', ']', '>', ',', ';'][..]);
+        let low = u.to_ascii_lowercase();
+        if (low.contains("linktr.ee/")
+            || low.contains("beacons.ai/")
+            || low.contains("bio.link/")
+            || low.contains("lnk.bio/")
+            || low.contains("taplink.cc/")
+            || low.contains("whatsappgruplari.")
+            || low.contains("sefernur.com/"))
+            && seen.insert(u.to_string())
+        {
+            out.push(u.to_string());
+            if out.len() >= 10 {
+                break;
+            }
+        }
+    }
+    out
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TgChannelNode {
@@ -166,22 +193,23 @@ pub async fn run_telegram_mine(
     // K-60 FIX: Auto-prune dead Telegram channels (`alive == false && scans >= 2`) so 100% of bandwidth hits live channels!
     state.channels.retain(|_, n| n.alive || n.scans < 2);
 
-    let mut handles: Vec<String> = state
+    // K-93B v10.0: Prioritize unscanned (`scans == 0`) fresh channels FIRST, then high-hit, then least-scanned!
+    let mut nodes_sorted: Vec<(bool, u32, u32, String)> = state
         .channels
         .values()
-        .map(|n| n.handle.clone())
+        .map(|n| (n.scans == 0, n.hits, n.scans, n.handle.clone()))
         .collect();
-    handles.sort();
-    // Prioritize previously high-hit channels mixed with cursor rotation
+    nodes_sorted.sort_by(|a, b| {
+        b.0.cmp(&a.0)
+            .then_with(|| b.1.cmp(&a.1))
+            .then_with(|| a.2.cmp(&b.2))
+            .then_with(|| a.3.cmp(&b.3))
+    });
+    let handles: Vec<String> = nodes_sorted.into_iter().map(|(_, _, _, h)| h).collect();
     let total_known = state.channels.len();
-    let n = handles.len().max(1);
-    let start = state.offset % n;
     let take = batch_size.clamp(8, 36).min(handles.len());
-    let mut selected = Vec::with_capacity(take);
-    for i in 0..take {
-        selected.push(handles[(start + i) % handles.len()].clone());
-    }
-    state.offset = (start + take) % n;
+    let selected: Vec<String> = handles.into_iter().take(take).collect();
+    state.offset = (state.offset + take) % total_known.max(1);
 
     let client = Client::builder()
         .timeout(Duration::from_secs(9))
@@ -232,6 +260,18 @@ pub async fn run_telegram_mine(
             }
         }
         if is_alive {
+            // K-93B v10.0: Feed 2-hop bio-hub/directory URLs from alive Telegram posts into Bio-Hopper!
+            let bio_hops = extract_tg_bio_hops(html);
+            if apply && !bio_hops.is_empty() {
+                if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(HOP_QUEUE_PATH) {
+                    use std::io::Write;
+                    let now_s = chrono::Utc::now().to_rfc3339();
+                    for bu in bio_hops {
+                        let line = serde_json::json!({"url": bu, "source": format!("telegram-2hop:{h}"), "queued_at": now_s});
+                        let _ = writeln!(f, "{line}");
+                    }
+                }
+            }
             for nh in extract_new_tg_handles(html) {
                 if !state.channels.contains_key(&nh) && state.channels.len() < 600 {
                     state.channels.insert(

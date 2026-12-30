@@ -96,6 +96,31 @@ pub fn youtube_60_tr_queries() -> Vec<(&'static str, &'static str, &'static str)
         ("yt-wp-tecvid-2026", "tecvid kur'an whatsapp grubu linki", "EgIIBA%3D%3D"),
         ("yt-wp-dua-2026", "dua kardeşliği whatsapp grubu linki", "EgIIBA%3D%3D"),
         ("yt-wp-siyer-2026", "siyer peygamber whatsapp grubu linki", "EgIIBA%3D%3D"),
+        // K-93 v10.0: +24 Open-Chat & High-Yield TR Islamic YouTube Community Queries!
+        ("yt-v10-cuz-paylasim", "\"chat.whatsapp.com\" cüz paylaşım OR hatim paylaşım", ""),
+        ("yt-v10-online-hatim", "online hatim whatsapp grubu katıl açıklama", ""),
+        ("yt-v10-umre-arkadas", "umre yol arkadaşı OR bireysel umre whatsapp grubu", ""),
+        ("yt-v10-aof-ilahiyat", "\"chat.whatsapp.com\" aöf ilahiyat OR ilitam OR öabt dkab", ""),
+        ("yt-v10-dhbt-calisma", "dhbt çalışma grubu whatsapp linki 2026 OR 2027", ""),
+        ("yt-v10-diyanet-mulakat", "diyanet mülakat whatsapp grubu linki", ""),
+        ("yt-v10-kuran-okuma", "kur'an okuma grubu whatsapp linki açıklama", ""),
+        ("yt-v10-tefsir-okuma", "tefsir okuma OR meal okuma whatsapp grubu", ""),
+        ("yt-v10-hadis-halkasi", "hadis halkası OR riyazüs salihin whatsapp grubu", ""),
+        ("yt-v10-sabah-namazi", "sabah namazı whatsapp grubu OR teheccüd grubu", ""),
+        ("yt-v10-zikir-halkasi", "zikir halkası OR salavat zinciri whatsapp grubu", ""),
+        ("yt-v10-hanimlar-sohbet", "hanımlar dini sohbet OR bayanlar hatim whatsapp grubu", ""),
+        ("yt-v10-arapca-kuran2", "kur'an arapçası dersi whatsapp grubu linki", ""),
+        ("yt-v10-osmanlica-ders", "osmanlıca dersi OR ilim meclisi whatsapp grubu", ""),
+        ("yt-v10-risale-okuma", "risale-i nur okuma grubu whatsapp linki", ""),
+        ("yt-v10-tasavvuf-halka", "tasavvuf sohbeti OR manevi sohbet whatsapp grubu", ""),
+        ("yt-v10-ehli-sunnet", "ehli sünnet sohbet OR fetva whatsapp grubu", ""),
+        ("yt-v10-kudus-genclik", "kudüs bilinci OR mescid-i aksa whatsapp grubu", ""),
+        ("yt-v10-hafizlik-online", "online hafızlık OR whatshafız whatsapp grubu", ""),
+        ("yt-v10-tecvid-online", "online tecvid dersi whatsapp grubu linki", ""),
+        ("yt-v10-siyer-okuma", "siyer okuma grubu OR asr-ı saadet whatsapp", ""),
+        ("yt-v10-dini-soru-cevap", "dini soru cevap OR ilmihal soru whatsapp grubu", ""),
+        ("yt-v10-cami-genclik", "cami gençlik OR müftülük gençlik whatsapp grubu", ""),
+        ("yt-v10-vakif-gonullu", "islami vakıf gönüllü OR hayır whatsapp grubu", ""),
     ];
     let slot = (Utc::now().timestamp() as usize / 480) % qs.len().max(1);
     qs.rotate_left(slot);
@@ -319,15 +344,28 @@ pub async fn run_youtube_deep(
         }
     }
 
-    // Channel Snowball: K-76B auto-prune secular/foreign channels & pick up to 2 pure TR Islamic channels!
+    // Channel Snowball: K-76B + K-93 v10.0 — auto-prune secular/foreign channels, enforce 6-hour per-channel cooldown
+    // (stops hammering the same 2 channels 58 times!), and snowball up to 4 cooled-down TR Islamic channels per turn!
     let mut ch_map = load_channels();
     ch_map.retain(|_, c| is_tr_islamic_yt_channel(&c.author, ""));
-    let mut top_chs: Vec<String> = ch_map
+    let now_ts = Utc::now().timestamp();
+    let mut eligible_chs: Vec<(u32, i64, String)> = ch_map
         .values()
-        .filter(|c| c.hits > 0)
-        .map(|c| c.channel_id.clone())
+        .filter_map(|c| {
+            let last_ts = chrono::DateTime::parse_from_rfc3339(&c.last_scanned)
+                .map(|d| d.timestamp())
+                .unwrap_or(0);
+            let age_sec = now_ts - last_ts;
+            if c.scans == 0 || age_sec >= 21600 {
+                Some((c.scans, last_ts, c.channel_id.clone()))
+            } else {
+                None
+            }
+        })
         .collect();
-    top_chs.truncate(2);
+    // Unscanned (`scans == 0`) & oldest-scanned channels ALWAYS first!
+    eligible_chs.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    let top_chs: Vec<String> = eligible_chs.into_iter().take(4).map(|(_, _, id)| id).collect();
     let mut channel_snowball_videos = 0usize;
     for ch_id in &top_chs {
         let extra = snowball_channel_videos(&client, ch_id).await;
@@ -382,15 +420,20 @@ pub async fn run_youtube_deep(
             continue;
         }
         let codes = fast_scan_bytes(text).group_codes;
-        if !codes.is_empty() && !cid.is_empty() && is_tr_islamic_yt_channel(author, "") {
-            let entry = ch_map.entry(cid.clone()).or_insert(YtChannelEntry {
-                channel_id: cid.clone(),
-                author: author.clone(),
-                hits: 0,
-                scans: 0,
-                last_scanned: Utc::now().to_rfc3339(),
-            });
-            entry.hits += codes.len() as u32;
+        // K-93 v10.0: Auto-harvest ANY verified pure Turkish Islamic channel (up to 150 channels!)
+        // so `tr_youtube_channels.json` grows organically instead of starving at 2 channels!
+        if !cid.is_empty() && is_tr_islamic_yt_channel(author, "") {
+            let should_insert = ch_map.contains_key(cid) || ch_map.len() < 150;
+            if should_insert {
+                let entry = ch_map.entry(cid.clone()).or_insert(YtChannelEntry {
+                    channel_id: cid.clone(),
+                    author: author.clone(),
+                    hits: 0,
+                    scans: 0,
+                    last_scanned: "2020-01-01T00:00:00Z".into(),
+                });
+                entry.hits += codes.len() as u32;
+            }
         }
         raw_blob.push_str(text);
         raw_blob.push('\n');
@@ -454,7 +497,7 @@ pub async fn run_youtube_deep(
 
     Ok(YoutubeDeepReport {
         ok: true,
-        engine: "rust-v8.0-youtube-3layer-deep".into(),
+        engine: "rust-v10.0-youtube-3layer-deep".into(),
         queries_run,
         videos_discovered,
         descriptions_fetched,

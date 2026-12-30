@@ -50,7 +50,7 @@ pub fn norm_tr(input: &str) -> String {
             'ş' | 'Ş' => Some('s'),
             'ü' | 'Ü' | 'û' | 'Û' => Some('u'),
             'â' | 'Â' => Some('a'),
-            '\u{0307}' => None,
+            '\u{0300}'..='\u{036F}' => None,
             c if c.is_alphanumeric() => Some(c.to_lowercase().next().unwrap_or(c)),
             _ => Some(' '),
         };

@@ -1,5 +1,14 @@
 # 📜 Değişiklik Günlüğü (`CHANGELOG.md`)
 
+## `v10.0.0` — `SUPPLY-EXPLOSION · OPEN-CHAT ENGINE · ZERO-429-BYPASS` (`2026-12-30`)
+- **`K-90` (P1):** `hajjbot-events` SHA-256 olay zinciri eşzamanlı yazım yarışı süreç-içi `Mutex` + süreçler-arası **`fs4` exclusive file lock** (`logs/fleet-events-chain.lock`) + 80-yazım stres testiyle kökten çözüldü (`227/227 ok=True`).
+- **`K-91` & `K-92` (P0):** `hajjbot-nextjs-dir` `slug_islamic_score` + sert oyun/PDF/spam bloklisti + `wpg_git_done` elemesi + `21` sayfalanmış TR dizin + `SOSYAL-DERIN v10` (`6/tur` Tier-0 `/git/` + kesin 22-kar + açık-sohbet SERP).
+- **`K-93` (P0):** `hajjbot-youtube-deep v10` (`64` sorgu + `6 sa` kanal soğuma + otomatik saf TR kanal hasadı `2→6+`, `150` tavan); `hajjbot-telegram-graph v10` (`scans==0` önceliği + 2-hop bio URL → `hop_url_queue.jsonl`).
+- **`K-94` (P0):** `hajjbot-bio-hopper v10` (`rust-v10.0-bio-hopper-2hop-jina`): esnaf/mobilya gürültü filtresi + JS-ağır Facebook/Forum/BioHub URL'leri için otomatik `:8888/fetch_jina` L2 yükseltmesi + `36` SearX sorgusu.
+- **`K-95` (P1):** Zero-429-Bypass — `hicaz.md`, `kasif.md` & OpenCode `HİCAZ`/`KAŞİF` wake promptlarında doğrudan `chat.whatsapp.com` HTTP/1.1 isteği kesin yasaklandı; `GLOBAL_HTTP_MIN_GAP_MS=3500ms`, `direct_http_budget=3`.
+- **`K-96` (P1):** Sohbet-Açık Motoru v10 — `tr_classifier_lexicon v10.0` (`47` açık-sohbet terimi), `compute_open_chat_bonus` **`+35/-20`**, `hajjbot-query-mutator` `184` sorgu (`24` özel `open-*`), Blood `#15` `SlugSignal` + `OpenChatSignal` (**`49/49` VM PASS, `0` lint**). İlk turda canlı açık-sohbet TR katılımı (`DGS İLAHİYAT İLİTAM`, `joined=136`)!
+- **`K-97` & `K-98` (P1/P2):** `ENVANTER v10` doğrudan `wa.ps1` subprocess'ine alındı (**`DENEY 8/8`, `lists_drift=0`**, `Pre-Resume 10/10`, `Doctor 96/100`), `\u{0300}..=\u{036F}` şapkalı Türkçe harf katlama (`â/î/û`) ve **48-kapılı `scripts/qa-v10.ps1` (`48/48 PASS`)**!
+
 ## `v9.5.0` — `ZERO-POISON · FULL-CHANNEL · MULTI-ENGINE TURBO-BREAKOUT` (`2026-12-30`)
 - **`K-80` & `K-80B` (P0):** Zehir-kod (23–26 karakter yapışık sohbet zaman damgalı kodlar) sonsuz `modal_rl_cooldown` kilidi tamamen kırıldı! `hajjbot-types` & `hajjbot-parse` kesin `22` karakter kuralına geçirildi (`fast_scan_bytes` 22-karakter kırpma + `MaskedInviteCode::normalize_22`); `wa_web_modal_validator.js v9.5` `HARD_RATE_RE` vs `SOFT_TRY_AGAIN_RE` (`>= 3` ardışık geçerli 22-karakter kod eşiği) ayrımı eklendi; `hajjbot-smart-ingest` zehir-kod karantinası (`logs/poison_codes_quarantine.jsonl`); `TARAYICI-WA v9.5` kesin `{22}` regex; Blood `#15` `is_global_modal_rl` + `should_quarantine_code` (**`47/47` VM PASS, `0` lint**).
 - **`K-82` (P1):** `liste.py::export_lists_incremental()` gerçek `lists/link-kayit-defteri.csv` yazımına bağlandı → **`lists_drift: 359 → 0`** ve **`DENEY` E2E Simülasyonu `8/8` (`100%`)**!

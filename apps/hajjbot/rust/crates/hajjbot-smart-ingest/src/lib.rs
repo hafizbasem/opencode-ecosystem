@@ -35,7 +35,7 @@ const PACING_LOCK_PATH: &str = r"C:\COMPUTERUSEAGENT\whatsapp-groups\data\wa_htt
 const PACING_TS_PATH: &str = r"C:\COMPUTERUSEAGENT\whatsapp-groups\data\wa_http_last_req.txt";
 const POISON_QUARANTINE_PATH: &str = r"C:\COMPUTERUSEAGENT\whatsapp-groups\logs\poison_codes_quarantine.jsonl";
 const RETRY_QUEUE_MAX_CAP: usize = 2000;
-const GLOBAL_HTTP_MIN_GAP_MS: i64 = 2200;
+const GLOBAL_HTTP_MIN_GAP_MS: i64 = 3500;
 
 /// K-83 v9.5: Cross-process global HTTP pacing lock (>=2.2s gap across all parallel Rust discovery workers)
 /// so once BASEMASKA's IP heals at 14:00, parallel workers NEVER hammer chat.whatsapp.com back into 429!
@@ -97,10 +97,13 @@ pub fn source_roi_tier(source: &str) -> u8 {
     if s.contains("wa-chat-links-snowball")
         || s.contains("wa-chat-scan")
         || s.contains("tr-dir")
+        || s.contains("nextjs-dir")
+        || s.contains("social-derin")
         || s.contains("google")
         || s.contains("facebook")
         || (s.contains("omniscout")
-            && (s.contains("fb")
+            && (s.contains("open")
+                || s.contains("fb")
                 || s.contains("umre")
                 || s.contains("hac")
                 || s.contains("hatim")
@@ -112,7 +115,7 @@ pub fn source_roi_tier(source: &str) -> u8 {
     {
         return 0;
     }
-    if s.contains("bio-hopper") || s.contains("youtube") || s.contains("transient-retry-drain") {
+    if s.contains("bio-hopper") || s.contains("transient-retry-drain") {
         return 2;
     }
     1
@@ -514,8 +517,8 @@ pub async fn smart_ingest_text(
     let mut microlink_budget: usize = if is_microlink_exhausted() { 0 } else if apply { 3 } else { 1 };
     let mut microlink_failed = microlink_budget == 0;
     let mut xbasemx_failed = false;
-    // K-83 v9.5: Cap direct HTTP probes to at most 5 per run (rest gently queued!) so BASEMASKA IP stays healed!
-    let mut direct_http_budget: usize = if apply { 5 } else { 2 };
+    // K-83 & K-95 v10.0: Cap direct HTTP probes to at most 3 per run (>=3.5s global gap) so BASEMASKA IP NEVER re-429s!
+    let mut direct_http_budget: usize = if apply { 3 } else { 2 };
 
     for (idx, code) in fresh_codes.into_iter().enumerate() {
         if !circuit_open && direct_http_budget > 0 {

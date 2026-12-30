@@ -9,7 +9,7 @@ const QUEUE_PATH = ROOT + "\\data\\wpg_git_queue.json";
 const DONE_PATH = ROOT + "\\data\\wpg_git_done.json";
 const HJ_EXE = ROOT + "\\rust\\target\\release\\hj.exe";
 const T0 = Date.now();
-const st = { v: "v9", at: new Date().toISOString(), pages_resolved: 0, tabs_opened: 0, tabs_closed: 0, raw_codes: 0, new_codes: 0, accepted_tr: 0, errors: [] };
+const st = { v: "v10", at: new Date().toISOString(), pages_resolved: 0, git_resolved: 0, tabs_opened: 0, tabs_closed: 0, raw_codes: 0, new_codes: 0, accepted_tr: 0, errors: [] };
 
 async function readJ(p, def) {
   try { const r = await tools.read({ path: p }); return JSON.parse((r && r.content) || ""); } catch (e) { return def; }
@@ -26,26 +26,40 @@ function extractTabId(res) {
 const qObj = await readJ(QUEUE_PATH, { urls: [] });
 const doneArr = await readJ(DONE_PATH, []);
 const doneSet = new Set(Array.isArray(doneArr) ? doneArr : []);
-const queueUrls = (Array.isArray(qObj.urls) ? qObj.urls : []).filter(function (u) { return u && !doneSet.has(u) && !/whatsapp\.com/i.test(u); });
+// K-92 & K-96 v10.0: Score Islamic /git/ slugs FIRST (drop gaming/spam), resolve up to 6 /git/ pages + 2 Open-Chat SERPs per run!
+function gitSlugScore(u) {
+  const s = String(u || "").toLowerCase();
+  if (/league-of-legends|wild-rift|valorant|pubg|fitness|bahis|kripto|yks|tyt|ayt|oyun|anime|anksiyete|ticaret|inferno|edebiyat|yorumlar|ask-i-dildade|esma-ve-chat|\/git\/grup-\d+$/.test(s)) return -100;
+  let sc = 0;
+  if (/umre|hac|kuran|kur-an|hatim|mukabele|hadis|tefsir|fikih|fetva|siyer|ilmihal|ilahiyat|dhbt|mbsts|dkab|diyanet|din-gorevli|imam|hafiz|muhammed|ehli-sunnet|ehlibeyt|dua|zikir|salavat|namaz|tasavvuf|risale|ali-erbas|kudus|filistin|cami|cenette|cennet|kelam|munadi|islam|dini/.test(s)) sc += 100;
+  if (sc > 0 && /sohbet|yardimlasma|istisare|paylasim|soru|hatim|okuma|calisma/.test(s)) sc += 25;
+  return sc;
+}
+const queueUrls = (Array.isArray(qObj.urls) ? qObj.urls : [])
+  .filter(function (u) { return u && !doneSet.has(u) && !/whatsapp\.com/i.test(u) && gitSlugScore(u) > 0; })
+  .sort(function (a, b) { return gitSlugScore(b) - gitSlugScore(a); });
 
-// K-77 v9.0: Fast non-login-wall SERP & Link-Hub queries (replaces slow 63s 0-code login walls; <=28s total!)
+// K-77 & K-96 v10.0: Open-Chat First TR Islamic SERP + TR Community Forums (<=38s total!)
 const SOCIAL_FALLBACKS = [
-  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22umre%22+OR+%22mekke%22+%22medine%22+grubu&lr=11508&within=77",
-  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22hatim%22+OR+%22mukabele%22+OR+%22kur%27an%22+grubu&lr=11508&within=77",
-  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22hadis%22+OR+%22tefsir%22+OR+%22islami+sohbet%22+grubu&lr=11508&within=77",
-  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22dhbt%22+OR+%22mbsts%22+OR+%22ilahiyat%22+OR+%22diyanet%22&lr=11508&within=77",
-  "https://www.bing.com/search?q=%22chat.whatsapp.com%22+umre+hatim+kuran+islami+sohbet+turkiye&setlang=tr&filters=ex1%3a%22ez3%22",
-  "https://www.bing.com/search?q=%22chat.whatsapp.com%22+facebook+umre+OR+hatim+OR+dua+OR+zikir+grubu&setlang=tr",
-  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22dua+grubu%22+OR+%22salavat%22+OR+%22zikir%22+OR+%22haf%C4%B1zl%C4%B1k%22&lr=11508",
-  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+t.me+OR+linktr.ee+kuran+OR+umre+OR+islami+sohbet&lr=11508"
+  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22hatim+grubu%22+OR+%22c%C3%BCz+payla%C5%9F%C4%B1m%22+OR+%22mukabele%22&lr=11508&within=77",
+  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22dini+sohbet%22+OR+%22islami+sohbet%22+grubu+kat%C4%B1l&lr=11508&within=77",
+  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22umre+yard%C4%B1mla%C5%9Fma%22+OR+%22bireysel+umre%22+OR+%22umre+arkada%C5%9F%22&lr=11508&within=77",
+  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22dhbt+%C3%A7al%C4%B1%C5%9Fma%22+OR+%22a%C3%B6f+ilahiyat%22+OR+%22diyanet+m%C3%BClakat%22&lr=11508&within=77",
+  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22kuran+okuma%22+OR+%22tefsir+okuma%22+OR+%22siyer+okuma%22+grubu&lr=11508",
+  "https://yandex.com.tr/search/?text=%22chat.whatsapp.com%22+%22zikir+halkas%C4%B1%22+OR+%22salavat+zinciri%22+OR+%22dua+karde%C5%9Fli%C4%9Fi%22&lr=11508",
+  "https://yandex.com.tr/search/?text=site:facebook.com/groups+%22chat.whatsapp.com%22+kuran+OR+hatim+OR+umre+OR+ilahiyat&lr=11508",
+  "https://yandex.com.tr/search/?text=site:kizlarsoruyor.com+OR+site:donanimhaber.com+%22chat.whatsapp.com%22+hatim+OR+kuran+OR+umre+OR+dini&lr=11508",
+  "https://www.bing.com/search?q=%22chat.whatsapp.com%22+hatim+grubu+cuz+paylasim+dini+sohbet+turkiye&setlang=tr",
+  "https://www.bing.com/search?q=%22chat.whatsapp.com%22+bireysel+umre+dhbt+calisma+aof+ilahiyat+turkiye&setlang=tr"
 ];
 const rot = Math.floor(Date.now() / 480000) % SOCIAL_FALLBACKS.length;
 const fallbackPick = [];
-const wantSocial = queueUrls.length >= 3 ? 2 : 3;
+const wantGit = Math.min(6, queueUrls.length);
+const wantSocial = wantGit >= 5 ? 1 : 2;
 for (let fi = 0; fi < wantSocial; fi++) {
   fallbackPick.push(SOCIAL_FALLBACKS[(rot + fi) % SOCIAL_FALLBACKS.length]);
 }
-const batch = queueUrls.slice(0, 3).concat(fallbackPick);
+const batch = queueUrls.slice(0, wantGit).concat(fallbackPick);
 
 const harvested = [];
 const seenC = {};
@@ -62,7 +76,7 @@ for (const u of batch) {
     try { await tools.browse.wait_for({ tab: tabId, text: "chat.whatsapp.com", timeout: waitMs }); } catch (e) {}
     const evRes = await tools.browse.eval({
       tab: tabId,
-      expression: "(() => { const re=/chat\\.whatsapp\\.com\\/(?:invite\\/)?([A-Za-z0-9]{20,24})(?![A-Za-z0-9])/gi; const out=[]; const seen={}; function scan(s){ let m; re.lastIndex=0; while((m=re.exec(s||''))!==null){ if(!seen[m[1]]){seen[m[1]]=1;out.push(m[1]);} } } scan(location.href); for(const a of document.querySelectorAll('a[href]')){ let h=a.getAttribute('href')||''; const bm=h.match(/[?&]u=a1([A-Za-z0-9_-]+)/); if(bm){ try{ const b=bm[1].replace(/-/g,'+').replace(/_/g,'/'); h=atob(b+'='.repeat((4-b.length%4)%4)); }catch(e){} } try{h=decodeURIComponent(h);}catch(e){} scan(h); } scan(document.body?document.body.innerText.slice(0,120000):''); return JSON.stringify({codes:out}); })()"
+      expression: "(() => { const re=/chat\\.whatsapp\\.com\\/(?:invite\\/)?([A-Za-z0-9]{22})(?![A-Za-z0-9])/gi; const out=[]; const seen={}; function scan(s){ let m; re.lastIndex=0; while((m=re.exec(s||''))!==null){ if(!seen[m[1]]){seen[m[1]]=1;out.push(m[1]);} } } scan(location.href); for(const a of document.querySelectorAll('a[href]')){ let h=a.getAttribute('href')||''; const bm=h.match(/[?&]u=a1([A-Za-z0-9_-]+)/); if(bm){ try{ const b=bm[1].replace(/-/g,'+').replace(/_/g,'/'); h=atob(b+'='.repeat((4-b.length%4)%4)); }catch(e){} } try{h=decodeURIComponent(h);}catch(e){} scan(h); } scan(document.body?document.body.innerText.slice(0,120000):''); return JSON.stringify({codes:out}); })()"
     });
     const rawVal = (evRes && evRes.value !== undefined) ? evRes.value : evRes;
     let parsed = {};
@@ -71,11 +85,11 @@ for (const u of batch) {
       if (!seenC[c]) { seenC[c] = 1; harvested.push(c); }
     }
     st.pages_resolved++;
-    if (u.includes("/git/")) doneSet.add(u);
+    if (u.includes("/git/")) { doneSet.add(u); st.git_resolved++; }
   } catch (e) {
     // Live catch: Next.js /git/<slug> often auto-redirects directly to chat.whatsapp.com/<CODE> mid-eval!
     const errStr = String(e || "");
-    const reNav = /chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9]{20,24})(?![A-Za-z0-9])/gi;
+    const reNav = /chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9]{22})(?![A-Za-z0-9])/gi;
     let m;
     let gotFromRedirect = false;
     while ((m = reNav.exec(errStr)) !== null) {
@@ -97,7 +111,7 @@ for (const u of batch) {
         const arr = Array.isArray(tl) ? tl : (tl && (tl.tabs || tl.data) || []);
         const me = arr.find(function (x) { return String(x.id || x.tab) === String(tabId); });
         if (me && me.url) {
-          const reUrl = /chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9]{20,24})(?![A-Za-z0-9])/gi;
+          const reUrl = /chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9]{22})(?![A-Za-z0-9])/gi;
           let m2;
           while ((m2 = reUrl.exec(String(me.url))) !== null) {
             if (!seenC[m2[1]]) { seenC[m2[1]] = 1; harvested.push(m2[1]); }
@@ -119,7 +133,7 @@ if (harvested.length > 0) {
   if (fresh.length > 0) {
     const outPath = ROOT + "\\logs\\outbox\\social_derin_batch.txt";
     await tools.write({ path: outPath, content: fresh.map(function (c) { return "https://chat.whatsapp.com/" + c; }).join("\n") + "\n" });
-    const cmd = '& "' + HJ_EXE + '" --compact ingest-smart --file "' + outPath + '" --source "social-derin-v8" --hint "v8 NextJs-Git+SocialDerin" --apply';
+    const cmd = '& "' + HJ_EXE + '" --compact ingest-smart --file "' + outPath + '" --source "social-derin-v10" --hint "v10 Tier0-Git+OpenChat" --apply';
     const ig = await tools.shell({ command: cmd, timeout: 60000 });
     const igTxt = String((ig && ig.output) || "");
     try {

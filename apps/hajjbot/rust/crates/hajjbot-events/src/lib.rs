@@ -3,13 +3,20 @@
 
 use anyhow::Result;
 use chrono::Utc;
+use fs4::fs_std::FileExt;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs::{OpenOptions, create_dir_all};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
 use tokio::sync::broadcast;
 use uuid::Uuid;
+
+/// K-90: Process-local mutex paired with cross-process `fs4` exclusive file lock so
+/// concurrent `PULSE_PUSH_V2` tokio tasks AND separate `hj.exe` / `hajjbotd.exe` processes
+/// NEVER race on `last_hash()` or interleave `}{` writes in `fleet-events-chain.jsonl`.
+static LEDGER_WRITE_MUTEX: OnceLock<Mutex<()>> = OnceLock::new();
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -66,6 +73,7 @@ fn compute_entry_hash(id: &str, ts: &str, kind: &FleetEventKind, source: &str, p
 
 pub struct EventLedger {
     path: PathBuf,
+    lock_path: PathBuf,
     dlq_path: PathBuf,
     tx: broadcast::Sender<EventEnvelope>,
 }
@@ -77,6 +85,7 @@ impl EventLedger {
         let (tx, _) = broadcast::channel(512);
         Ok(Self {
             path: logs.join("fleet-events-chain.jsonl"),
+            lock_path: logs.join("fleet-events-chain.lock"),
             dlq_path: logs.join("dlq.jsonl"),
             tx,
         })
@@ -97,21 +106,41 @@ impl EventLedger {
     }
 
     pub fn emit(&self, kind: FleetEventKind, source: &str, payload: serde_json::Value) -> Result<EventEnvelope> {
-        let id = format!("ev_{}", Uuid::new_v4().simple());
-        let ts = Utc::now().to_rfc3339();
-        let prev = self.last_hash();
-        let sha256 = compute_entry_hash(&id, &ts, &kind, source, &payload, &prev);
-        let env = EventEnvelope {
-            id,
-            ts,
-            kind,
-            source: source.to_string(),
-            payload,
-            prev_sha256: prev,
-            sha256,
-        };
-        let mut f = OpenOptions::new().create(true).append(true).open(&self.path)?;
-        writeln!(f, "{}", serde_json::to_string(&env)?)?;
+        // K-90: Serialize both intra-process (tokio tasks) and inter-process (`hj` vs `hajjbotd`) writes.
+        let _in_proc = LEDGER_WRITE_MUTEX
+            .get_or_init(|| Mutex::new(()))
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let lock_file = OpenOptions::new()
+            .create(true)
+            .read(true)
+            .write(true)
+            .open(&self.lock_path)?;
+        lock_file.lock_exclusive()?;
+
+        let res = (|| -> Result<EventEnvelope> {
+            let id = format!("ev_{}", Uuid::new_v4().simple());
+            let ts = Utc::now().to_rfc3339();
+            let prev = self.last_hash();
+            let sha256 = compute_entry_hash(&id, &ts, &kind, source, &payload, &prev);
+            let env = EventEnvelope {
+                id,
+                ts,
+                kind,
+                source: source.to_string(),
+                payload,
+                prev_sha256: prev,
+                sha256,
+            };
+            let mut f = OpenOptions::new().create(true).append(true).open(&self.path)?;
+            let line = format!("{}\n", serde_json::to_string(&env)?);
+            f.write_all(line.as_bytes())?;
+            f.flush()?;
+            Ok(env)
+        })();
+
+        let _ = lock_file.unlock();
+        let env = res?;
         let _ = self.tx.send(env.clone());
         Ok(env)
     }
@@ -183,6 +212,34 @@ mod tests {
         let bad = ledger.verify_chain();
         assert!(!bad.ok);
         assert_eq!(bad.broken_at_line, Some(1));
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn k90_concurrent_emits_preserve_sha256_chain() {
+        use std::sync::Arc;
+        let tmp = std::env::temp_dir().join(format!("hajjbot_ev_conc_{}", Uuid::new_v4().simple()));
+        let ledger = Arc::new(EventLedger::open(&tmp).unwrap());
+        let mut handles = Vec::new();
+        for t in 0..8 {
+            let l = Arc::clone(&ledger);
+            handles.push(std::thread::spawn(move || {
+                for i in 0..10 {
+                    l.emit(
+                        FleetEventKind::PluginIntervention,
+                        "PULSE_PUSH_V2",
+                        serde_json::json!({"thread": t, "i": i}),
+                    )
+                    .unwrap();
+                }
+            }));
+        }
+        for h in handles {
+            h.join().unwrap();
+        }
+        let rep = ledger.verify_chain();
+        assert!(rep.ok, "concurrent chain broke at {:?}", rep.broken_at_line);
+        assert_eq!(rep.total_entries, 80);
         let _ = std::fs::remove_dir_all(&tmp);
     }
 }

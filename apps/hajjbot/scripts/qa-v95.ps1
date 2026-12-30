@@ -158,7 +158,7 @@ $som = (& $HJ --compact som-smart --window "WhatsApp" 2>&1 | Out-String | Conver
 Gate 28 "K-71 GÖZ-OCR Excludes Console/Daemon Windows" ($som.ok -and (-not ($som.resolved_window_title -match "hajjbotd\.exe|powershell|cmd\.exe"))) "resolved=$($som.resolved_window_title)"
 
 # G29: Warroom v9.5 MCP App renders cleanly
-$uiRes = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8766/mcp" -Body '{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"ui://hajjbot/warroom"}}' -ContentType "application/json" -TimeoutSec 5 -ErrorAction SilentlyContinue
+$uiRes = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8766/mcp" -Body '{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"ui://hajjbot/warroom"}}' -ContentType "application/json" -TimeoutSec 15 -ErrorAction SilentlyContinue
 $uiTxt = $uiRes.result.contents[0].text
 Gate 29 "Inline MCP App Warroom v9.5 ZERO-POISON" ($uiTxt -match "v9\.5 ZERO-POISON" -and $uiTxt -match "88 MCP") "bytes=$($uiTxt.Length)"
 

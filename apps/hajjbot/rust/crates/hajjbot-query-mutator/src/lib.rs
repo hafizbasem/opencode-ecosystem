@@ -146,6 +146,31 @@ pub fn mutate_weighted_queries(
         ("ddg-kuran-tr", "ddg", "\"chat.whatsapp.com\" kuran hatim mukabele hadis türkiye"),
         ("ddg-umre-tr", "ddg", "\"chat.whatsapp.com\" bireysel umre hac mekke medine türkiye"),
         ("ddg-dhbt-tr", "ddg", "\"chat.whatsapp.com\" dhbt mbsts ilahiyat diyanet grubu"),
+        // K-96 v10.0: Dedicated Open-Chat TR Islamic Community Pool (High Open-Chat Yield!)
+        ("open-yx-hatim", "yandex", "\"chat.whatsapp.com\" \"hatim grubu\" OR \"cüz paylaşım\" türkiye"),
+        ("open-yx-sohbet", "yandex", "\"chat.whatsapp.com\" \"dini sohbet\" OR \"islami sohbet\" grubu katıl"),
+        ("open-yx-umre-ark", "yandex", "\"chat.whatsapp.com\" \"umre arkadaş\" OR \"umre yardımlaşma\" OR \"bireysel umre\""),
+        ("open-yx-soru", "yandex", "\"chat.whatsapp.com\" \"dini soru\" OR \"ilahiyat soru\" OR \"soru cevap\""),
+        ("open-yx-dhbt-cal", "yandex", "\"chat.whatsapp.com\" \"dhbt çalışma\" OR \"dkab çalışma\" OR \"aöf ilahiyat\""),
+        ("open-yx-kuran-ok", "yandex", "\"chat.whatsapp.com\" \"kuran okuma\" OR \"mukabele grubu\" OR \"tefsir okuma\""),
+        ("open-yx-zikir", "yandex", "\"chat.whatsapp.com\" \"zikir halkası\" OR \"salavat zinciri\" OR \"dua kardeşliği\""),
+        ("open-yx-sabah", "yandex", "\"chat.whatsapp.com\" \"sabah namazı\" OR \"teheccüd\" OR \"namaz grubu\""),
+        ("open-yx-hanim", "yandex", "\"chat.whatsapp.com\" \"hanımlar hatim\" OR \"bayanlar sohbet\" OR \"hanımlar kuran\""),
+        ("open-yx-siyer", "yandex", "\"chat.whatsapp.com\" \"siyer okuma\" OR \"hadis halkası\" OR \"ilmihal\""),
+        ("open-g-hatim", "google", "\"chat.whatsapp.com\" \"hatim grubu\" OR \"cüz paylaşım\" OR \"mukabele grubu\""),
+        ("open-g-sohbet", "google", "\"chat.whatsapp.com\" \"dini sohbet grubu\" OR \"islami sohbet grubu\" OR \"dua kardeşliği\""),
+        ("open-g-umre", "google", "\"chat.whatsapp.com\" \"umre yardımlaşma\" OR \"bireysel umre\" OR \"umre yol arkadaşı\""),
+        ("open-g-dhbt", "google", "\"chat.whatsapp.com\" \"dhbt çalışma\" OR \"aöf ilahiyat\" OR \"diyanet mülakat\""),
+        ("open-g-reddit", "google", "site:reddit.com/r/MuslumanTurkiye \"chat.whatsapp.com\" OR whatsapp grubu"),
+        ("open-g-eksi", "google", "site:eksisozluk.com \"chat.whatsapp.com\" kuran OR hatim OR umre OR dini"),
+        ("open-b-hatim", "bing", "\"chat.whatsapp.com\" hatim grubu cuz paylasim mukabele turkiye"),
+        ("open-b-sohbet", "bing", "\"chat.whatsapp.com\" dini sohbet islami sohbet soru cevap grubu"),
+        ("open-b-umre", "bing", "\"chat.whatsapp.com\" bireysel umre yardimlasma hac kafile turkiye"),
+        ("open-b-dhbt", "bing", "\"chat.whatsapp.com\" dhbt calisma grubu aof ilahiyat diyanet"),
+        ("open-yx-forum-ks", "yandex", "site:kizlarsoruyor.com \"chat.whatsapp.com\" hatim OR kuran OR dini OR umre"),
+        ("open-yx-forum-dh", "yandex", "site:donanimhaber.com \"chat.whatsapp.com\" kuran OR islami OR umre OR dini"),
+        ("open-yx-fb-grp", "yandex", "site:facebook.com/groups \"chat.whatsapp.com\" kuran OR hatim OR umre OR ilahiyat"),
+        ("open-ddg-open", "ddg", "\"chat.whatsapp.com\" hatim grubu dini sohbet umre yardımlaşma türkiye"),
     ];
 
     let mut pool_nat_social = Vec::new();
@@ -237,7 +262,7 @@ pub fn mutate_weighted_queries(
 
     Ok(MutatorReport {
         ok: true,
-        engine: "rust-v8.0-query-mutator".into(),
+        engine: "rust-v10.0-query-mutator-openchat".into(),
         winners_analyzed,
         top_winning_terms: ranked_terms,
         queries_generated,

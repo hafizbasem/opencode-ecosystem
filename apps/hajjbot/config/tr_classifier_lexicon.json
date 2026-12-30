@@ -1,5 +1,5 @@
 {
-  "version": "9.0.0",
+  "version": "10.0.0",
   "min_score": 18.0,
   "primary_phrases": [
     ["evrensel hafiz", 26.0],
@@ -245,14 +245,18 @@
     "camii", "cami", "mescid", "cemaat", "ihvan", "sadaka", "infak", "zekat", "kurban", "dini"
   ],
   "open_chat_positive": [
-    "sohbet", "soru cevap", "soru", "cevap", "hatim", "mukabele", "yardimlasma", "paylasim",
-    "tanisma", "bireysel", "dhbt", "mbsts", "dkab", "ilahiyat", "ders", "halka", "meclis",
-    "hasbihal", "kardeslik", "danisma", "tecrube", "deneyim", "tartisma", "muhabbet", "okuma",
-    "ezber", "tecvid", "whatshafiz", "dua", "zikir", "salavat", "kafile", "rehber"
+    "sohbet", "soru cevap", "soru cozum", "soru", "cevap", "hatim", "hatim paylasim",
+    "cuz", "cuz paylasim", "mukabele", "yardimlasma", "paylasim", "istisare", "muzakere",
+    "calisma grubu", "okuma grubu", "yol arkadasi", "arkadas", "tanisma", "bireysel",
+    "dhbt", "mbsts", "dkab", "ilahiyat", "ders", "halka", "meclis", "hasbihal",
+    "kardeslik", "danisma", "tecrube", "deneyim", "tartisma", "muhabbet", "okuma",
+    "ezber", "tecvid", "whatshafiz", "dua", "zikir", "zikir halkasi", "salavat",
+    "salavat zinciri", "sabah namazi", "hanimlar", "kafile", "rehber"
   ],
   "open_chat_negative": [
-    "duyuru", "bilgilendirme kanali", "sadece yoneticiler", "only admins",
-    "announcement", "announcements", "broadcast", "kanal", "kanali", "haber bulteni"
+    "duyuru", "resmi duyuru", "bilgilendirme kanali", "sadece yoneticiler", "sadece admin",
+    "only admins", "announcement", "announcements", "broadcast", "kanal", "kanali",
+    "resmi kanal", "haber bulteni", "bulten", "haber hatti"
   ],
   "spam_and_secular_blocklist": [
     "forex", "kripto", "crypto", "bitcoin", "binance", "iddaa", "bahis", "casino", "slot",

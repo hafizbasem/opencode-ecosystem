@@ -136,10 +136,10 @@ pub fn compute_open_chat_bonus(title: &str, description: &str) -> f64 {
         }
     }
     if pos_hits > 0 {
-        bonus += 25.0_f64.min(15.0 + (pos_hits as f64) * 5.0);
+        bonus += 35.0_f64.min(18.0 + (pos_hits as f64) * 6.0);
     }
     if neg_hits > 0 {
-        bonus -= 15.0_f64.min((neg_hits as f64) * 10.0);
+        bonus -= 20.0_f64.min((neg_hits as f64) * 12.0);
     }
     bonus
 }
@@ -213,7 +213,7 @@ pub fn fold_tr(input: &str) -> String {
             'ş' | 'Ş' => Some('s'),
             'ü' | 'Ü' | 'û' | 'Û' => Some('u'),
             'â' | 'Â' => Some('a'),
-            '\u{0307}' | '\'' | '’' | '`' | '´' => None,
+            '\u{0300}'..='\u{036F}' | '\'' | '’' | '`' | '´' => None,
             c if c.is_alphanumeric() => Some(c.to_lowercase().next().unwrap_or(c)),
             _ => Some(' '),
         };

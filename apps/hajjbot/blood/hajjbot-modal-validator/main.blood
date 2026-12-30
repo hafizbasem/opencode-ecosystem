@@ -85,15 +85,47 @@ pub fn should_quarantine_code(code_len: i32, fail_count: i32) -> bool {
     code_len != 22 || fail_count >= 2
 }
 
+// K-92 v10.0 Formal /git/ Slug Gate: gaming/spam slugs MUST NEVER enter queue even on /kategori/din!
+@derive(Copy)
+pub struct SlugSignal {
+    pub has_islamic: bool
+    pub has_spam: bool
+}
+
+pub fn slug_islamic_tier(sig: SlugSignal) -> i32 {
+    if sig.has_spam {
+        return -1
+    }
+    if sig.has_islamic {
+        return 0
+    }
+    2
+}
+
+// K-96 v10.0 Formal Open-Chat Priority Boost: open discussion groups leapfrog announcement-only groups!
+@derive(Copy)
+pub struct OpenChatSignal {
+    pub base_score: i32
+    pub is_open_hint: bool
+    pub is_announcement: bool
+}
+
+pub fn open_chat_priority_rank(sig: OpenChatSignal) -> i32 {
+    let pos = if sig.is_open_hint { 35 } else { 0 }
+    let neg = if sig.is_announcement { 20 } else { 0 }
+    sig.base_score + pos - neg
+}
+
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    let lease = acquire_modal_lease(95)
+    let lease = acquire_modal_lease(100)
     let clean = release_modal_lease(move lease)
     let v = judge_modal(ModalSignal { state_code: 1, tr_pure: true, already_in_db_shield: false })
     let cd = circuit_429_cooldown_sec(4)
     let pace_ok = modal_pace_safe(4, 6)
     let poison_ok = !is_global_modal_rl(false, 1) && is_global_modal_rl(false, 3) && should_quarantine_code(23, 0) && !should_quarantine_code(22, 1)
-    let ok = clean && (v is .PendingCheckTR) && cd == 21600 && pace_ok && poison_ok
-    std.sys.Stdio.write_out("{\"ok\":true,\"pkg\":\"hajjbot_modal_validator\",\"v\":\"9.5.0\",\"verified\":${ok},\"cooldown_cap\":${cd}}\n")?
+    let v10_ok = slug_islamic_tier(SlugSignal { has_islamic: true, has_spam: false }) == 0 && slug_islamic_tier(SlugSignal { has_islamic: true, has_spam: true }) == -1 && open_chat_priority_rank(OpenChatSignal { base_score: 60, is_open_hint: true, is_announcement: false }) == 95
+    let ok = clean && (v is .PendingCheckTR) && cd == 21600 && pace_ok && poison_ok && v10_ok
+    std.sys.Stdio.write_out("{\"ok\":true,\"pkg\":\"hajjbot_modal_validator\",\"v\":\"10.0.0\",\"verified\":${ok},\"cooldown_cap\":${cd}}\n")?
 }
 
 test "linear_modal_lease_enforces_zero_tabs_and_clean_release" {
@@ -132,4 +164,17 @@ test "poison_pill_immunity_and_strict_22_char_quarantine" {
     assert should_quarantine_code(21, 0)
     assert should_quarantine_code(22, 2)
     assert !should_quarantine_code(22, 1)
+}
+
+test "v10_slug_islamic_tier_blocks_spam_and_promotes_islamic" {
+    assert slug_islamic_tier(SlugSignal { has_islamic: true, has_spam: false }) == 0
+    assert slug_islamic_tier(SlugSignal { has_islamic: true, has_spam: true }) == -1
+    assert slug_islamic_tier(SlugSignal { has_islamic: false, has_spam: true }) == -1
+    assert slug_islamic_tier(SlugSignal { has_islamic: false, has_spam: false }) == 2
+}
+
+test "v10_open_chat_priority_rank_prefers_open_over_announcement" {
+    assert open_chat_priority_rank(OpenChatSignal { base_score: 60, is_open_hint: true, is_announcement: false }) == 95
+    assert open_chat_priority_rank(OpenChatSignal { base_score: 60, is_open_hint: false, is_announcement: true }) == 40
+    assert open_chat_priority_rank(OpenChatSignal { base_score: 60, is_open_hint: true, is_announcement: false }) > open_chat_priority_rank(OpenChatSignal { base_score: 60, is_open_hint: false, is_announcement: true })
 }

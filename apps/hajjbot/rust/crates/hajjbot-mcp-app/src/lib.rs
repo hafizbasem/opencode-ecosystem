@@ -93,7 +93,7 @@ button.sec{{background:#1e293b;color:#e2e8f0;border:1px solid #334155;}}
 table{{width:100%;border-collapse:collapse;}} th,td{{text-align:left;padding:6px;border-bottom:1px solid #1e293b;}} th{{color:#94a3b8;}}
 </style></head><body>
 <div class="hdr">
-  <div><strong>🚀 HAJJBOT v9.5 ZERO-POISON · FULL-CHANNEL · BAŞKOMUTAN SAVAŞ ODASI</strong> <span style="color:#64748b">Rust 43-Crate × Blood 15-Pkg × 88 MCP × Strict 22-Char Poison-Immune + Global Pacing</span></div>
+  <div><strong>🚀 HAJJBOT v10.0 SUPPLY-EXPLOSION · OPEN-CHAT · BAŞKOMUTAN SAVAŞ ODASI</strong> <span style="color:#64748b">Rust 43-Crate × Blood 15-Pkg × 88 MCP × Tier-0 /git/ + 64-YT + Open-Chat + Zero-429-Bypass</span></div>
   <span class="pill">{active_auto}/{total_auto} AKTİF · fail={failing} · stall={stalled}</span>
 </div>
 <div class="grid">

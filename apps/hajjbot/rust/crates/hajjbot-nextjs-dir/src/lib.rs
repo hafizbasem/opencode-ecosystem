@@ -22,6 +22,7 @@ use std::time::{Duration, Instant};
 
 const PROXY_BASE: &str = "http://127.0.0.1:8888";
 const GIT_QUEUE_PATH: &str = r"C:\COMPUTERUSEAGENT\whatsapp-groups\data\wpg_git_queue.json";
+const GIT_DONE_PATH: &str = r"C:\COMPUTERUSEAGENT\whatsapp-groups\data\wpg_git_done.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NextJsDirReport {
@@ -42,50 +43,87 @@ pub fn verified_wpg_category_urls() -> Vec<String> {
         "https://whatsappgruplari.com/kategori/din?sayfa=2".into(),
         "https://whatsappgruplari.com/kategori/din?sayfa=3".into(),
         "https://whatsappgruplari.com/kategori/din?sayfa=4".into(),
+        "https://whatsappgruplari.com/kategori/din?sayfa=5".into(),
+        "https://whatsappgruplari.com/kategori/din?sayfa=6".into(),
+        "https://whatsappgruplari.com/kategori/din?sayfa=7".into(),
+        "https://whatsappgruplari.com/kategori/din?sayfa=8".into(),
         "https://whatsappgruplari.com/kategori/sohbet".into(),
+        "https://whatsappgruplari.com/kategori/sohbet?sayfa=2".into(),
         "https://whatsappgruplari.com/kategori/egitim".into(),
         "https://whatsappgruplari.com/kategori/kitap-okuma".into(),
-        // K-67: 5 additional Turkish WhatsApp group directories beyond whatsappgruplari.com!
+        // K-67 & K-92 v10.0: 10 Turkish WhatsApp group directories + deep pagination!
         "https://whatsappgruplari.net/".into(),
         "https://whatsappgruplari.net/kategori/dini-whatsapp-gruplari/".into(),
+        "https://whatsappgruplari.net/kategori/dini-whatsapp-gruplari/page/2/".into(),
         "https://wpgruplari.com/".into(),
         "https://gruplinkleri.com/".into(),
         "https://grupbul.net/".into(),
         "https://whatsappgrup.net/".into(),
+        "https://whatsappgruplinkleri.com/".into(),
         "https://www.sefernur.com/blog/bireysel-umre-whatsapp-gruplari-2026".into(),
     ]
 }
 
-fn is_tr_islamic_slug(slug: &str) -> bool {
+/// K-92 v10.0: Deterministic Tier-0 Islamic/Open-Chat slug scoring with hard gaming/spam blocklist!
+/// Prevents `/kategori/din` sidebar noise (`league-of-legends`, `fitness`, `yks-pdf`, `anksiyete`)
+/// from EVER entering `wpg_git_queue.json` ahead of golden TR Islamic groups!
+pub fn slug_islamic_score(slug: &str) -> i32 {
     let s = slug.to_ascii_lowercase();
-    for kw in [
-        "din", "islam", "kuran", "kur-an", "ayet", "hadis", "hatim", "mukabele", "namaz",
-        "dua", "zikir", "salavat", "esma", "umre", "hac", "mekke", "medine", "kabe",
-        "diyanet", "ilahiyat", "dhbt", "mbsts", "hafiz", "tecvid", "tefsir", "fikih",
-        "siyer", "tasavvuf", "risale", "semerkand", "ismailaga", "ihh", "tugva", "agd",
-        "ensar", "vakif", "kudus", "filistin", "gazze", "sohbet", "hasbihal", "cami",
-        "ramazan", "kandil", "mevlid", "peygamber", "sahabe", "ilmihal", "fetva",
+    for bad in [
+        "league-of-legends", "wild-rift", "valorant", "pubg", "minecraft", "roblox", "fortnite",
+        "fitness", "spor", "bahis", "iddaa", "kripto", "forex", "borsa", "ticaret", "swente",
+        "yks", "tyt", "ayt", "lgs", "kpss", "oyun", "anime", "dizi", "film", "muzik", "mizah",
+        "anksiyete", "panik-atak", "depresyon", "okb", "emlak", "araba", "telefon", "moda",
+        "makyaj", "flort", "tanisma", "inferno", "i-n-f-e-r-n-o", "ask-i-dildade", "edebiyat",
+        "yorumlar", "ders-arasi", "bonanza", "babayorgun", "esma-ve-chat",
     ] {
-        if s.contains(kw) {
-            return true;
+        if s.contains(bad) {
+            return -100;
         }
     }
-    false
+    // Reject anonymous `grup-16`, `grup-47`, `grup-57` low-signal slugs
+    if s.starts_with("grup-") && s[5..].chars().all(|c| c.is_ascii_digit()) {
+        return -50;
+    }
+    let mut score = 0i32;
+    for kw in [
+        "umre", "hac", "mekke", "medine", "kabe", "kuran", "kur-an", "hatim", "mukabele",
+        "hadis", "tefsir", "fikih", "fetva", "siyer", "ilmihal", "ilahiyat", "dhbt", "mbsts",
+        "dkab", "diyanet", "din-gorevli", "imam", "hafiz", "tecvid", "muhammed", "peygamber",
+        "ehli-sunnet", "ehlibeyt", "dua", "zikir", "salavat", "esma", "namaz", "ramazan",
+        "tasavvuf", "risale", "semerkand", "ismailaga", "ali-erbas", "kudus", "filistin",
+        "gazze", "cami", "vakif", "cennet", "cenette", "kelam", "akaid", "munadi", "islam",
+        "dini", "din-", "ayet", "sahabe", "mevlid", "kandil", "ihh", "tugva", "agd", "ensar",
+    ] {
+        if s.contains(kw) {
+            score += 100;
+        }
+    }
+    // Open-chat bonus on Islamic slugs
+    if score > 0 {
+        for open_kw in ["sohbet", "yardimlasma", "istisare", "paylasim", "soru", "hatim", "mukabele", "okuma", "calisma"] {
+            if s.contains(open_kw) {
+                score += 25;
+            }
+        }
+    }
+    score
 }
 
-pub fn extract_wpg_git_slugs(cat_url: &str, html: &str) -> Vec<String> {
+pub fn extract_wpg_git_slugs(_cat_url: &str, html: &str) -> Vec<String> {
     static RE: OnceLock<Regex> = OnceLock::new();
     let re = RE.get_or_init(|| Regex::new(r#"href=["']/(?:git|grup)/([a-z0-9-]{3,90})["']"#).unwrap());
-    let is_din_cat = cat_url.contains("/kategori/din");
-    let mut out = Vec::new();
+    let mut scored: Vec<(i32, String)> = Vec::new();
     let mut seen = HashSet::new();
     for cap in re.captures_iter(html) {
         let slug = cap[1].to_string();
-        if (is_din_cat || is_tr_islamic_slug(&slug)) && seen.insert(slug.clone()) {
-            out.push(format!("https://whatsappgruplari.com/git/{slug}"));
+        let sc = slug_islamic_score(&slug);
+        if sc > 0 && seen.insert(slug.clone()) {
+            scored.push((sc, format!("https://whatsappgruplari.com/git/{slug}")));
         }
     }
-    out
+    scored.sort_by(|a, b| b.0.cmp(&a.0));
+    scored.into_iter().map(|(_, u)| u).collect()
 }
 
 pub async fn run_nextjs_dir_crawl(
@@ -127,6 +165,35 @@ pub async fn run_nextjs_dir_crawl(
         }
     }
 
+    // K-92 v10.0: Filter out already-resolved URLs (`wpg_git_done.json`), merge any pending high-score URLs,
+    // and sort strictly by `slug_islamic_score` DESC so golden TR Islamic groups are ALWAYS resolved FIRST!
+    let done_set: HashSet<String> = std::fs::read_to_string(GIT_DONE_PATH)
+        .ok()
+        .and_then(|s| serde_json::from_str::<Vec<String>>(&s).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .collect();
+    if let Ok(prev_raw) = std::fs::read_to_string(GIT_QUEUE_PATH)
+        && let Ok(prev_v) = serde_json::from_str::<Value>(&prev_raw)
+        && let Some(prev_arr) = prev_v.get("urls").and_then(|x| x.as_array())
+    {
+        for pu in prev_arr.iter().filter_map(|x| x.as_str()) {
+            let slug = pu.rsplit('/').next().unwrap_or("");
+            if slug_islamic_score(slug) > 0 && !done_set.contains(pu) && seen_git.insert(pu.to_string()) {
+                git_urls.push(pu.to_string());
+            }
+        }
+    }
+    git_urls.retain(|u| {
+        let slug = u.rsplit('/').next().unwrap_or("");
+        slug_islamic_score(slug) > 0 && !done_set.contains(u)
+    });
+    git_urls.sort_by(|a, b| {
+        let sa = slug_islamic_score(a.rsplit('/').next().unwrap_or(""));
+        let sb = slug_islamic_score(b.rsplit('/').next().unwrap_or(""));
+        sb.cmp(&sa)
+    });
+
     let islamic_slugs_found = git_urls.len();
 
     // Tier 2: Escalate top `/git/<slug>` targets to Jina Reader L2 (`:8888/fetch_jina`)!
@@ -166,13 +233,13 @@ pub async fn run_nextjs_dir_crawl(
             unresolved_for_chrome.push(g.clone());
         }
     }
-    for g in git_urls.iter().skip(jina_l2_attempted).take(24) {
+    for g in git_urls.iter().skip(jina_l2_attempted).take(48) {
         unresolved_for_chrome.push(g.clone());
     }
 
     // Tier 3: Persist unresolved Next.js `/git/` pages for 0-LLM Chrome resolver (0 WA tabs!)
     let git_urls_queued_for_chrome = unresolved_for_chrome.len();
-    if apply && !unresolved_for_chrome.is_empty() {
+    if apply {
         let payload = json!({
             "updated_at": Utc::now().to_rfc3339(),
             "urls": unresolved_for_chrome,
@@ -184,8 +251,8 @@ pub async fn run_nextjs_dir_crawl(
     let smart_ingest = smart_ingest_text(
         db,
         &raw_blob,
-        "nextjs-dir-v8",
-        "v8 whatsappgruplari /kategori/din + Jina L2",
+        "nextjs-dir-v10",
+        "v10 Tier-0 Islamic /git/ + 10-TR-Dir + Jina L2",
         apply,
         max_validate,
     )
@@ -193,7 +260,7 @@ pub async fn run_nextjs_dir_crawl(
 
     Ok(NextJsDirReport {
         ok: true,
-        engine: "rust-v8.0-nextjs-dir".into(),
+        engine: "rust-v10.0-nextjs-dir".into(),
         category_pages_fetched,
         islamic_slugs_found,
         jina_l2_attempted,
@@ -210,9 +277,10 @@ mod tests {
 
     #[test]
     fn extracts_all_din_category_slugs() {
-        let html = r#"<a href="/git/ayetler-ile-yasayalim">A</a><a href="/git/hadis-deryasi">B</a><a href="/grup/vaktimiz-namaz">C</a>"#;
+        let html = r#"<a href="/git/league-of-legends-wild-rift-turkiye">X</a><a href="/git/ayetler-ile-yasayalim">A</a><a href="/git/umre-hac-yardimlasma-grubu">U</a><a href="/git/hadis-deryasi">B</a><a href="/grup/vaktimiz-namaz">C</a>"#;
         let out = extract_wpg_git_slugs("https://whatsappgruplari.com/kategori/din", html);
-        assert_eq!(out.len(), 3);
-        assert!(out[0].ends_with("/git/ayetler-ile-yasayalim"));
+        assert_eq!(out.len(), 4);
+        assert!(out[0].ends_with("/git/umre-hac-yardimlasma-grubu"));
+        assert!(!out.iter().any(|u| u.contains("league-of-legends")));
     }
 }
