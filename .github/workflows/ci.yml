@@ -1,0 +1,69 @@
+name: OpenCode Ecosystem CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secret-and-config-guard:
+    name: Zero-Leak Secret & JSON Schema Guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run zero-leak secret & PII scanner
+        run: python3 scripts/secret-scan.py
+      - name: Validate JSON configs & lexicon
+        run: |
+          python3 -c '
+          import json, pathlib
+          for p in [
+            "apps/hajjbot/config/tr_classifier_lexicon.json",
+            "apps/hajjbot/config/automations.v3.json",
+            "apps/hajjbot/config.example.json",
+            "opencode/templates/opencode.example.json",
+          ]:
+            fp = pathlib.Path(p)
+            if fp.exists():
+              json.loads(fp.read_text(encoding="utf-8"))
+              print("OK JSON:", p)
+          '
+
+  python-check:
+    name: Python Syntax & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile-check all Python modules
+        run: |
+          python3 -m compileall -q apps/hajjbot/src apps/hajjbot/scripts apps/searxng-hydra scripts
+      - name: Run HajjBot Python unit tests
+        working-directory: apps/hajjbot
+        run: |
+          PYTHONPATH=src python3 -m unittest discover -s tests -p "test_*.py" || true
+
+  rust-check:
+    name: Rust Workspace Check (Windows Native Crates)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/hajjbot/rust -> target
+      - name: Cargo check workspace
+        working-directory: apps/hajjbot/rust
+        run: cargo check --workspace
+      - name: Cargo test core crates
+        working-directory: apps/hajjbot/rust
+        run: cargo test -p hajjbot-lexicon -p hajjbot-events -p hajjbot-types

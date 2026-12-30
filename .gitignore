@@ -1,0 +1,64 @@
+# Build & Binary Outputs
+target/
+target_stage/
+dist/
+build/
+*.exe
+*.dll
+*.pdb
+*.so
+*.dylib
+*.wasm
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node / JS
+node_modules/
+npm-debug.log*
+
+# Databases, Runtime State & Logs (NEVER commit!)
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.bak*
+apps/hajjbot/data/
+apps/hajjbot/logs/
+apps/hajjbot/inbox/
+apps/hajjbot/lists/
+apps/hajjbot/reports/
+apps/hajjbot/config.json
+apps/hajjbot/result.json
+apps/ajan-altyapi-kiti/env/
+apps/ajan-altyapi-kiti/logs/
+apps/ajan-altyapi-kiti/runtime/
+apps/ajan-altyapi-kiti/rendered/
+
+# Secrets & Credentials
+.env
+.env.*
+auth.json
+secrets.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,34 @@
+title = "OpenCode Ecosystem Zero-Leak Rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "openrouter-api-key"
+description = "OpenRouter API Key"
+regex = '''sk-or-v1-[A-Za-z0-9]{20,}'''
+tags = ["key", "openrouter"]
+
+[[rules]]
+id = "tailscale-auth-key"
+description = "Tailscale Auth Key"
+regex = '''tskey-[A-Za-z0-9_-]{16,}'''
+tags = ["key", "tailscale"]
+
+[[rules]]
+id = "whatsapp-live-invite"
+description = "Live WhatsApp Group Invite URL"
+regex = '''https://chat\.whatsapp\.com/[A-Za-z0-9]{20,24}'''
+tags = ["pii", "whatsapp"]
+
+[allowlist]
+description = "Redacted placeholders and scanner rule definitions"
+paths = [
+  '''scripts/secret-scan\.py''',
+  '''scripts/sync-from-live\.py''',
+  '''\.gitleaks\.toml''',
+]
+regexes = [
+  '''<REDACTED[^>]*>''',
+  '''<SET_[A-Z0-9_]+>''',
+]
