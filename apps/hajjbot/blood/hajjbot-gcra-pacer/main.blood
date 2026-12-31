@@ -1,0 +1,14 @@
+namespace hajjbot_gcra_pacer
+
+// Blood 0.0.26 Formal Contract (hajjbot-gcra-pacer, caps: [])
+@export("gcp_allow_request")
+pub fn gcp_allow_request(now_ms: i64, tat_ms: i64, emission_ms: i64, burst_ms: i64) -> i64 {
+    let allow_at = tat_ms - burst_ms
+    if now_ms < allow_at { return 0 }
+    let base = if now_ms > tat_ms { now_ms } else { tat_ms }
+    base + emission_ms
+}
+test "gcp_gcra_pacing" {
+    assert(gcp_allow_request(10000, 10000, 1800, 0) == 11800)
+    assert(gcp_allow_request(10500, 11800, 1800, 0) == 0)
+}

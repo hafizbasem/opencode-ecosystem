@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_blood_tui_cockpit"
+    version: "16.0.0"
+    entry: "hajjbot_blood_tui_cockpit.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["btc_*"]
+    }
+}

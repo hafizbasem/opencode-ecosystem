@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_unified_outbox_policy"
+    version: "16.0.0"
+    entry: "hajjbot_unified_outbox_policy.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["uop_*"]
+    }
+}

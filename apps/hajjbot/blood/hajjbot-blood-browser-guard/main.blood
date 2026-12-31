@@ -1,0 +1,16 @@
+namespace hajjbot_blood_browser_guard
+
+// Blood 0.0.26 Formal Contract (hajjbot-blood-browser-guard, caps: [])
+@export("bbg_allow_target")
+pub fn bbg_allow_target(is_bank_or_mail: i64, is_wa_web: i64, has_chrome_ua: i64, ram_mb: i64) -> i64 {
+    if is_bank_or_mail > 0 { return 0 }
+    if ram_mb > 256 { return 0 }
+    if is_wa_web > 0 && has_chrome_ua <= 0 { return 0 }
+    1
+}
+test "bbg_blocks_bank_and_requires_ua_for_wa" {
+    assert(bbg_allow_target(1, 0, 1, 29) == 0)
+    assert(bbg_allow_target(0, 1, 0, 40) == 0)
+    assert(bbg_allow_target(0, 1, 1, 45) == 1)
+    assert(bbg_allow_target(0, 0, 0, 29) == 1)
+}

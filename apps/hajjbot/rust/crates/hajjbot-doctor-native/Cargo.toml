@@ -1,0 +1,13 @@
+[package]
+name = "hajjbot-doctor-native"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+hajjbot-blood-ffi = { path = "../hajjbot-blood-ffi" }
+hajjbot-blood-wa-bridge = { path = "../hajjbot-blood-wa-bridge" }
+hajjbot-unified-prefs = { path = "../hajjbot-unified-prefs" }
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true

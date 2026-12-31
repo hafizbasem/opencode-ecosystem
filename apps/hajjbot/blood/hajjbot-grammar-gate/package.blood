@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_grammar_gate"
+    version: "16.0.0"
+    entry: "hajjbot_grammar_gate.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["gmg_*"]
+    }
+}

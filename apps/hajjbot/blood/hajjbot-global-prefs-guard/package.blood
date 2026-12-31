@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_global_prefs_guard"
+    version: "16.0.0"
+    entry: "hajjbot_global_prefs_guard.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["gpg_*"]
+    }
+}

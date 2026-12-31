@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_gcra_pacer"
+    version: "16.0.0"
+    entry: "hajjbot_gcra_pacer.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["gcp_*"]
+    }
+}

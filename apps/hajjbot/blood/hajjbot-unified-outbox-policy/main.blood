@@ -1,0 +1,16 @@
+namespace hajjbot_unified_outbox_policy
+
+// Blood 0.0.26 Formal Contract (hajjbot-unified-outbox-policy, caps: [])
+@export("uop_should_enqueue")
+pub fn uop_should_enqueue(priority: i64, new_codes: i64, is_empty_research_tick: i64, dup_key: i64) -> i64 {
+    if dup_key > 0 { return 0 }
+    if priority <= 1 { return 1 }
+    if is_empty_research_tick > 0 && new_codes <= 0 { return 0 }
+    1
+}
+test "uop_suppresses_zero_code_noise_and_dups" {
+    assert(uop_should_enqueue(0, 0, 0, 0) == 1)
+    assert(uop_should_enqueue(3, 0, 1, 0) == 0)
+    assert(uop_should_enqueue(3, 2, 1, 0) == 1)
+    assert(uop_should_enqueue(0, 1, 0, 1) == 0)
+}

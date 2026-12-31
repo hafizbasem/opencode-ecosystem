@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_blood_warroom_gui"
+    version: "16.0.0"
+    entry: "hajjbot_blood_warroom_gui.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["bwg_*"]
+    }
+}

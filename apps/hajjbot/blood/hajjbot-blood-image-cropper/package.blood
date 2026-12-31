@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_blood_image_cropper"
+    version: "16.0.0"
+    entry: "hajjbot_blood_image_cropper.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["bic_*"]
+    }
+}

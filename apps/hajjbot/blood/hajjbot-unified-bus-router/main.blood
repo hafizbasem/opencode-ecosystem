@@ -1,0 +1,16 @@
+namespace hajjbot_unified_bus_router
+
+// Blood 0.0.26 Formal Contract (hajjbot-unified-bus-router, caps: [])
+@export("ubr_route_sla_sec")
+pub fn ubr_route_sla_sec(priority: i64, ack_required: i64) -> i64 {
+    if priority == 0 { return 15 }
+    if priority == 1 { return 60 }
+    if ack_required > 0 { return 180 }
+    600
+}
+test "ubr_sla_tiers" {
+    assert(ubr_route_sla_sec(0, 1) == 15)
+    assert(ubr_route_sla_sec(1, 1) == 60)
+    assert(ubr_route_sla_sec(2, 1) == 180)
+    assert(ubr_route_sla_sec(3, 0) == 600)
+}

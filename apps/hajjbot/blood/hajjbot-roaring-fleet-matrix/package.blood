@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_roaring_fleet_matrix"
+    version: "16.0.0"
+    entry: "hajjbot_roaring_fleet_matrix.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["rfm_*"]
+    }
+}

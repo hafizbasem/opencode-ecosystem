@@ -6,6 +6,7 @@
 //! Inline MCP App War Room (`ui://hajjbot/warroom`), Protected-PID Hygiene Governor, and 10-Package Blood Forge!
 
 pub mod adham_tools;
+pub mod blood_v16_tools;
 pub mod unified_tools;
 
 use anyhow::Result;
@@ -945,6 +946,7 @@ impl McpServer {
         };
         tools.extend(adham_tools::adham_tool_definitions());
         tools.extend(unified_tools::unified_tool_definitions());
+        tools.extend(blood_v16_tools::blood_v16_tool_definitions());
         Value::Array(tools)
     }
 
@@ -1965,6 +1967,8 @@ impl McpServer {
                     res
                 } else if let Some(res) = unified_tools::handle_unified_tool(other, args) {
                     res
+                } else if let Some(res) = blood_v16_tools::handle_blood_v16_tool(other, args) {
+                    res
                 } else {
                     Ok(json!({ "ok": false, "error": format!("unknown tool: {other}") }))
                 }
@@ -1987,7 +1991,7 @@ impl McpServer {
                 },
                 "serverInfo": {
                     "name": "hajjbot-mcp-rust",
-                    "title": "HajjBot v14.0 ADHAM-PRECISION × UNIFIED-OS MCP (71 Rust Crates · 35 Blood · 134 Tools · 21 Agents)",
+                    "title": "HajjBot v16.0 BLOOD-FIRST HYPER-OS MCP (80 Rust Crates · 60 Blood · 8 WASM · 160 Tools · 21 Agents)",
                     "version": ENGINE_VERSION,
                 },
             })),

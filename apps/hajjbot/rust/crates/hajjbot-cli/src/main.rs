@@ -483,6 +483,19 @@ enum Commands {
         #[arg(long)]
         json_file: Option<std::path::PathBuf>,
     },
+    /// v16.0 BLOOD-FIRST HYPER-OS: Native Rust 32-Invariant Fleet Doctor (<20ms!)
+    Doctor,
+    /// v16.0 BLOOD-FIRST HYPER-OS: Invoke any of the 26 native blood_* tools directly from CLI
+    BloodV16 {
+        /// Tool name (e.g., blood_hyper_overview, blood_wasm_8_eval, blood_browse_markdown, blood_doctor_32)
+        tool: String,
+        /// Inline JSON arguments string
+        #[arg(long, default_value = "{}")]
+        json: String,
+        /// Path to JSON file containing arguments
+        #[arg(long)]
+        json_file: Option<std::path::PathBuf>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -1143,10 +1156,12 @@ fn main() -> Result<()> {
             let ev = bridge.evaluate(2, 0, 1, 0, 200, 3, 1);
             json!({
                 "ok": true,
-                "engine": "rust-1.101.0-x-blood-0.0.26-adham-precision-v14.0",
-                "crates": 71,
-                "blood_packages": 35,
-                "mcp_tools": 134,
+                "engine": "rust-1.101.0-x-blood-0.0.26-blood-first-hyper-os-v16.0",
+                "crates": 80,
+                "blood_packages": 60,
+                "wasm_oracles": 8,
+                "mcp_tools": 160,
+                "doctor_invariants": 32,
                 "quad_patterns": global_quad().pattern_count(),
                 "zero_copy": zc,
                 "daachorse": ac,
@@ -1177,6 +1192,22 @@ fn main() -> Result<()> {
             match hajjbot_mcp::unified_tools::handle_unified_tool(&tool_name, &args) {
                 Some(res) => res?,
                 None => json!({ "ok": false, "error": format!("unknown unified tool: {tool_name}") }),
+            }
+        }
+        Commands::Doctor => {
+            serde_json::to_value(hajjbot_doctor_native::run_native_doctor_32(&db.root)?)?
+        }
+        Commands::BloodV16 { tool, json: raw_json, json_file } => {
+            let payload_str = if let Some(fp) = json_file {
+                std::fs::read_to_string(&fp)?
+            } else {
+                raw_json
+            };
+            let args: serde_json::Value = serde_json::from_str(&payload_str).unwrap_or_else(|_| json!({}));
+            let tool_name = if tool.starts_with("blood_") { tool } else { format!("blood_{tool}") };
+            match hajjbot_mcp::blood_v16_tools::handle_blood_v16_tool(&tool_name, &args) {
+                Some(res) => res?,
+                None => json!({ "ok": false, "error": format!("unknown blood v16 tool: {tool_name}") }),
             }
         }
         Commands::Mcp | Commands::Plane { .. } | Commands::Win { .. } | Commands::Cdp | Commands::Tui => {

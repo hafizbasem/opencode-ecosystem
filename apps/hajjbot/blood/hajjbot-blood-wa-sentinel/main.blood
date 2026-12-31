@@ -1,0 +1,18 @@
+namespace hajjbot_blood_wa_sentinel
+
+// Blood 0.0.26 Formal Contract (hajjbot-blood-wa-sentinel, caps: [])
+@export("bws_wake_priority")
+pub fn bws_wake_priority(adham_unread: i64, cmd_unread: i64, alerts_pending: i64, join_ready: i64) -> i64 {
+    if adham_unread > 0 { return 0 }
+    if cmd_unread > 0 { return 0 }
+    if alerts_pending > 0 { return 1 }
+    if join_ready > 0 { return 2 }
+    9
+}
+test "bws_priority_order" {
+    assert(bws_wake_priority(1, 0, 5, 3) == 0)
+    assert(bws_wake_priority(0, 1, 5, 3) == 0)
+    assert(bws_wake_priority(0, 0, 2, 3) == 1)
+    assert(bws_wake_priority(0, 0, 0, 3) == 2)
+    assert(bws_wake_priority(0, 0, 0, 0) == 9)
+}

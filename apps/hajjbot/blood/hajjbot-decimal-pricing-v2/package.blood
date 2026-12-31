@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_decimal_pricing_v2"
+    version: "16.0.0"
+    entry: "hajjbot_decimal_pricing_v2.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["dp2_*"]
+    }
+}

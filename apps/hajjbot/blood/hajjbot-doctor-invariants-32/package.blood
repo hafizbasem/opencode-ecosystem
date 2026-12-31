@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_doctor_invariants_32"
+    version: "16.0.0"
+    entry: "hajjbot_doctor_invariants_32.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["d32_*"]
+    }
+}

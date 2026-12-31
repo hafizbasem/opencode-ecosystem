@@ -157,3 +157,9 @@ flowchart LR
 - **Doğal Multimodal Vision:** `ADHAM-VEKIL #rFeJoV` → `opencode-go/deepseek-v4.1-flash#high` (+ `opencode-go/muse-ember-1.1` çapraz kontrol/yedek), harici OCR kaldırıldı, kayıpsız `footer3x` + `header2x` Lanczos3 aktif.
 - **Kesin Kurallar & Canlı Teslimat:** `1 İlan = 1 Ayrı Mesaj`, `0` PNG üretimi, 9 ülke kodu + Bi-Di + `wa.me/`, 80+ Mekke/Medine otel grafiği + 1–2 firma bilgisi, Mobil PWA v5.5 Tablo/Kart geçişi (`hafizbasem.github.io/adham-ai-offers/`, commit `812b963344`), 4 temiz gerçek kart canlı `ADHAM AI AGENT` grubuna 4 ayrı tekil mesaj olarak idempotent teslim edildi.
 - **Doğrulama:** `qa-adham-v55-precision.ps1` **50/50 PASS** · `qa-v135-unified.ps1` **110/110 PASS** · `chaos-v135-unified.py` **12/12 PASS** · `Doctor` **24/24 (100/100)** · `Blood` **35/35 PASS**.
+
+### Faz 15–16 — `v16.0.0 BLOOD-FIRST HYPER-OS × BLOOD-WA × ONE-ROOT FLEET` (`2026-12-31` — **CANLI TAMAMLANDI & DOĞRULANDI!**)
+- **🩸⚡ DEV ÜST PLAN (12 Faz / 48 Mikro-Aşama — Web WhatsApp Blood-WA + 60 Blood + 80 Rust + 160 MCP):** [MASTER-PLAN-BLOOD-FIRST-HYPER-OS-v16.0.md](./MASTER-PLAN-BLOOD-FIRST-HYPER-OS-v16.0.md)
+- **Birleştirme & Adli Temel (`v15.0`):** [PLAN-UNIFIED-ROOT-OS-v15.0-BLOOD-BROWSER-AND-FULL-MERGE.md](./PLAN-UNIFIED-ROOT-OS-v15.0-BLOOD-BROWSER-AND-FULL-MERGE.md)
+- **Blood Ekosistemi & 21-Ajan Matrisi (`v15.5`):** [EK-PLAN-BLOOD-ECOSYSTEM-VE-DERIN-ALT-ASAMALAR-v15.5.md](./EK-PLAN-BLOOD-ECOSYSTEM-VE-DERIN-ALT-ASAMALAR-v15.5.md)
+- **Canlı Kanıt:** `80` Rust crate (`0` uyarı) · **`60/60` Blood `0.0.26` paketi** (`0` lint) · **`8/8` canlı WASM Oracle** · **`160` MCP** (`hajjbotd :8766` + `hajjbot-bloodd :8767`) · **`blood-browser v0.1.14`** (`web.whatsapp.com` `hasCrypto+hasIDB+hasWS=true`, `0` Chrome kazıma sekmesi) · **`21/21` ajan tam 3-yönlü kök birliği** · **Native Rust `hj.exe doctor` `32/32 (100/100)`** · **Hyper QA `60/60` + Kaos `30/30` PASS!**

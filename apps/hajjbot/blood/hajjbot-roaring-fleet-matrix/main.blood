@@ -1,0 +1,12 @@
+namespace hajjbot_roaring_fleet_matrix
+
+// Blood 0.0.26 Formal Contract (hajjbot-roaring-fleet-matrix, caps: [])
+@export("rfm_missing_bits")
+pub fn rfm_missing_bits(required_mask: i64, actual_mask: i64) -> i64 {
+    let both = required_mask & actual_mask
+    required_mask - both
+}
+test "rfm_bitmask_audit" {
+    assert(rfm_missing_bits(255, 255) == 0)
+    assert(rfm_missing_bits(255, 251) == 4)
+}

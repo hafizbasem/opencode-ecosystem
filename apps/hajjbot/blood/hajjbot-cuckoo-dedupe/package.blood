@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_cuckoo_dedupe"
+    version: "16.0.0"
+    entry: "hajjbot_cuckoo_dedupe.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["ckd_*"]
+    }
+}

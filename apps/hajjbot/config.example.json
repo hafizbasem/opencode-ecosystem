@@ -1,6 +1,6 @@
 {
   "name": "hajjbot",
-  "version": "14.0.0",
+  "version": "16.0.0",
   "timezone": "Europe/Istanbul",
   "timezone_offset_hours": 3,
   "paths": {
@@ -495,5 +495,14 @@
   "automation_bindings": {
     "wa_modal_val": "aut_2c5524c98001FDLgIjst1vON4I"
   },
-  "whatsapp_bot_phone": "<SET_WHATSAPP_BOT_PHONE>"
+  "whatsapp_bot_phone": "<SET_WHATSAPP_BOT_PHONE>",
+  "codename": "BLOOD-FIRST HYPER-OS × ONE-ROOT FLEET",
+  "blood_packages": 60,
+  "wasm_oracles": 8,
+  "rust_crates": 80,
+  "mcp_tools": 160,
+  "doctor_invariants": 32,
+  "min_eligible_tr_floor": 25,
+  "blood_browser_exe": "C:\\COMPUTERUSEAGENT\\tools\\blood-browser\\blood-browser.exe",
+  "bloodd_url": "http://127.0.0.1:8767"
 }

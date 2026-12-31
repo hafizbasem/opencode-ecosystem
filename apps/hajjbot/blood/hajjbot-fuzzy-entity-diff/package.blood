@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_fuzzy_entity_diff"
+    version: "16.0.0"
+    entry: "hajjbot_fuzzy_entity_diff.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["fed_*"]
+    }
+}

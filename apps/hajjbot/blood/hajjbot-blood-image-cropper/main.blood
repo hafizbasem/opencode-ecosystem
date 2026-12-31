@@ -1,0 +1,13 @@
+namespace hajjbot_blood_image_cropper
+
+// Blood 0.0.26 Formal Contract (hajjbot-blood-image-cropper, caps: [])
+@export("bic_footer_crop_y")
+pub fn bic_footer_crop_y(img_height: i64, footer_pct: i64) -> i64 {
+    if img_height <= 0 { return 0 }
+    let pct = if footer_pct <= 0 || footer_pct > 50 { 24 } else { footer_pct }
+    (img_height * (100 - pct)) / 100
+}
+test "bic_footer_24_percent" {
+    assert(bic_footer_crop_y(1000, 24) == 760)
+    assert(bic_footer_crop_y(2000, 0) == 1520)
+}

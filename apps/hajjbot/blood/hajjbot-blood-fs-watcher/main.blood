@@ -1,0 +1,16 @@
+namespace hajjbot_blood_fs_watcher
+
+// Blood 0.0.26 Formal Contract (hajjbot-blood-fs-watcher, caps: [])
+@export("bfw_should_flush")
+pub fn bfw_should_flush(events_queued: i64, ms_since_first: i64) -> i64 {
+    if events_queued <= 0 { return 0 }
+    if events_queued >= 16 { return 1 }
+    if ms_since_first >= 250 { return 1 }
+    0
+}
+test "bfw_debounce" {
+    assert(bfw_should_flush(0, 500) == 0)
+    assert(bfw_should_flush(2, 100) == 0)
+    assert(bfw_should_flush(2, 250) == 1)
+    assert(bfw_should_flush(16, 10) == 1)
+}

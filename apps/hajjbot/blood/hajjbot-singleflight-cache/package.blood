@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_singleflight_cache"
+    version: "16.0.0"
+    entry: "hajjbot_singleflight_cache.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["sfc_*"]
+    }
+}

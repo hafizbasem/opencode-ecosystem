@@ -1,0 +1,14 @@
+namespace hajjbot_blood_tui_cockpit
+
+// Blood 0.0.26 Formal Contract (hajjbot-blood-tui-cockpit, caps: [])
+@export("btc_alert_level")
+pub fn btc_alert_level(wa_healthy: i64, doctor_score: i64, outbox_stuck: i64) -> i64 {
+    if wa_healthy <= 0 || doctor_score < 85 { return 2 }
+    if outbox_stuck >= 5 { return 1 }
+    0
+}
+test "btc_severity" {
+    assert(btc_alert_level(1, 100, 0) == 0)
+    assert(btc_alert_level(1, 100, 6) == 1)
+    assert(btc_alert_level(0, 100, 0) == 2)
+}

@@ -1,0 +1,14 @@
+namespace hajjbot_global_prefs_guard
+
+// Blood 0.0.26 Formal Contract (hajjbot-global-prefs-guard, caps: [])
+@export("gpg_enforce_pref")
+pub fn gpg_enforce_pref(zero_masking: i64, one_offer_per_msg: i64, no_png: i64) -> i64 {
+    if zero_masking <= 0 { return 0 }
+    if one_offer_per_msg <= 0 { return 0 }
+    if no_png <= 0 { return 0 }
+    1
+}
+test "gpg_locked_prefs" {
+    assert(gpg_enforce_pref(1, 1, 1) == 1)
+    assert(gpg_enforce_pref(0, 1, 1) == 0)
+}

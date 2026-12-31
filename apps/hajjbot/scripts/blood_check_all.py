@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify all 34/34 Blood 0.0.26 packages using explicit absolute blood.exe path (solves K-114)."""
+"""Verify all 60/60 Blood 0.0.26 packages using explicit absolute blood.exe path."""
 from __future__ import annotations
 
 import json
@@ -22,13 +22,13 @@ def main() -> int:
         else:
             failed.append(p.name)
     print(json.dumps({
-        "ok": len(failed) == 0 and passed >= 35,
+        "ok": len(failed) == 0 and passed >= 60,
         "pass": passed,
         "fail": len(failed),
         "total": len(pkgs),
         "failed_pkgs": failed,
-    }, ensure_ascii=False))
-    return 0
+    }))
+    return 0 if not failed else 1
 
 
 if __name__ == "__main__":

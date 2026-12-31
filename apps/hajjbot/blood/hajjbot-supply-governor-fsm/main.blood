@@ -1,0 +1,16 @@
+namespace hajjbot_supply_governor_fsm
+
+// Blood 0.0.26 Formal Contract (hajjbot-supply-governor-fsm, caps: [])
+@export("sgf_should_discover")
+pub fn sgf_should_discover(eligible_tr: i64, min_floor: i64, cooldown_active: i64) -> i64 {
+    if cooldown_active > 0 { return 0 }
+    let floor = if min_floor <= 0 { 25 } else { min_floor }
+    if eligible_tr < floor { return 1 }
+    0
+}
+test "sgf_keeps_discovering_until_25" {
+    assert(sgf_should_discover(3, 25, 0) == 1)
+    assert(sgf_should_discover(24, 25, 0) == 1)
+    assert(sgf_should_discover(25, 25, 0) == 0)
+    assert(sgf_should_discover(3, 25, 1) == 0)
+}

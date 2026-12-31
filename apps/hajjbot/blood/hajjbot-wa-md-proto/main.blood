@@ -1,0 +1,17 @@
+namespace hajjbot_wa_md_proto
+
+// Blood 0.0.26 Formal Contract (hajjbot-wa-md-proto, caps: [])
+@export("wmp_next_state")
+pub fn wmp_next_state(cur_state: i64, event_code: i64) -> i64 {
+    if cur_state == 0 && event_code == 1 { return 1 }
+    if cur_state == 1 && event_code == 2 { return 2 }
+    if cur_state == 2 && event_code == 3 { return 3 }
+    if event_code == 9 { return 0 }
+    cur_state
+}
+test "wmp_handshake_fsm" {
+    assert(wmp_next_state(0, 1) == 1)
+    assert(wmp_next_state(1, 2) == 2)
+    assert(wmp_next_state(2, 3) == 3)
+    assert(wmp_next_state(3, 9) == 0)
+}

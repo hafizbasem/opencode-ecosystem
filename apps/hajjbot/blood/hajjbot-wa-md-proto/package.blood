@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_wa_md_proto"
+    version: "16.0.0"
+    entry: "hajjbot_wa_md_proto.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["wmp_*"]
+    }
+}

@@ -1,0 +1,15 @@
+namespace hajjbot_grammar_gate
+
+// Blood 0.0.26 Formal Contract (hajjbot-grammar-gate, caps: [])
+@export("gmg_valid_offer_frame")
+pub fn gmg_valid_offer_frame(has_hotel: i64, has_company: i64, phone_digits: i64, price_cents: i64) -> i64 {
+    if has_hotel <= 0 || has_company <= 0 { return 0 }
+    if phone_digits < 10 || phone_digits > 15 { return 0 }
+    if price_cents > 0 && price_cents < 4500 { return 0 }
+    1
+}
+test "gmg_rejects_timestamp_841_and_short_phone" {
+    assert(gmg_valid_offer_frame(1, 1, 12, 87000) == 1)
+    assert(gmg_valid_offer_frame(1, 1, 12, 841) == 0)
+    assert(gmg_valid_offer_frame(1, 1, 8, 87000) == 0)
+}

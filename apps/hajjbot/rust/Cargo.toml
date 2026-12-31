@@ -72,10 +72,11 @@ members = [
     "crates/hajjbot-unified-bridge",
     "crates/hajjbot-adham-phone-intel",
     "crates/hajjbot-adham-quality-gate",
+    "crates/hajjbot-blood-browser",
 ]
 
 [workspace.package]
-version = "14.0.0"
+version = "16.0.0"
 edition = "2024"
 
 [workspace.dependencies]

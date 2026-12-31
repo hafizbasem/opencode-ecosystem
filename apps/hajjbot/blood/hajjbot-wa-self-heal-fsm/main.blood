@@ -1,0 +1,17 @@
+namespace hajjbot_wa_self_heal_fsm
+
+// Blood 0.0.26 Formal Contract (hajjbot-wa-self-heal-fsm, caps: [])
+@export("wsh_should_reattach")
+pub fn wsh_should_reattach(wa_tabs_count: i64, chrome_has_wa: i64, sec_since_heal: i64, qr_required: i64) -> i64 {
+    if qr_required > 0 { return 0 }
+    if wa_tabs_count >= 1 { return 0 }
+    if sec_since_heal < 900 { return 0 }
+    if chrome_has_wa >= 0 { return 1 }
+    0
+}
+test "wsh_cooldown_and_no_duplicate" {
+    assert(wsh_should_reattach(1, 1, 2000, 0) == 0)
+    assert(wsh_should_reattach(0, 1, 300, 0) == 0)
+    assert(wsh_should_reattach(0, 1, 900, 0) == 1)
+    assert(wsh_should_reattach(0, 1, 1200, 1) == 0)
+}

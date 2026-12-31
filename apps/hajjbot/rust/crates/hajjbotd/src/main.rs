@@ -109,8 +109,8 @@ const COCKPIT_HTML: &str = r#"<!DOCTYPE html>
 <body>
 <header>
   <div>
-    <h1 style="margin:0;font-size:20px;">🔥 HajjBot v14.0 ADHAM-PRECISION × UNIFIED-OS · 71 CRATES × 35 BLOOD PKGS × 134 MCP × 21 AGENTS</h1>
-    <div class="sub">Unified Root Kernel + ADHAM v5.5 Native Multimodal (deepseek-v4.1-flash / muse-ember-1.1) · Multi-Country E.164 Phone-Intel · 15-Rule Quality Gate · 1 Offer = 1 Message · 134 Native MCP Tools</div>
+    <h1 style="margin:0;font-size:20px;">🩸⚡ HajjBot v16.0 BLOOD-FIRST HYPER-OS · 80 CRATES × 60 BLOOD PKGS × 8 WASM × 160 MCP × 21 AGENTS</h1>
+    <div class="sub">BLOOD-WA Trinity + Zero-Chromium Blood Browser v0.1.14 + hajjbot-bloodd :8767 + ADHAM v6.5 Native Multimodal (deepseek-v4.1-flash / muse-ember-1.1) · 1 Offer = 1 Message · 160 Native MCP Tools · Doctor-32</div>
   </div>
   <div><span id="sseBadge" class="badge">SSE CONNECTING...</span></div>
 </header>
@@ -197,12 +197,15 @@ async fn api_health(State(st): State<AppState>) -> impl IntoResponse {
             "ok": true,
             "engine": "hajjbotd",
             "version": ENGINE_VERSION,
-            "codename": "ADHAM-PRECISION × UNIFIED-OS",
-            "crates": 71,
-            "blood_packages": 35,
+            "codename": "BLOOD-FIRST HYPER-OS × ONE-ROOT FLEET",
+            "crates": 80,
+            "blood_packages": 60,
+            "wasm_oracles": 8,
             "mcp_tools": st.mcp.tool_definitions().as_array().map(|a| a.len()).unwrap_or(0),
             "pinned_agents": 21,
-            "doctor_invariants": 24,
+            "doctor_invariants": 32,
+            "blood_first_v16": true,
+            "bloodd_twin_url": "http://127.0.0.1:8767",
             "adham_agent_v55": true,
             "adham_agent_v4": true,
             "unified_kernel_v135": true,

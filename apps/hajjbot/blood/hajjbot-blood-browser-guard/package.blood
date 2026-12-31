@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_blood_browser_guard"
+    version: "16.0.0"
+    entry: "hajjbot_blood_browser_guard.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["bbg_*"]
+    }
+}

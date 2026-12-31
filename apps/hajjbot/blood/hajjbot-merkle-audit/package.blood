@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_merkle_audit"
+    version: "16.0.0"
+    entry: "hajjbot_merkle_audit.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["mka_*"]
+    }
+}

@@ -1,0 +1,13 @@
+namespace hajjbot_merkle_audit
+
+// Blood 0.0.26 Formal Contract (hajjbot-merkle-audit, caps: [])
+@export("mka_combine_pair")
+pub fn mka_combine_pair(left_h: i64, right_h: i64) -> i64 {
+    let v = (left_h * 31) + (right_h * 17) + 7
+    if v < 0 { 0 - v } else { v }
+}
+test "mka_tree_deterministic" {
+    let p = mka_combine_pair(101, 202)
+    assert(p == mka_combine_pair(101, 202))
+    assert(p != mka_combine_pair(202, 101))
+}

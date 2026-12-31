@@ -1,0 +1,12 @@
+namespace hajjbot_cuckoo_dedupe
+
+// Blood 0.0.26 Formal Contract (hajjbot-cuckoo-dedupe, caps: [])
+@export("ckd_fp64")
+pub fn ckd_fp64(a: i64, b: i64, c: i64) -> i64 {
+    let h1 = (a * 1315423911) + (b * 2654435761) + c
+    if h1 < 0 { 0 - h1 } else { h1 }
+}
+test "ckd_deterministic_fp" {
+    assert(ckd_fp64(10, 20, 30) == ckd_fp64(10, 20, 30))
+    assert(ckd_fp64(10, 20, 30) != ckd_fp64(10, 20, 31))
+}

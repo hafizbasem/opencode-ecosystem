@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_cross_agent_contract"
+    version: "16.0.0"
+    entry: "hajjbot_cross_agent_contract.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["cac_*"]
+    }
+}

@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_blood_cdp_wa"
+    version: "16.0.0"
+    entry: "hajjbot_blood_cdp_wa.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["bcw_*"]
+    }
+}

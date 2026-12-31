@@ -1,0 +1,16 @@
+namespace hajjbot_fuzzy_entity_diff
+
+// Blood 0.0.26 Formal Contract (hajjbot-fuzzy-entity-diff, caps: [])
+@export("fed_match_verdict")
+pub fn fed_match_verdict(overlap_tokens: i64, total_tokens: i64) -> i64 {
+    if total_tokens <= 0 { return 0 }
+    let pct = (overlap_tokens * 100) / total_tokens
+    if pct >= 70 { return 2 }
+    if pct >= 45 { return 1 }
+    0
+}
+test "fed_fuzzy_thresholds" {
+    assert(fed_match_verdict(3, 4) == 2)
+    assert(fed_match_verdict(2, 4) == 1)
+    assert(fed_match_verdict(1, 5) == 0)
+}

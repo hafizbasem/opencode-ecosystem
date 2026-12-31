@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_blood_wa_sentinel"
+    version: "16.0.0"
+    entry: "hajjbot_blood_wa_sentinel.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["bws_*"]
+    }
+}

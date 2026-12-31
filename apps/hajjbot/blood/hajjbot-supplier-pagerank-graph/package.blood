@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_supplier_pagerank_graph"
+    version: "16.0.0"
+    entry: "hajjbot_supplier_pagerank_graph.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["spg_*"]
+    }
+}

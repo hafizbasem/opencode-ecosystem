@@ -22,10 +22,36 @@ OMNI_JS = ROOT / "browser" / "wa_omni_sentinel.js"
 OMNI_STATE = ROOT / "data" / "omni_sidebar_state.json"
 ADHAM_STATE = ROOT / "data" / "adham-offers" / "sentinel_state.json"
 SESSION_STATE = ROOT / "data" / "wa_session_state.json"
+TRUTH_STATE = ROOT / "data" / "wa_truth.json"
+ARBITER_STATE = ROOT / "data" / "wa_arbiter_state.json"
 BOT_PHONE = "+90 553 174 46 17"
+SELF_HEAL_COOLDOWN_SEC = 900
 
 
-def _write_session_state(status: str, tab_id: str | None, note: str) -> None:
+def _sync_arbiter_session(status: str, now_iso: str) -> None:
+    if not ARBITER_STATE.exists():
+        return
+    try:
+        arb = json.loads(ARBITER_STATE.read_text(encoding="utf-8"))
+        mapped = {
+            "logged_in": "ready",
+            "ready": "ready",
+            "loading_or_detached": "syncing",
+            "qr_required": "qr_required",
+            "use_here": "use_here",
+            "missing": "missing",
+        }.get(status, "missing")
+        arb["wa_session_state"] = mapped
+        arb["wa_state_updated_at"] = now_iso
+        tmp = ARBITER_STATE.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(arb, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(ARBITER_STATE)
+    except Exception:
+        pass
+
+
+def _write_session_state(status: str, tab_id: str | None, note: str, extra: dict | None = None) -> None:
+    now_iso = datetime.now(timezone.utc).isoformat()
     SESSION_STATE.parent.mkdir(parents=True, exist_ok=True)
     SESSION_STATE.write_text(
         json.dumps(
@@ -33,7 +59,7 @@ def _write_session_state(status: str, tab_id: str | None, note: str) -> None:
                 "status": status,
                 "bot_phone": BOT_PHONE,
                 "tab_id": tab_id,
-                "checked_at": datetime.now(timezone.utc).isoformat(),
+                "checked_at": now_iso,
                 "note": note,
             },
             ensure_ascii=False,
@@ -41,6 +67,73 @@ def _write_session_state(status: str, tab_id: str | None, note: str) -> None:
         ),
         encoding="utf-8",
     )
+    prev_truth = {}
+    if TRUTH_STATE.exists():
+        try:
+            prev_truth = json.loads(TRUTH_STATE.read_text(encoding="utf-8"))
+        except Exception:
+            prev_truth = {}
+    truth = {
+        "version": "16.0.0",
+        "transport": (extra or {}).get("transport", prev_truth.get("transport", "browse_cdp_extension")),
+        "status": status,
+        "healthy": status == "logged_in",
+        "bot_phone": BOT_PHONE,
+        "tab_id": tab_id,
+        "checked_at": now_iso,
+        "last_self_heal_epoch": (extra or {}).get("last_self_heal_epoch", prev_truth.get("last_self_heal_epoch", 0)),
+        "self_heal_count": (extra or {}).get("self_heal_count", prev_truth.get("self_heal_count", 0)),
+        "note": note,
+    }
+    tmp = TRUTH_STATE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(truth, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(TRUTH_STATE)
+    _sync_arbiter_session(status, now_iso)
+
+
+def _try_self_heal() -> dict | None:
+    import time
+    now_ep = int(time.time())
+    prev = {}
+    if TRUTH_STATE.exists():
+        try:
+            prev = json.loads(TRUTH_STATE.read_text(encoding="utf-8"))
+        except Exception:
+            prev = {}
+    last_heal = int(prev.get("last_self_heal_epoch", 0) or 0)
+    if now_ep - last_heal < SELF_HEAL_COOLDOWN_SEC:
+        return None
+    p = subprocess.run(
+        [
+            BROWSE,
+            "tabs",
+            "new",
+            "--json",
+            json.dumps({
+                "url": "https://web.whatsapp.com",
+                "id": "wa-main",
+                "group": "wa-join",
+                "keepOpen": True,
+                "keepVisible": True,
+            }),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if p.returncode == 0:
+        try:
+            res = json.loads(p.stdout)
+            _write_session_state(
+                "loading_or_detached",
+                str(res.get("tab")),
+                "wa_self_heal_v2_reattached",
+                {"last_self_heal_epoch": now_ep, "self_heal_count": int(prev.get("self_heal_count", 0) or 0) + 1},
+            )
+            return res
+        except Exception:
+            return None
+    return None
 
 
 def main() -> int:
@@ -65,7 +158,12 @@ def main() -> int:
         None,
     )
     if not wa:
-        _write_session_state("missing", None, "wa-join tab not found (never auto-opened)")
+        if "--self-heal" in sys.argv:
+            healed = _try_self_heal()
+            if healed:
+                print(json.dumps({"ok": True, "self_healed": True, "tab_id": str(healed.get("tab")), "state": "loading_or_detached", "adham_wake": False, "command_wake": False}))
+                return 0
+        _write_session_state("missing", None, "wa-join tab not found (detached)")
         print(json.dumps({"ok": True, "skip": "wa_tab_missing", "qr_down": False, "adham_wake": False, "command_wake": False}))
         return 0
 

@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_supply_governor_fsm"
+    version: "16.0.0"
+    entry: "hajjbot_supply_governor_fsm.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["sgf_*"]
+    }
+}

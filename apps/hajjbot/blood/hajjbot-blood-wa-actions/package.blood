@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_blood_wa_actions"
+    version: "16.0.0"
+    entry: "hajjbot_blood_wa_actions.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["bwa_*"]
+    }
+}

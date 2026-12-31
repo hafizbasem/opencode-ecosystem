@@ -70,6 +70,15 @@ hajjbot-unified-search = { path = "../hajjbot-unified-search" }
 hajjbot-unified-bridge = { path = "../hajjbot-unified-bridge" }
 hajjbot-adham-phone-intel = { path = "../hajjbot-adham-phone-intel" }
 hajjbot-adham-quality-gate = { path = "../hajjbot-adham-quality-gate" }
+hajjbot-blood-browser = { path = "../hajjbot-blood-browser" }
+hajjbot-unified-outbox = { path = "../hajjbot-unified-outbox" }
+hajjbot-unified-prefs = { path = "../hajjbot-unified-prefs" }
+hajjbot-doctor-native = { path = "../hajjbot-doctor-native" }
+hajjbot-unified-bus-v2 = { path = "../hajjbot-unified-bus-v2" }
+hajjbot-universal-vision = { path = "../hajjbot-universal-vision" }
+hajjbot-telemetry-otel = { path = "../hajjbot-telemetry-otel" }
+hajjbot-blood-ffi = { path = "../hajjbot-blood-ffi" }
+hajjbot-blood-wa-bridge = { path = "../hajjbot-blood-wa-bridge" }
 chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true

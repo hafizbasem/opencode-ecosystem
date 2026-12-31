@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_blood_fs_watcher"
+    version: "16.0.0"
+    entry: "hajjbot_blood_fs_watcher.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["bfw_*"]
+    }
+}

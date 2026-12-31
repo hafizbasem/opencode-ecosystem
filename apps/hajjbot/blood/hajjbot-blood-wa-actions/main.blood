@@ -1,0 +1,21 @@
+namespace hajjbot_blood_wa_actions
+
+// Blood 0.0.26 Formal Contract (hajjbot-blood-wa-actions, caps: [])
+@export("bwa_validate_send")
+pub fn bwa_validate_send(is_adham: i64, offer_count: i64, has_mask: i64, has_png: i64, gap_ms: i64) -> i64 {
+    if is_adham > 0 {
+        if offer_count != 1 { return 0 }
+        if has_mask > 0 { return 0 }
+        if has_png > 0 { return 0 }
+        if gap_ms < 1500 { return 0 }
+        return 1
+    }
+    if gap_ms < 500 { return 0 }
+    1
+}
+test "bwa_enforces_one_offer_one_msg_zero_mask_zero_png" {
+    assert(bwa_validate_send(1, 1, 0, 0, 1800) == 1)
+    assert(bwa_validate_send(1, 2, 0, 0, 2000) == 0)
+    assert(bwa_validate_send(1, 1, 1, 0, 2000) == 0)
+    assert(bwa_validate_send(1, 1, 0, 1, 2000) == 0)
+}

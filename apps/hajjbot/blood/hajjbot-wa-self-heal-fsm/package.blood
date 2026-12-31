@@ -1,0 +1,9 @@
+Package {
+    name: "hajjbot_wa_self_heal_fsm"
+    version: "16.0.0"
+    entry: "hajjbot_wa_self_heal_fsm.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["wsh_*"]
+    }
+}

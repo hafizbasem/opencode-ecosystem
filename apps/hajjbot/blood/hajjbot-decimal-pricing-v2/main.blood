@@ -1,0 +1,18 @@
+namespace hajjbot_decimal_pricing_v2
+
+// Blood 0.0.26 Formal Contract (hajjbot-decimal-pricing-v2, caps: [])
+@export("dp2_price_drop_bps")
+pub fn dp2_price_drop_bps(old_cents: i64, new_cents: i64) -> i64 {
+    if old_cents <= 0 || new_cents <= 0 { return 0 }
+    if new_cents >= old_cents { return 0 }
+    ((old_cents - new_cents) * 10000) / old_cents
+}
+@export("dp2_per_night_cents")
+pub fn dp2_per_night_cents(total_cents: i64, nights: i64) -> i64 {
+    if nights <= 0 || total_cents <= 0 { return 0 }
+    total_cents / nights
+}
+test "dp2_exact_decimal_cents" {
+    assert(dp2_price_drop_bps(92000, 87000) == 543)
+    assert(dp2_per_night_cents(1035000, 10) == 103500)
+}

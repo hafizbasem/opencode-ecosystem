@@ -1,0 +1,12 @@
+namespace hajjbot_doctor_invariants_32
+
+// Blood 0.0.26 Formal Contract (hajjbot-doctor-invariants-32, caps: [])
+@export("d32_health_verdict")
+pub fn d32_health_verdict(passed: i64, total: i64, p0_fails: i64) -> i64 {
+    if total <= 0 || p0_fails > 0 { return 0 }
+    (passed * 100) / total
+}
+test "d32_32_of_32" {
+    assert(d32_health_verdict(32, 32, 0) == 100)
+    assert(d32_health_verdict(31, 32, 1) == 0)
+}

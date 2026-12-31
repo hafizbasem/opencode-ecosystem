@@ -1,0 +1,15 @@
+namespace hajjbot_blood_cdp_wa
+
+// Blood 0.0.26 Formal Contract (hajjbot-blood-cdp-wa, caps: [])
+@export("bcw_select_endpoint")
+pub fn bcw_select_endpoint(blood_cdp_ok: i64, blood_wa_ready: i64, standby_cdp_ok: i64) -> i64 {
+    if blood_cdp_ok > 0 && blood_wa_ready > 0 { return 9222 }
+    if standby_cdp_ok > 0 { return 9223 }
+    if blood_cdp_ok > 0 { return 9222 }
+    0
+}
+test "bcw_primary_and_hot_standby" {
+    assert(bcw_select_endpoint(1, 1, 1) == 9222)
+    assert(bcw_select_endpoint(1, 0, 1) == 9223)
+    assert(bcw_select_endpoint(0, 0, 0) == 0)
+}

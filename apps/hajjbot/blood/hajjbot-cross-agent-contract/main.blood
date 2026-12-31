@@ -1,0 +1,14 @@
+namespace hajjbot_cross_agent_contract
+
+// Blood 0.0.26 Formal Contract (hajjbot-cross-agent-contract, caps: [])
+@export("cac_coverage_pct")
+pub fn cac_coverage_pct(agents_unified: i64, total_agents: i64, kalkan_protected: i64) -> i64 {
+    if total_agents <= 0 { return 0 }
+    let u = (agents_unified * 100) / total_agents
+    let k = (kalkan_protected * 100) / total_agents
+    if u < k { u } else { k }
+}
+test "cac_full_21_coverage" {
+    assert(cac_coverage_pct(21, 21, 21) == 100)
+    assert(cac_coverage_pct(21, 21, 10) == 47)
+}

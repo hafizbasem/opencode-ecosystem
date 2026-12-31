@@ -1,0 +1,13 @@
+namespace hajjbot_blood_warroom_gui
+
+// Blood 0.0.26 Formal Contract (hajjbot-blood-warroom-gui, caps: [])
+@export("bwg_frame_budget_ok")
+pub fn bwg_frame_budget_ok(frame_us: i64, ram_mb: i64) -> i64 {
+    if frame_us <= 16666 && ram_mb <= 32 { return 1 }
+    0
+}
+test "bwg_60fps_low_ram" {
+    assert(bwg_frame_budget_ok(4200, 14) == 1)
+    assert(bwg_frame_budget_ok(25000, 14) == 0)
+    assert(bwg_frame_budget_ok(4200, 64) == 0)
+}

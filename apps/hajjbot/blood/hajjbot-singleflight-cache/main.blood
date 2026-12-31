@@ -1,0 +1,14 @@
+namespace hajjbot_singleflight_cache
+
+// Blood 0.0.26 Formal Contract (hajjbot-singleflight-cache, caps: [])
+@export("sfc_cache_action")
+pub fn sfc_cache_action(age_sec: i64, ttl_sec: i64, inflight: i64) -> i64 {
+    if age_sec >= 0 && age_sec < ttl_sec { return 1 }
+    if inflight > 0 { return 2 }
+    3
+}
+test "sfc_hit_coalesce_fetch" {
+    assert(sfc_cache_action(10, 600, 0) == 1)
+    assert(sfc_cache_action(700, 600, 1) == 2)
+    assert(sfc_cache_action(700, 600, 0) == 3)
+}
