@@ -87,7 +87,7 @@ Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='hj.exe' OR Nam
   }
 } | ConvertTo-Json -Compress
 "#;
-    let out = Command::new("powershell.exe")
+    let out = _no_win(Command::new("powershell.exe"))
         .args(["-NoProfile", "-Command", ps])
         .output()?;
     let raw = String::from_utf8_lossy(&out.stdout).trim().to_string();
@@ -145,7 +145,7 @@ Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='hj.exe' OR Nam
         };
 
         if can_reap && apply {
-            let kill = Command::new("taskkill")
+            let kill = _no_win(Command::new("taskkill"))
                 .args(["/PID", &pid.to_string(), "/F"])
                 .output();
             if kill.is_ok_and(|o| o.status.success()) {
@@ -238,3 +238,12 @@ mod tests {
         assert!(!is_protected_process("hj.exe", "hj.exe mcp"));
     }
 }
+
+#[cfg(windows)]
+fn _no_win(mut c: std::process::Command) -> std::process::Command {
+    use std::os::windows::process::CommandExt;
+    c.creation_flags(0x08000000);
+    c
+}
+#[cfg(not(windows))]
+fn _no_win(c: std::process::Command) -> std::process::Command { c }

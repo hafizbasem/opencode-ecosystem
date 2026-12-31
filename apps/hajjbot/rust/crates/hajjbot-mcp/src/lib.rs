@@ -1071,7 +1071,7 @@ impl McpServer {
                 } else {
                     PathBuf::from("blood")
                 };
-                let mut cmd = Command::new(bin);
+                let mut cmd = _no_win(Command::new(bin));
                 cmd.current_dir(&fsm_dir);
                 if run_tests {
                     cmd.args(["test", "--engine", "vm"]);
@@ -1207,10 +1207,10 @@ impl McpServer {
                         results.push(json!({"pkg": pkg, "ok": false, "error": "missing"}));
                         continue;
                     }
-                    let chk = Command::new(&bin).current_dir(&dir).arg("check").output()?;
-                    let lnt = Command::new(&bin).current_dir(&dir).arg("lint").output()?;
+                    let chk = _no_win(Command::new(&bin)).current_dir(&dir).arg("check").output()?;
+                    let lnt = _no_win(Command::new(&bin)).current_dir(&dir).arg("lint").output()?;
                     let tst_ok = if run_tests {
-                        Command::new(&bin).current_dir(&dir).args(["test", "--engine", "vm"]).output()?.status.success()
+                        _no_win(Command::new(&bin)).current_dir(&dir).args(["test", "--engine", "vm"]).output()?.status.success()
                     } else { true };
                     let lnt_out = String::from_utf8_lossy(&lnt.stdout).trim().to_string();
                     let ok = chk.status.success() && lnt.status.success() && tst_ok && lnt_out.contains("0 lint findings");
@@ -2053,3 +2053,12 @@ impl McpServer {
         Ok(())
     }
 }
+
+#[cfg(windows)]
+fn _no_win(mut c: std::process::Command) -> std::process::Command {
+    use std::os::windows::process::CommandExt;
+    c.creation_flags(0x08000000);
+    c
+}
+#[cfg(not(windows))]
+fn _no_win(c: std::process::Command) -> std::process::Command { c }

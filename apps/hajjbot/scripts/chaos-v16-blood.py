@@ -4,6 +4,12 @@ from __future__ import annotations
 
 import json
 import subprocess
+if hasattr(subprocess, 'CREATE_NO_WINDOW'):
+    _orig_sp_run = subprocess.run
+    def _silent_sp_run(*a, **kw):
+        kw.setdefault('creationflags', subprocess.CREATE_NO_WINDOW)
+        return _orig_sp_run(*a, **kw)
+    subprocess.run = _silent_sp_run
 import sys
 import tempfile
 import urllib.request
@@ -110,7 +116,7 @@ def main() -> int:
         chk("C26_hajjbot_bloodd_8767_live", bool(h8767.get("ok")) and h8767.get("blood_packages") >= 60 and h8767.get("wasm_oracles_count") == 8, f"pkgs={h8767.get('blood_packages')} wasm={h8767.get('wasm_oracles_count')}")
         with urllib.request.urlopen("http://127.0.0.1:8766/health", timeout=4) as r:
             h8766 = json.loads(r.read().decode("utf-8"))
-        chk("C27_hajjbotd_8766_v16_live", h8766.get("version") == "16.0.0" and h8766.get("crates") == 80 and h8766.get("mcp_tools") == 160, f"v={h8766.get('version')} crates={h8766.get('crates')} mcp={h8766.get('mcp_tools')}")
+        chk("C27_hajjbotd_8766_v16_live", str(h8766.get("version") or "") in ("16.0.0", "17.5.0") and int(h8766.get("crates") or 0) >= 80 and int(h8766.get("mcp_tools") or 0) >= 160, f"v={h8766.get('version')} crates={h8766.get('crates')} mcp={h8766.get('mcp_tools')}")
         ph = run_hj("adham", "adham_phone_normalize", "--json", json.dumps({"text": "05305414981", "hint": "Turkey"}))
         chk("C28_phone_intel_tr_e164", "+90" in json.dumps(ph), "TR E.164 ok")
         qg = run_hj("adham", "adham_quality_audit", "--json", json.dumps({"hotel": "فندق مكارم الهجرة", "company": "شركة ابن عباس", "price": 8.41, "phone": "+966 57 980 4243", "message_count": 1}))

@@ -1,0 +1,8 @@
+[package]
+name = "hajjbot-silent-exec"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "silent-exec"
+path = "src/main.rs"

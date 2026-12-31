@@ -56,7 +56,7 @@ def backup_db(conn=None, keep=None, tag="auto"):
     keep = int(
         keep
         if keep is not None
-        else mcfg.get("backup_keep", mcfg.get("backup_keep_days", 14))
+        else mcfg.get("backup_keep", mcfg.get("backup_keep_days", 7))
     )
     safe_tag = re.sub(r"[^a-zA-Z0-9_-]", "", str(tag or "auto")) or "auto"
     bdir = config.ROOT / "data" / "backups"

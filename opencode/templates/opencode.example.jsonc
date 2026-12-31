@@ -13,6 +13,7 @@
     "servers": {
       "windows": {
         "type": "local",
+        "pool": true,
         "protocol": "2026-07-28",
         "command": [
           "C:\\Users\\BasemAska\\AppData\\Local\\Microsoft\\WinGet\\Packages\\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe\\uvx.exe",
@@ -34,6 +35,7 @@
       },
       "ajan": {
         "type": "local",
+        "pool": true,
         "command": [
           "C:\\Program Files\\nodejs\\node.exe",
           "C:\\Users\\BasemAska\\AppData\\Local\\AjanInfra\\control-plane\\lib\\mcp-server.mjs"
@@ -50,6 +52,7 @@
       },
       "chrome_devtools": {
         "type": "local",
+        "pool": true,
         "command": [
           "npx",
           "-y",

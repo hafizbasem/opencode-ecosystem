@@ -181,6 +181,9 @@ def smart_ingest(codes, source, hint, apply):
     if apply:
         cmd.append("--apply")
     import subprocess
+if hasattr(subprocess, 'CREATE_NO_WINDOW'):
+    _orig_sp_run = subprocess.run
+    subprocess.run = lambda *a, **kw: _orig_sp_run(*a, **{**kw, 'creationflags': kw.get('creationflags', subprocess.CREATE_NO_WINDOW)})
 
     try:
         p = subprocess.run(

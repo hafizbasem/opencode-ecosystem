@@ -53,7 +53,7 @@ pub fn verify_offload_signature(secret: &[u8], payload: &[u8], sig_hex: &str) ->
 
 fn read_tailscale_peers() -> std::collections::HashMap<String, bool> {
     let mut map = std::collections::HashMap::new();
-    let out = Command::new("tailscale").args(["status", "--json"]).output();
+    let out = _no_win(Command::new("tailscale")).args(["status", "--json"]).output();
     let Ok(o) = out else {
         return map;
     };
@@ -182,3 +182,12 @@ mod tests {
         assert!(!verify_offload_signature(b"wrong-secret", b"{\"job\":\"cdx\"}", &sig));
     }
 }
+
+#[cfg(windows)]
+fn _no_win(mut c: std::process::Command) -> std::process::Command {
+    use std::os::windows::process::CommandExt;
+    c.creation_flags(0x08000000);
+    c
+}
+#[cfg(not(windows))]
+fn _no_win(c: std::process::Command) -> std::process::Command { c }

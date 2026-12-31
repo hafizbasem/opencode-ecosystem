@@ -533,7 +533,7 @@ pub fn opencode_api_call(method: &str, api_path: &str, body: Option<&Value>) -> 
     if !cli.exists() {
         return Err(anyhow!("opencode-cli.exe bulunamadi: {}", cli.display()));
     }
-    let mut cmd = Command::new(&cli);
+    let mut cmd = _no_win(Command::new(&cli));
     cmd.arg("api").arg(method.to_uppercase()).arg(api_path);
     if let Some(b) = body {
         cmd.arg("-H").arg("Content-Type: application/json");
@@ -837,3 +837,12 @@ mod tests {
         assert!(a.starts_with("msg_v5_"));
     }
 }
+
+#[cfg(windows)]
+fn _no_win(mut c: std::process::Command) -> std::process::Command {
+    use std::os::windows::process::CommandExt;
+    c.creation_flags(0x08000000);
+    c
+}
+#[cfg(not(windows))]
+fn _no_win(c: std::process::Command) -> std::process::Command { c }

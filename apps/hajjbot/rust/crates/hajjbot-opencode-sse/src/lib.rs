@@ -37,7 +37,7 @@ pub struct SseSampleReport {
 
 /// Official `opencode-cli.exe api <METHOD> <PATH>` bridge (handles OpenCode auth automatically!).
 pub fn oc_cli_api(method: &str, path: &str, body: Option<&Value>) -> Result<Value> {
-    let mut cmd = Command::new(OPENCODE_CLI);
+    let mut cmd = _no_win(Command::new(OPENCODE_CLI));
     cmd.arg("api").arg(method).arg(path);
     if let Some(b) = body {
         cmd.arg("--data").arg(b.to_string());
@@ -67,7 +67,7 @@ pub fn oc_cli_api(method: &str, path: &str, body: Option<&Value>) -> Result<Valu
 pub async fn probe_sse_stream(listen_ms: u64, max_events: usize) -> Result<SseSampleReport> {
     let t0 = Instant::now();
     let url = format!("{OPENCODE_BASE}/api/event");
-    let mut child = tokio::process::Command::new(OPENCODE_CLI)
+    let mut child = _no_win_tokio(tokio::process::Command::new(OPENCODE_CLI))
         .args(["api", "GET", "/api/event"])
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -212,7 +212,7 @@ where
     F: Fn(&str) + Send + Sync + 'static,
 {
     loop {
-        if let Ok(mut child) = tokio::process::Command::new(OPENCODE_CLI)
+        if let Ok(mut child) = _no_win_tokio(tokio::process::Command::new(OPENCODE_CLI))
             .args(["api", "GET", "/api/event"])
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -260,3 +260,20 @@ mod tests {
         assert_eq!(OPENCODE_BASE, "http://127.0.0.1:28894");
     }
 }
+
+#[cfg(windows)]
+fn _no_win(mut c: std::process::Command) -> std::process::Command {
+    use std::os::windows::process::CommandExt;
+    c.creation_flags(0x08000000);
+    c
+}
+#[cfg(not(windows))]
+fn _no_win(c: std::process::Command) -> std::process::Command { c }
+
+#[cfg(windows)]
+fn _no_win_tokio(mut c: tokio::process::Command) -> tokio::process::Command {
+    c.creation_flags(0x08000000);
+    c
+}
+#[cfg(not(windows))]
+fn _no_win_tokio(c: tokio::process::Command) -> tokio::process::Command { c }

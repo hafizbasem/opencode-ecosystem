@@ -67,6 +67,26 @@ pub fn tab_lease_status(db: &HajjDb) -> Result<TabLeaseStatus> {
     }
 
     let base = db.get_state(&conn, BASELINE_KEY).unwrap_or_else(|| json!({}));
+    // v17.5 (E-07): Unify legacy tab_lease_status with central WA-ARBITER v2 (`data/wa_arbiter_state.json`)!
+    if !active
+        && let Ok(raw_arb) = std::fs::read_to_string(db.root.join("data").join("wa_arbiter_state.json"))
+        && let Ok(arb) = serde_json::from_str::<serde_json::Value>(&raw_arb)
+        && let Some(holder) = arb.get("holder").and_then(|v| v.as_str()).filter(|s| !s.is_empty())
+    {
+        let exp_ep = arb.get("expires_epoch").and_then(|v| v.as_i64()).unwrap_or(0);
+        let now_ep = chrono::Utc::now().timestamp();
+        if exp_ep > now_ep {
+            active = true;
+            rem = (exp_ep - now_ep).max(0);
+            rec = Some(json!({
+                "owner": holder,
+                "token": arb.get("fencing_token"),
+                "inherited_from": "wa_arbiter_v2",
+                "purpose": arb.get("holder_chat").and_then(|v| v.as_str()).unwrap_or("wa_arbiter_v2"),
+                "tab_id": base.get("tab_id"),
+            }));
+        }
+    }
     if !active
         && let Some(run_lk) = db.get_state(&conn, "run_lock")
         && let Some(exp_s) = run_lk.get("expires_at").and_then(|v| v.as_str())

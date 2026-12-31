@@ -642,6 +642,17 @@ impl AdhamMemory {
             self.upsert_company(&offer.company_name, &offer.phone, "", "")?;
         }
 
+        // v17.5 (E-09): Automatically record price_history on every priced offer save!
+        if let Some(pa) = offer.price_amount
+            && pa > 0.0
+        {
+            let _ = self.conn.execute(
+                "INSERT INTO price_history (offer_id, company_name, hotel_or_route, price_amount, price_currency, recorded_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![offer.id, offer.company_name, offer.airline_or_hotel, pa, offer.price_currency, now],
+            );
+        }
+
         // Record lifecycle creation event
         self.record_lifecycle_event(&offer.id, "", &offer.status, &offer.sent_by, 0, "ingested")?;
         Ok(offer)

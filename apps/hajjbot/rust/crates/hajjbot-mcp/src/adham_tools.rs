@@ -475,7 +475,7 @@ fn dispatch(name: &str, args: &Value) -> Result<Value> {
             } else {
                 format!("{phone} فنادق مكة")
             };
-            let searx_out = std::process::Command::new("python")
+            let searx_out = _no_win(std::process::Command::new("python"))
                 .args([r"C:\COMPUTERUSEAGENT\whatsapp-groups\scripts\adham_portal_sync.py", "enrich", &q])
                 .output()
                 .ok()
@@ -518,3 +518,12 @@ fn dispatch(name: &str, args: &Value) -> Result<Value> {
         other => Ok(json!({ "ok": false, "error": format!("unknown adham tool: {other}") })),
     }
 }
+
+#[cfg(windows)]
+fn _no_win(mut c: std::process::Command) -> std::process::Command {
+    use std::os::windows::process::CommandExt;
+    c.creation_flags(0x08000000);
+    c
+}
+#[cfg(not(windows))]
+fn _no_win(c: std::process::Command) -> std::process::Command { c }

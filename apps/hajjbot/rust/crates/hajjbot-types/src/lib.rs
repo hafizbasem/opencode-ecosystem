@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fmt;
 
-pub const ENGINE_VERSION: &str = "16.0.0";
+pub const ENGINE_VERSION: &str = "17.5.0";
 pub const POLICY_VERSION: &str = "r16-strict-v1";
 pub const EXIT_CODE_PLANE_VIOLATION: i32 = 42;
 pub const HTTP_STATUS_PLANE_VIOLATION: u16 = 403;

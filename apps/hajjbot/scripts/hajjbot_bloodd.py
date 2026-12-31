@@ -1,35 +1,48 @@
 #!/usr/bin/env python3
 """
-v16.0.0 BLOOD-FIRST HYPER-OS — `hajjbot-bloodd` Companion Server (`127.0.0.1:8767`)
-Exposes:
-- GET  /health               -> live Blood-First Hyper-OS telemetry (60 Blood pkgs, 8 WASM, Blood-Browser v0.1.14, WA-TRUTH)
+v17.5 BLOOD-FIRST HYPER-OS — `hajjbot-bloodd` Companion Server (`127.0.0.1:8767`)
+Zero-Flash (`CREATE_NO_WINDOW`) + Visible Blood Browser Live Deck APIs!
+- GET  /health               -> live Blood-First Hyper-OS telemetry + live RAM/Disk stats
+- GET  /browse/history       -> ring-buffer of last 25 Blood Browser visits (URL, ms, codes, phones, screenshot path)
+- GET  /browse/live-shot     -> latest PNG screenshot captured by Blood Browser (visible in GUI & :8765/commander!)
+- POST /browse/open-and-shot -> open any URL in Blood Browser v0.1.14, render screenshot + extract links/phones/WA codes!
 - POST /browse/markdown      -> zero-Chromium Blood Browser Markdown + extracted WA codes / phones / emails
 - POST /browse/links         -> zero-Chromium Blood Browser JSON links extractor (4x pool)
 - POST /browse/crawl         -> fcb-style local multi-page crawler (depth 1..2, max 12 pages, 0 Chrome tabs!)
 - POST /browse/wa-probe      -> Blood Browser WhatsApp Web live WebCrypto/IndexedDB/WebSocket probe
 - GET  /wa/truth             -> unified single-source-of-truth WA state (`data/wa_truth.json`)
-- POST /mcp                  -> Blood-First JSON-RPC 2.0 MCP endpoint (`blood_browse_*`, `blood_wa_*`, `blood_crawl_*`)
+- POST /mcp                  -> Blood-First JSON-RPC 2.0 MCP endpoint
 """
 from __future__ import annotations
 
 import concurrent.futures
 import json
 import re
-import sqlite3
 import subprocess
 import sys
 import threading
 import time
+from collections import deque
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
+
+if hasattr(subprocess, "CREATE_NO_WINDOW"):
+    _orig_sp_run = subprocess.run
+
+    def _silent_sp_run(*a, **kw):
+        kw.setdefault("creationflags", subprocess.CREATE_NO_WINDOW)
+        return _orig_sp_run(*a, **kw)
+
+    subprocess.run = _silent_sp_run
 
 ROOT = Path(r"C:\COMPUTERUSEAGENT\whatsapp-groups")
 BB = r"C:\COMPUTERUSEAGENT\tools\blood-browser\blood-browser.exe"
 BLOOD_DIR = ROOT / "blood"
 WASM_DIR = ROOT / "data" / "wasm"
 WA_TRUTH = ROOT / "data" / "wa_truth.json"
+LIVE_SHOT_PNG = ROOT / "logs" / "blood-browser-live.png"
 CHROME_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 BLOCKED_HOSTS = ("mail.google.com", "accounts.google.com", "online.garanti", "isbank.com.tr", "ziraatbank.com.tr")
@@ -40,7 +53,8 @@ EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 POOL = concurrent.futures.ThreadPoolExecutor(max_workers=4)
 CACHE_LOCK = threading.Lock()
 CACHE: dict[str, tuple[float, dict]] = {}
-STATS = {"started_at": datetime.now(timezone.utc).isoformat(), "requests": 0, "bb_calls": 0, "cache_hits": 0, "wa_codes_found": 0}
+HISTORY: deque[dict] = deque(maxlen=25)
+STATS = {"started_at": datetime.now(timezone.utc).isoformat(), "requests": 0, "bb_calls": 0, "cache_hits": 0, "wa_codes_found": 0, "screenshots_taken": 0}
 
 
 def _guard_url(url: str) -> str | None:
@@ -105,12 +119,53 @@ def bb_fetch(url: str, mode: str = "markdown", timeout: int = 20, use_chrome_ua:
         "content": out[:12000] if mode != "links" else "",
         "error": (p.stderr or "")[:300] if p.returncode != 0 else "",
     }
+    HISTORY.appendleft({
+        "ts": datetime.now(timezone.utc).isoformat(),
+        "url": url,
+        "mode": mode,
+        "ok": res["ok"],
+        "ms": ms,
+        "wa_codes": len(wa_codes),
+        "phones": len(phones),
+        "links": res["links_count"],
+    })
     if res["ok"]:
         with CACHE_LOCK:
             if len(CACHE) > 256:
                 CACHE.clear()
             CACHE[ck] = (now, res)
     return res
+
+
+def bb_open_and_shot(url: str, use_chrome_ua: bool = True) -> dict:
+    err = _guard_url(url)
+    if err:
+        return {"ok": False, "url": url, "error": err}
+    t0 = time.perf_counter()
+    LIVE_SHOT_PNG.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [BB, "screenshot"]
+    if use_chrome_ua:
+        cmd += ["--user-agent", CHROME_UA]
+    cmd += [url, "-o", str(LIVE_SHOT_PNG)]
+    STATS["bb_calls"] += 1
+    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=25)
+    lk = bb_fetch(url, mode="links", timeout=18, use_chrome_ua=use_chrome_ua)
+    if p.returncode == 0 and LIVE_SHOT_PNG.exists():
+        STATS["screenshots_taken"] += 1
+    ms = round((time.perf_counter() - t0) * 1000, 2)
+    return {
+        "ok": p.returncode == 0 and LIVE_SHOT_PNG.exists(),
+        "engine": "blood-browser-0.1.14-live-deck",
+        "zero_chromium": True,
+        "url": url,
+        "elapsed_ms": ms,
+        "screenshot_path": str(LIVE_SHOT_PNG),
+        "screenshot_bytes": LIVE_SHOT_PNG.stat().st_size if LIVE_SHOT_PNG.exists() else 0,
+        "links_count": lk.get("links_count", 0),
+        "wa_codes": lk.get("wa_codes", []),
+        "phones": lk.get("phones", []),
+        "emails": lk.get("emails", []),
+    }
 
 
 def bb_crawl(seed_url: str, max_pages: int = 6) -> dict:
@@ -178,12 +233,14 @@ def _health() -> dict:
     return {
         "ok": True,
         "service": "hajjbot-bloodd",
-        "version": "16.0.0",
-        "codename": "BLOOD-FIRST HYPER-OS",
+        "version": "17.5.0",
+        "codename": "CLEAN-SILENT-LEAN × BLOOD-NATIVE REPLACER",
         "port": 8767,
+        "zero_flash": True,
         "blood_compiler": "blood 0.0.26",
         "blood_browser_version": "0.1.14",
         "blood_browser_present": Path(BB).exists(),
+        "live_shot_ready": LIVE_SHOT_PNG.exists(),
         "blood_packages": blood_pkgs,
         "wasm_oracles_count": len(wasms),
         "wasm_oracles": wasms,
@@ -192,10 +249,61 @@ def _health() -> dict:
     }
 
 
+LIVE_DECK_HTML = """<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>🩸 Blood Browser Canlı Ekranı — v17.5</title>
+<style>
+body{margin:0;background:#090d16;color:#f1f5f9;font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding:18px;}
+.bar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+input{flex:1;min-width:260px;padding:11px 14px;border-radius:10px;border:1px solid #334155;background:#111827;color:#fff;font-size:15px;}
+button{padding:11px 18px;border-radius:10px;border:0;background:#e11d48;color:#fff;font-weight:700;cursor:pointer;}
+button:hover{background:#f43f5e;}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:14px;}
+@media(max-width:900px){.grid{grid-template-columns:1fr;}}
+.card{background:#111827;border:1px solid #1f2937;border-radius:14px;padding:14px;}
+img{width:100%;border-radius:10px;border:1px solid #334155;background:#000;}
+pre{white-space:pre-wrap;font-size:12px;color:#94a3b8;max-height:360px;overflow:auto;}
+.badge{display:inline-block;padding:4px 10px;border-radius:99px;background:#e11d4822;color:#fb7185;border:1px solid #e11d4866;font-size:12px;font-weight:600;}
+</style></head><body>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+  <h2 style="margin:0;">🩸 Blood Browser v0.1.14 — Canlı Görsel Ekran (0 Chrome · ~29 MB RAM)</h2>
+  <span id="st" class="badge">HAZIR</span>
+</div>
+<div class="bar">
+  <input id="url" value="https://iklimtur.com" placeholder="https://... (örn: https://web.whatsapp.com veya https://sefernur.com)"/>
+  <button onclick="openUrl()">🩸 Blood Browser'da Aç & Gör</button>
+  <button style="background:#0ea5e9;" onclick="openUrl('https://web.whatsapp.com')">📱 WhatsApp Web Testi</button>
+  <button style="background:#10b981;" onclick="openUrl('https://sefernur.com')">🕌 Sefernur</button>
+</div>
+<div class="grid">
+  <div class="card">
+    <div style="margin-bottom:8px;color:#94a3b8;font-size:13px;">Canlı Blood Browser Ekran Görüntüsü (Zero-Chromium)</div>
+    <img id="shot" src="/browse/live-shot" alt="Blood Browser screenshot"/>
+  </div>
+  <div class="card">
+    <div style="margin-bottom:8px;color:#94a3b8;font-size:13px;">Çıkarılan Veriler & Son Ziyaretler</div>
+    <pre id="meta">Bir URL açın veya mevcut son görüntüyü izleyin...</pre>
+  </div>
+</div>
+<script>
+async function openUrl(u){
+  if(u) document.getElementById('url').value = u;
+  const target = document.getElementById('url').value.trim();
+  document.getElementById('st').textContent = 'BLOOD BROWSER ÇALIŞIYOR...';
+  const r = await fetch('/browse/open-and-shot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:target})});
+  const d = await r.json();
+  document.getElementById('shot').src = '/browse/live-shot?t=' + Date.now();
+  document.getElementById('meta').textContent = JSON.stringify(d, null, 2);
+  document.getElementById('st').textContent = d.ok ? ('OK · ' + d.elapsed_ms + ' ms') : 'HATA';
+}
+</script></body></html>"""
+
+
 MCP_TOOLS = [
     {"name": "blood_browse_markdown", "description": "Zero-Chromium Blood Browser v0.1.14 JS-rendered Markdown + WA codes/phones/emails extractor"},
     {"name": "blood_browse_links", "description": "Zero-Chromium Blood Browser JSON links extractor"},
     {"name": "blood_fcb_crawl", "description": "Local 4x parallel Firecrawl-Blood style crawler (0 Chrome tabs, 0 API keys)"},
+    {"name": "blood_open_and_shot", "description": "Open URL in Blood Browser, capture live visible screenshot and extract phones/links/WA codes"},
     {"name": "blood_wa_probe", "description": "Verify Blood Browser v0.1.14 live WhatsApp Web WebCrypto/IndexedDB/WebSocket readiness"},
     {"name": "blood_wa_truth", "description": "Read unified WA-TRUTH single-source-of-truth state"},
     {"name": "blood_daemon_health", "description": "Blood-First Hyper-OS daemon health (60 Blood pkgs, 8 WASM oracles, Blood Browser stats)"},
@@ -225,9 +333,30 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         STATS["requests"] += 1
-        if self.path == "/health":
+        p = self.path.split("?")[0]
+        if p == "/" or p == "/live":
+            b = LIVE_DECK_HTML.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+        elif p == "/health":
             self._send(200, _health())
-        elif self.path == "/wa/truth":
+        elif p == "/browse/history":
+            self._send(200, {"ok": True, "count": len(HISTORY), "items": list(HISTORY)})
+        elif p == "/browse/live-shot":
+            target = LIVE_SHOT_PNG if LIVE_SHOT_PNG.exists() else (ROOT / "logs" / "blood-wa-live-test.png")
+            if target.exists():
+                b = target.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                self.wfile.write(b)
+            else:
+                self._send(404, {"ok": False, "error": "no_screenshot_yet"})
+        elif p == "/wa/truth":
             d = json.loads(WA_TRUTH.read_text(encoding="utf-8")) if WA_TRUTH.exists() else {"status": "unknown"}
             self._send(200, d)
         else:
@@ -242,6 +371,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, bb_fetch(str(body.get("url", "")), "links", int(body.get("timeout", 20))))
         elif self.path == "/browse/crawl":
             self._send(200, bb_crawl(str(body.get("url", "")), int(body.get("max_pages", 6))))
+        elif self.path == "/browse/open-and-shot":
+            self._send(200, bb_open_and_shot(str(body.get("url", "")), bool(body.get("chrome_ua", True))))
         elif self.path == "/browse/wa-probe":
             self._send(200, bb_wa_probe())
         elif self.path == "/mcp":
@@ -249,7 +380,7 @@ class Handler(BaseHTTPRequestHandler):
             meth = body.get("method", "")
             params = body.get("params") or {}
             if meth == "initialize":
-                self._send(200, {"jsonrpc": "2.0", "id": mid, "result": {"serverInfo": {"name": "hajjbot-bloodd", "version": "16.0.0"}, "capabilities": {"tools": {}}}})
+                self._send(200, {"jsonrpc": "2.0", "id": mid, "result": {"serverInfo": {"name": "hajjbot-bloodd", "version": "17.5.0"}, "capabilities": {"tools": {}}}})
             elif meth == "tools/list":
                 self._send(200, {"jsonrpc": "2.0", "id": mid, "result": {"tools": MCP_TOOLS}})
             elif meth == "tools/call":
@@ -261,6 +392,8 @@ class Handler(BaseHTTPRequestHandler):
                     out = bb_fetch(str(args.get("url", "")), "links")
                 elif nm == "blood_fcb_crawl":
                     out = bb_crawl(str(args.get("url", "")), int(args.get("max_pages", 6)))
+                elif nm == "blood_open_and_shot":
+                    out = bb_open_and_shot(str(args.get("url", "")))
                 elif nm == "blood_wa_probe":
                     out = bb_wa_probe()
                 elif nm == "blood_wa_truth":

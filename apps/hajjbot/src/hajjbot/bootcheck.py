@@ -13,6 +13,12 @@ import os
 import shutil
 import socket
 import subprocess
+if hasattr(subprocess, 'CREATE_NO_WINDOW'):
+    _orig_sp_run = subprocess.run
+    def _silent_sp_run(*a, **kw):
+        kw.setdefault('creationflags', subprocess.CREATE_NO_WINDOW)
+        return _orig_sp_run(*a, **kw)
+    subprocess.run = _silent_sp_run
 import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path

@@ -69,7 +69,7 @@ pub fn blood_browse_url(url: &str, mode: &str, use_chrome_ua: bool) -> Result<Bl
         });
     }
     let m = match mode { "links" | "text" | "html" | "markdown" => mode, _ => "markdown" };
-    let mut cmd = Command::new(BLOOD_BROWSER_EXE);
+    let mut cmd = _no_win(Command::new(BLOOD_BROWSER_EXE));
     cmd.arg(m);
     if use_chrome_ua {
         cmd.arg("--user-agent").arg(CHROME_UA);
@@ -91,3 +91,12 @@ pub fn blood_browse_url(url: &str, mode: &str, use_chrome_ua: bool) -> Result<Bl
         error: if out.status.success() { String::new() } else { stderr.chars().take(300).collect() },
     })
 }
+
+#[cfg(windows)]
+fn _no_win(mut c: std::process::Command) -> std::process::Command {
+    use std::os::windows::process::CommandExt;
+    c.creation_flags(0x08000000);
+    c
+}
+#[cfg(not(windows))]
+fn _no_win(c: std::process::Command) -> std::process::Command { c }

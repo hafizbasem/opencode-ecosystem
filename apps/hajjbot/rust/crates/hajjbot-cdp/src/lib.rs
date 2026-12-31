@@ -63,7 +63,7 @@ pub fn find_browse_exe() -> PathBuf {
 pub fn inspect_wa_tabs() -> Result<CdpHealthReport> {
     let t0 = Instant::now();
     let exe = find_browse_exe();
-    let out = Command::new(&exe).args(["tabs", "list"]).output()?;
+    let out = _no_win(Command::new(&exe)).args(["tabs", "list"]).output()?;
     let raw = String::from_utf8_lossy(&out.stdout);
     let parsed: Value = serde_json::from_str(raw.trim()).unwrap_or_else(|_| serde_json::json!({}));
     let tabs = parsed
@@ -112,3 +112,12 @@ mod tests {
         assert!(TargetGuard::check_navigation_allowed("https://whatsappgruplari.com/kategori/din/", true).is_ok());
     }
 }
+
+#[cfg(windows)]
+fn _no_win(mut c: std::process::Command) -> std::process::Command {
+    use std::os::windows::process::CommandExt;
+    c.creation_flags(0x08000000);
+    c
+}
+#[cfg(not(windows))]
+fn _no_win(c: std::process::Command) -> std::process::Command { c }
