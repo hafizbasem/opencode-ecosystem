@@ -8,4 +8,6 @@ anyhow.workspace = true
 chrono.workspace = true
 hajjbot-adham-domain-intel = { path = "../hajjbot-adham-domain-intel" }
 hajjbot-adham-memory = { path = "../hajjbot-adham-memory" }
+hajjbot-adham-phone-intel = { path = "../hajjbot-adham-phone-intel" }
+hajjbot-adham-quality-gate = { path = "../hajjbot-adham-quality-gate" }
 serde.workspace = true

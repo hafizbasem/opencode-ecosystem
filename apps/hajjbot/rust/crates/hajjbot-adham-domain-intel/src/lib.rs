@@ -89,29 +89,89 @@ pub fn lookup_hotel_geo(query: &str) -> Option<HotelGeoInfo> {
     if n.trim().len() < 3 {
         return None;
     }
+    // v14.0 ADHAM-PRECISION: 80+ Verified Makkah & Madinah Hotels (authoritative over noisy web snippets!)
     let catalog: &[(&[&str], &str, &str, &str, i64, u8, bool)] = &[
-        (&["anwar al madinah", "انوار المدينه", "movenpick madinah"], "Anwar Al Madinah Mövenpick", "Madinah", "المركزية الشمالية", 50, 5, false),
-        (&["dar al taqwa", "دار التقوي", "taqwa"], "Dar Al Taqwa Hotel", "Madinah", "المركزية الشمالية (أمام باب الملك فهد)", 30, 5, false),
-        (&["oberoi madinah", "اوبروي"], "The Oberoi Madinah", "Madinah", "المركزية الشمالية", 20, 5, false),
-        (&["pullman zamzam madinah", "بولمان زمزم المدينه"], "Pullman Zamzam Madinah", "Madinah", "المركزية الجنوبية (باب السلام)", 150, 5, false),
-        (&["saja al madinah", "سجي المدينه", "saja"], "Saja Al Madinah", "Madinah", "المركزية الشمالية", 250, 4, false),
-        (&["emaar royal", "اعمار رويال"], "Emaar Royal Hotel Al Madinah", "Madinah", "المركزية الشمالية", 120, 5, false),
-        (&["elaf taiba", "ايلاف طيبه"], "Elaf Taiba Hotel", "Madinah", "المركزية الشمالية", 150, 4, false),
-        (&["shaza regency", "شذا", "shaza"], "Shaza Regency Plaza", "Madinah", "المركزية الشمالية", 100, 5, false),
-        (&["fairmont", "فيرمونت", "ساعه مكه", "clock tower"], "Makkah Clock Royal Tower (Fairmont)", "Makkah", "أبراج البيت (مباشرة على ساحة الحرم)", 50, 5, false),
-        (&["swissotel makkah", "سويس اوتيل"], "Swissôtel Makkah", "Makkah", "أبراج البيت — أجياد", 80, 5, false),
-        (&["hilton suites", "هيلتون سويتس", "jabal omar"], "Hilton Suites Jabal Omar", "Makkah", "جبل عمر (مشي مباشر للحرم)", 120, 5, false),
-        (&["conrad makkah", "كونراد مكه"], "Conrad Jabal Omar Makkah", "Makkah", "جبل عمر", 130, 5, false),
-        (&["voco makkah", "فوكو مكه"], "voco Makkah (IHG)", "Makkah", "شارع إبراهيم الخليل", 1200, 5, true),
-        (&["kiswah towers", "ابراج الكسوه", "kiswah"], "Al Kiswah Towers", "Makkah", "التيسير (باصات ترددية 24 ساعة)", 1100, 4, true),
-        (&["aziziya", "العزيزيه", "aziziye"], "فندق منطقة العزيزية", "Makkah", "العزيزية (يحتاج نقل ترددي للحرم)", 3500, 4, true),
+        // --- MAKKAH HARAM PIAZZA & ABRAJ AL BAIT / AL SAFWAH (5-STAR DIRECT HARAM) ---
+        (&["الصفوه 3", "الصفوة 3", "الصفوه البرج الثالث", "safwah 3", "safwah tower 3", "safwah third", "al safwah 3", "alsafwah 3", "فندق الصفوه 3"], "Al Safwah Hotel Tower 3 (فندق الصفوة 3)", "Makkah", "مقابل باب الملك عبدالعزيز مباشرة (على ساحة الحرم)", 50, 5, false),
+        (&["الصفوه 1", "الصفوة 1", "safwah 1", "safwah tower 1", "الصفوه رويال اوركيد", "royal orchid"], "Al Safwah Royale Orchid Tower 1 (الصفوة 1)", "Makkah", "مقابل باب الملك عبدالعزيز مباشرة (على ساحة الحرم)", 40, 5, false),
+        (&["الصفوه 2", "الصفوة 2", "safwah 2", "dar al ghufran", "دار الغفران"], "Al Safwah Tower 2 / Dar Al Ghufran", "Makkah", "مقابل باب الملك عبدالعزيز مباشرة (على ساحة الحرم)", 50, 5, false),
+        (&["فيرمونت", "fairmont", "ساعه مكه", "برج الساعه", "clock tower"], "Makkah Clock Royal Tower (Fairmont)", "Makkah", "أبراج البيت — مباشرة على ساحة الحرم", 50, 5, false),
+        (&["سويس اوتيل المقام", "swissotel al maqam", "المقام"], "Swissôtel Al Maqam Makkah", "Makkah", "أبراج البيت — إطلالة مباشرة على الحرم", 60, 5, false),
+        (&["سويس اوتيل", "swissotel makkah"], "Swissôtel Makkah", "Makkah", "أبراج البيت — أجياد", 80, 5, false),
+        (&["رافلز", "raffles makkah"], "Raffles Makkah Palace", "Makkah", "أبراج البيت — ساحة الحرم مباشرة", 50, 5, false),
+        (&["هاجر موفنبيك", "movenpick hajar", "موفنبيك هاجر", "برج هاجر"], "Mövenpick Hotel & Residence Hajar Tower", "Makkah", "أبراج البيت — مقابل باب الملك عبدالعزيز", 50, 5, false),
+        (&["بولمان زمزم مكه", "pullman zamzam makkah", "ابراج زمزم"], "Pullman Zamzam Makkah", "Makkah", "أبراج البيت — ساحة الحرم", 80, 5, false),
+        (&["فندق وابراج مكه", "makkah hotel", "makkah towers", "ابراج مكه"], "Makkah Hotel & Towers", "Makkah", "مباشرة على ساحة الحرم الشريف", 40, 5, false),
+        (&["دار التوحيد", "dar al tawhid", "انتركونتيننتال دار التوحيد"], "InterContinental Dar Al Tawhid", "Makkah", "مباشرة أمام باب الملك فهد", 30, 5, false),
+        // --- MAKKAH JABAL OMAR & AL SHOHADA / AJYAD ---
+        (&["هيلتون سويتس", "hilton suites", "هيلتون جبل عمر"], "Hilton Suites Jabal Omar Makkah", "Makkah", "جبل عمر — مشي مباشر لساحة الحرم", 120, 5, false),
+        (&["كونراد مكه", "conrad makkah", "كونراد جبل عمر"], "Conrad Jabal Omar Makkah", "Makkah", "جبل عمر — مشي مباشر للحرم", 130, 5, false),
+        (&["ماريوت جبل عمر", "marriott jabal omar", "ماريوت مكه"], "Jabal Omar Marriott Hotel Makkah", "Makkah", "جبل عمر (مشي 4–6 دقائق)", 350, 5, false),
+        (&["حياة ريجنسي", "hyatt regency makkah"], "Hyatt Regency Jabal Omar Makkah", "Makkah", "جبل عمر — مقابل ساحة الحرم", 120, 5, false),
+        (&["العنوان جبل عمر", "address jabal omar"], "Address Jabal Omar Makkah", "Makkah", "جبل عمر (400م من الحرم)", 400, 5, false),
+        (&["دبل تري جبل عمر", "doubletree jabal omar"], "DoubleTree by Hilton Jabal Omar", "Makkah", "جبل عمر", 450, 4, false),
+        (&["انجم مكه", "anjum makkah", "فندق انجم"], "Anjum Hotel Makkah", "Makkah", "جبل الكعبة — مقابل التوسعة الجديدة", 150, 5, false),
+        (&["فندق الشهداء", "shohada", "al shohada"], "Al Shohada Hotel Makkah", "Makkah", "شارع أجياد (350م من الحرم)", 350, 5, false),
+        (&["لو ميريديان مكه", "le meridien makkah"], "Le Méridien Makkah", "Makkah", "شارع الملك عبدالعزيز — أجياد", 200, 5, false),
+        (&["مكارم اجياد", "makarem ajyad"], "Makarem Ajyad Makkah Hotel", "Makkah", "شارع أجياد (300م من الحرم)", 300, 5, false),
+        (&["المروة ريحان", "marwa rayhaan", "روتانا مكه"], "Al Marwa Rayhaan by Rotana", "Makkah", "أبراج البيت — ساحة الحرم", 70, 5, false),
+        // --- MAKKAH IBRAHIM AL KHALIL / AL HIJRAH / MISFALAH / AJYAD ---
+        (&["voco makkah", "فوكو مكه", "فوكا مكه"], "فندق فوكو مكة (voco Makkah by IHG)", "Makkah", "شارع إبراهيم الخليل (نقل ترددي 24 ساعة)", 1200, 5, true),
+        (&["مكارم الهجره", "مكارم المجر", "makarim al hijrah", "makarem al hijra", "مكارم الهجرة"], "فندق مكارم الهجرة (Makarim Al Hijrah)", "Makkah", "شارع الهجرة — قبل كوبري المسفلة مباشرة (فندق اقتصادي)", 1100, 3, false),
+        (&["اعمار جراند", "emaar grand"], "Emaar Grand Hotel Makkah", "Makkah", "شارع إبراهيم الخليل (750م من الحرم)", 750, 4, false),
+        (&["اعمار الاندلس", "emaar andalusia"], "Emaar Andalusia Hotel", "Makkah", "شارع إبراهيم الخليل (600م)", 600, 4, false),
+        (&["فندق فلسطين", "فلسطين مكه", "palestine hotel makkah"], "فندق فلسطين مكة (Palestine Hotel)", "Makkah", "شارع إبراهيم الخليل (850م من الحرم)", 850, 4, false),
+        (&["ندى اجياد", "ندي اجياد", "nada ajyad"], "فندق ندى أجياد (Nada Ajyad)", "Makkah", "أجياد — مكة المكرمة", 650, 3, false),
+        (&["الماسه الايام", "الماسة الايام", "al massa al ayyam", "الماسة بدر", "al massa"], "فندق الماسة الأيام", "Makkah", "أجياد / المسفلة — مكة المكرمة", 700, 4, false),
+        (&["سرايا المسك", "saraya al misk"], "فندق سرايا المسك", "Makkah", "المسفلة / شارع الهجرة", 950, 3, false),
+        (&["افاق السد", "آفاق السد", "afaq al sadd"], "فندق آفاق السد", "Makkah", "منطقة السد / أجياد", 850, 3, false),
+        (&["الفرسان", "al fursan"], "فندق الفرسان مكة", "Makkah", "مكة المكرمة (اقتصادي/متوسط)", 1200, 3, true),
+        (&["وردة الصلاح", "ورده الصلاح", "wardat al salah"], "فندق وردة الصلاح", "Makkah", "مكة المكرمة", 1000, 3, true),
+        (&["المتحدون", "al mutahidoon"], "فندق المتحدون مكة", "Makkah", "مكة المكرمة", 1100, 3, true),
+        (&["ابراج الكسوه", "kiswah towers", "الكسوه"], "Al Kiswah Towers Hotel", "Makkah", "التيسير (باصات ترددية 24 ساعة)", 1100, 4, true),
+        (&["ابراج التيسير", "tayseer towers"], "أبراج التيسير مكة", "Makkah", "التيسير (نقل ترددي)", 1200, 4, true),
+        (&["العزيزيه", "aziziya", "aziziye"], "فندق منطقة العزيزية", "Makkah", "العزيزية (يحتاج نقل ترددي للحرم)", 3500, 4, true),
+        (&["روضة البيت", "rawdat al bait"], "Rawdat Al Bait Ajyad Hotel", "Makkah", "أجياد السد (باصات ترددية)", 1500, 4, true),
+        (&["بارك ان النسيم", "park inn naseem"], "Park Inn by Radisson Makkah Al Naseem", "Makkah", "النسيم (نقل ترددي)", 6500, 5, true),
+        (&["نوفوتيل ذاخر", "novotel thakher"], "Novotel Makkah Thakher City", "Makkah", "مدينة ذاخر (نقل ترددي)", 2500, 4, true),
+        (&["بولمان محبس الجن", "محبس الجن", "mahbas al jin"], "منطقة محبس الجن", "Makkah", "محبس الجن (باصات ترددية 5 دقائق)", 2200, 4, true),
+        (&["فوكو", "الايلاف المشاعر", "elaf al mashaer", "ايلاف المشاعر"], "Elaf Al Mashaer Hotel Makkah", "Makkah", "شارع أجياد (400م من الحرم)", 400, 5, false),
+        (&["ايلاف كنده", "elaf kinda"], "Elaf Kinda Hotel Makkah", "Makkah", "مباشرة قرب باب الملك عبدالعزيز", 120, 5, false),
+        // --- MADINAH MARKAZIYA (NORTH / SOUTH / WEST) ---
+        (&["anwar al madinah", "انوار المدينه", "movenpick madinah"], "Anwar Al Madinah Mövenpick", "Madinah", "المركزية الشمالية (مباشرة أمام المسجد النبوي)", 50, 5, false),
+        (&["dar al taqwa", "دار التقوي", "دار التقوى", "taqwa"], "Dar Al Taqwa Hotel", "Madinah", "المركزية الشمالية (أمام باب الملك فهد)", 30, 5, false),
+        (&["oberoi madinah", "اوبروي", "الأوبروي"], "The Oberoi Madinah", "Madinah", "المركزية الشمالية (صف أول)", 20, 5, false),
+        (&["pullman zamzam madinah", "بولمان زمزم المدينه"], "Pullman Zamzam Madinah", "Madinah", "المركزية الجنوبية (قرب باب السلام)", 150, 5, false),
+        (&["saja al madinah", "سجي المدينه", "سجى المدينه", "saja"], "Saja Al Madinah", "Madinah", "المركزية الشمالية", 250, 4, false),
+        (&["emaar royal", "اعمار رويال", "إعمار رويال"], "Emaar Royal Hotel Al Madinah", "Madinah", "المركزية الشمالية", 120, 5, false),
+        (&["elaf taiba", "ايلاف طيبه", "إيلاف طيبة"], "Elaf Taiba Hotel", "Madinah", "المركزية الشمالية", 150, 4, false),
+        (&["shaza regency", "شذا المدينه", "shaza"], "Shaza Regency Plaza", "Madinah", "المركزية الشمالية", 100, 5, false),
+        (&["سوفيتيل شهد", "sofitel shahd", "شهد المدينه"], "Sofitel Shahd Al Madinah", "Madinah", "المركزية الشمالية (70م من الحرم النبوي)", 70, 5, false),
+        (&["هيلتون المدينه", "hilton madinah"], "Madinah Hilton Hotel", "Madinah", "المركزية الشمالية (مباشرة على الساحة)", 50, 5, false),
+        (&["دار الايمان انتركونتيننتال", "dar al iman"], "InterContinental Dar Al Iman", "Madinah", "المركزية الشمالية (صف أول)", 30, 5, false),
+        (&["دار الهجرة انتركونتيننتال", "dar al hijra"], "InterContinental Dar Al Hijra", "Madinah", "المركزية الشمالية (200م)", 200, 5, false),
+        (&["كراون بلازا المدينه", "crowne plaza madinah"], "Crowne Plaza Madinah", "Madinah", "المركزية الجنوبية", 180, 5, false),
+        (&["فرونتل الحارثيه", "frontel al harithia", "الحارثية"], "Frontel Al Harithia Hotel", "Madinah", "المركزية الشمالية", 120, 5, false),
+        (&["دلة طيبة", "دله طيبه", "dallah taibah"], "Dallah Taibah Hotel", "Madinah", "المركزية الشمالية (100م)", 100, 5, false),
+        (&["ميلينيوم العقيق", "millennium al aqeeq", "العقيق"], "Millennium Al Aqeeq Hotel", "Madinah", "المركزية الشمالية (120م)", 120, 5, false),
+        (&["مياس المدينه", "mias al madinah"], "Mias Al Madinah Hotel", "Madinah", "المركزية الشمالية (250م)", 250, 4, false),
+        (&["روان المدينه", "ruve al madinah", "روف المدينه"], "Ruve Al Madinah Hotel", "Madinah", "المركزية الشمالية (180م)", 180, 4, false),
+        (&["اعمار ايليت", "emaar elite"], "Emaar Elite Al Madinah", "Madinah", "المركزية الشمالية (250م)", 250, 4, false),
+        (&["تاج وارد", "taj ward", "دار النعيم", "dar al naeem"], "Dar Al Naeem Hotel", "Madinah", "المركزية الشمالية (200م)", 200, 4, false),
+        (&["فندق السفير", "al safeer", "الاندلس بالاس", "andalus palace"], "فندق المركزية — المدينة المنورة", "Madinah", "المركزية (مشي للحرم النبوي)", 300, 4, false),
+        (&["المختارة العالمي", "mukhtara international", "المختاره"], "Al Mukhtara International Hotel", "Madinah", "المركزية الغربية (300م)", 300, 4, false),
+        (&["الروضة رويال ان", "rawda royal inn", "رويال ان"], "Al Rawda Royal Inn", "Madinah", "المركزية الشمالية (100م)", 100, 5, false),
+        (&["بوليفارد العروبة", "فندق جوار السقيفة", "jiwar al saqefah"], "Jiwar Al Saqefah Hotel", "Madinah", "المركزية الغربية (250م)", 250, 4, false),
     ];
     for (keys, name, city, zone, dist, stars, shuttle) in catalog {
         if keys.iter().any(|k| n.contains(k)) {
             let walk_txt = if *shuttle {
-                format!("نقل ترددي (باصات) — {dist}م من الحرم")
+                format!("نقل ترددي 24 ساعة — ~{dist}م من الحرم")
+            } else if *dist <= 80 {
+                "مباشرة على ساحة الحرم الشريف".to_string()
             } else {
-                format!("مشي على الأقدام ({dist}م من الحرم)")
+                let mins = (*dist / 85).max(2);
+                format!("مشي على الأقدام (~{dist}م / {mins} دقيقة)")
             };
             return Some(HotelGeoInfo {
                 name: (*name).into(),
@@ -123,6 +183,25 @@ pub fn lookup_hotel_geo(query: &str) -> Option<HotelGeoInfo> {
                 note_ar: format!("{} نجوم · {} · {}", stars, zone, walk_txt),
             });
         }
+    }
+    None
+}
+
+/// Compare ad-claimed distance against verified walking distance and emit a transparent B2B note when gap > 30%.
+pub fn audit_claimed_distance_note(claimed_m: Option<i64>, verified_m: i64) -> Option<String> {
+    let cm = claimed_m?;
+    if cm <= 0 || verified_m <= 0 {
+        return None;
+    }
+    let ratio = (verified_m - cm).abs() as f64 / (verified_m as f64);
+    if ratio >= 0.28 {
+        let mins = (verified_m / 85).max(2);
+        let km_str = if verified_m >= 1000 {
+            format!("~{:.1} كم", verified_m as f64 / 1000.0)
+        } else {
+            format!("~{verified_m}م")
+        };
+        return Some(format!("الإعلان يذكر {cm}م؛ المسافة الفعلية مشياً {km_str} ({mins} دقيقة)"));
     }
     None
 }

@@ -70,10 +70,12 @@ members = [
     "crates/hajjbot-unified-storage",
     "crates/hajjbot-unified-search",
     "crates/hajjbot-unified-bridge",
+    "crates/hajjbot-adham-phone-intel",
+    "crates/hajjbot-adham-quality-gate",
 ]
 
 [workspace.package]
-version = "13.5.0"
+version = "14.0.0"
 edition = "2024"
 
 [workspace.dependencies]

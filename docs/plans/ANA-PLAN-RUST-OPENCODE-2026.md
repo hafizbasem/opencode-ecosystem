@@ -151,3 +151,9 @@ flowchart LR
 ### 🏆 `v13.5.0 — UNIFIED-OS KERNEL` TAMAMLANDI (`2026-12-31`, `commit 0ebb46a`)
 - **69 Rust `1.101.0` Crate (`0` uyarı) × 34 Blood `0.0.26` Paketi (`0` lint) × 2 Canlı `wasmtime 31` Blood WASM Oracle × 130 Native MCP Aracı × 21 PIN'li Ajan × Doctor `24/24` (`100/100`) × `12/12` İzole Kaos Stres PASS × `110/110` Birleşik QA PASS × `3/3` Canlı Döngü (`1.03–1.83 ms`, `0` token)!**
 - **Büyük Keşif & Kök Fix (`K-112` / `K-113`):** OpenCode Browse'un idle kapanmasını önlemek için tek WhatsApp sekmesi `--keepOpen --keepVisible` (`wa-main`, `group=wa-join`, `+90 553 174 46 17`) ile kalıcılaştırıldı.
+
+### Faz 14 — `v14.0.0 ADHAM-PRECISION × UNIFIED-OS` (`2026-12-31` — **TAMAMLANDI & CANLI DOĞRULANDI**)
+- **Mimari Sıçrama:** `71` Rust `1.101.0` ThinLTO crate (`0` uyarı — `#70 hajjbot-adham-phone-intel`, `#71 hajjbot-adham-quality-gate`, `#54/#56/#60/#61` v2), `35/35` Blood `0.0.26` paketi (`0` lint — `#35 hajjbot-adham-accuracy-guard`), `134` canlı MCP aracı (`#131–#134`).
+- **Doğal Multimodal Vision:** `ADHAM-VEKIL #rFeJoV` → `opencode-go/deepseek-v4.1-flash#high` (+ `opencode-go/muse-ember-1.1` çapraz kontrol/yedek), harici OCR kaldırıldı, kayıpsız `footer3x` + `header2x` Lanczos3 aktif.
+- **Kesin Kurallar & Canlı Teslimat:** `1 İlan = 1 Ayrı Mesaj`, `0` PNG üretimi, 9 ülke kodu + Bi-Di + `wa.me/`, 80+ Mekke/Medine otel grafiği + 1–2 firma bilgisi, Mobil PWA v5.5 Tablo/Kart geçişi (`hafizbasem.github.io/adham-ai-offers/`, commit `812b963344`), 4 temiz gerçek kart canlı `ADHAM AI AGENT` grubuna 4 ayrı tekil mesaj olarak idempotent teslim edildi.
+- **Doğrulama:** `qa-adham-v55-precision.ps1` **50/50 PASS** · `qa-v135-unified.ps1` **110/110 PASS** · `chaos-v135-unified.py` **12/12 PASS** · `Doctor` **24/24 (100/100)** · `Blood` **35/35 PASS**.

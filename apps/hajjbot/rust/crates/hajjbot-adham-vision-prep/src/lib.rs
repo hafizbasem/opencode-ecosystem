@@ -19,6 +19,7 @@ pub struct VisionPrepResult {
     pub is_portrait_screenshot: bool,
     pub is_dense_tall_table: bool,
     pub top_bar_crop_path: Option<String>,
+    pub footer_crop_path: Option<String>,
     pub tile_paths: Vec<String>,
 }
 
@@ -83,19 +84,32 @@ pub fn prepare_image(input_path: impl AsRef<Path>, tiles_dir: Option<&Path>) -> 
     let is_dense_tall = aspect >= 1.35 && h >= 700;
 
     let mut top_bar_crop_path = None;
+    let mut footer_crop_path = None;
     let mut tile_paths = Vec::new();
 
     if let Some(tdir) = tiles_dir {
         std::fs::create_dir_all(tdir)?;
         let prefix = &sha[..12.min(sha.len())];
-        // Crop top 14% of mobile screenshots (where WA status phone "+90 530..." or group header lives)
-        if is_portrait {
-            let bar_h = ((h as f64 * 0.14) as u32).max(64).min(h);
+        // v14.0 Header Crop (top 18%, 2x lossless Lanczos3): captures source group name & WA status phone
+        if h >= 200 {
+            let bar_h = ((h as f64 * 0.18) as u32).max(64).min(h);
             let cropped = img.crop_imm(0, 0, w, bar_h);
             let zoomed = cropped.resize(w * 2, bar_h * 2, FilterType::Lanczos3);
-            let out = tdir.join(format!("{prefix}_topbar.png"));
+            let out = tdir.join(format!("{prefix}_header2x.png"));
             zoomed.save(&out)?;
             top_bar_crop_path = Some(out.display().to_string());
+        }
+        // v14.0 Footer Crop (bottom 24%, 3x lossless Lanczos3 + unsharpen): guarantees 0 dropped phone digits on small poster footers!
+        if h >= 200 {
+            let foot_h = ((h as f64 * 0.24) as u32).max(72).min(h);
+            let start_y = h.saturating_sub(foot_h);
+            let cropped = img.crop_imm(0, start_y, w, foot_h);
+            let max_w = (w * 3).min(2400);
+            let max_h = (foot_h * 3).min(1200);
+            let zoomed = cropped.resize(max_w, max_h, FilterType::Lanczos3).unsharpen(1.2, 1);
+            let out = tdir.join(format!("{prefix}_footer3x.png"));
+            zoomed.save(&out)?;
+            footer_crop_path = Some(out.display().to_string());
         }
         // Emit 3 overlapping horizontal tiles for tall/dense schedules
         if is_dense_tall {
@@ -124,6 +138,7 @@ pub fn prepare_image(input_path: impl AsRef<Path>, tiles_dir: Option<&Path>) -> 
         is_portrait_screenshot: is_portrait,
         is_dense_tall_table: is_dense_tall,
         top_bar_crop_path,
+        footer_crop_path,
         tile_paths,
     })
 }

@@ -1,6 +1,6 @@
 {
   "name": "hajjbot",
-  "version": "13.5.0",
+  "version": "14.0.0",
   "timezone": "Europe/Istanbul",
   "timezone_offset_hours": 3,
   "paths": {

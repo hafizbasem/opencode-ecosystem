@@ -1987,7 +1987,7 @@ impl McpServer {
                 },
                 "serverInfo": {
                     "name": "hajjbot-mcp-rust",
-                    "title": "HajjBot v13.5 UNIFIED-OS KERNEL MCP (69 Rust Crates · 34 Blood · 130 Tools · 21 Agents)",
+                    "title": "HajjBot v14.0 ADHAM-PRECISION × UNIFIED-OS MCP (71 Rust Crates · 35 Blood · 134 Tools · 21 Agents)",
                     "version": ENGINE_VERSION,
                 },
             })),

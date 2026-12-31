@@ -3,8 +3,10 @@
 
 use anyhow::Result;
 use chrono::NaiveDate;
-use hajjbot_adham_domain_intel::find_overlapping_islamic_events;
+use hajjbot_adham_domain_intel::{find_overlapping_islamic_events, lookup_hotel_geo};
 use hajjbot_adham_memory::{OfferRecord, normalize_ar_tr, wrap_ltr_isolate};
+use hajjbot_adham_phone_intel::analyze_contacts;
+use hajjbot_adham_quality_gate::format_price_with_commas;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -191,6 +193,160 @@ pub fn format_arabic_whatsapp_card(offer: &OfferRecord, matches: &[CrossMatch]) 
 
     // Spacious line-blank-line format!
     lines.join("\n\n")
+}
+
+/// v14.0 ADHAM-PRECISION: Strictly `1 Offer = 1 Separate Message` VIP Arabic Card!
+/// Features: country-flagged Bi-Di E.164 phones + clickable wa.me/ + email, 1-2 verified company facts,
+/// verified hotel stars/distance, thousands-comma prices, ZERO PNG, ZERO masking, forward-ready!
+pub fn format_adham_vip_message(
+    offer: &OfferRecord,
+    matches: &[CrossMatch],
+    company_bio_ar: &str,
+    source_channel: &str,
+) -> String {
+    let mut blocks: Vec<String> = Vec::new();
+    let icon = if offer.offer_type == "hotel" { "🏨" } else { "✈️" };
+    let geo = lookup_hotel_geo(&format!("{} {}", offer.airline_or_hotel, offer.title_ar));
+    let stars_badge = geo
+        .as_ref()
+        .map(|g| format!(" {}", "⭐".repeat(g.stars as usize)))
+        .unwrap_or_default();
+
+    let heading = if !offer.airline_or_hotel.is_empty() {
+        offer.airline_or_hotel.clone()
+    } else if !offer.title_ar.is_empty() {
+        offer.title_ar.clone()
+    } else {
+        format!("عرض {}", offer.offer_type)
+    };
+    blocks.push(format!("{icon} *{heading}*{stars_badge}"));
+
+    // 2. Company + 1-2 verified company facts + source channel
+    let mut comp_block = if !offer.company_name.trim().is_empty() {
+        format!("🏢 *العارض:* {}", offer.company_name.trim())
+    } else {
+        "🏢 *العارض:* غير مذكور بالاسم".to_string()
+    };
+    let mut sub_info: Vec<String> = Vec::new();
+    if !company_bio_ar.trim().is_empty() {
+        sub_info.push(company_bio_ar.trim().to_string());
+    }
+    if !source_channel.trim().is_empty() {
+        sub_info.push(format!("وصل عبر مجموعة *{}*", source_channel.trim()));
+    }
+    if !sub_info.is_empty() {
+        comp_block.push_str(&format!("\nℹ️ {}", sub_info.join(" · ")));
+    }
+    blocks.push(comp_block);
+
+    // 3. Period + nights + verified 2027 Kandil/Ramadan overlap
+    if !offer.date_from.is_empty() && !offer.date_to.is_empty() {
+        let mut p = format!(
+            "📅 *الفترة:* {} ⬅️ {}",
+            wrap_ltr_isolate(&offer.date_from),
+            wrap_ltr_isolate(&offer.date_to)
+        );
+        let mut extras: Vec<String> = Vec::new();
+        if offer.nights > 0 {
+            extras.push(format!("{} ليالٍ", offer.nights));
+        }
+        let kandils = find_overlapping_islamic_events(&offer.date_from, &offer.date_to);
+        for k in &kandils {
+            extras.push(format!("يوافق {} ({})", k.name_ar, wrap_ltr_isolate(&k.date)));
+        }
+        if !extras.is_empty() {
+            p.push_str(&format!(" ({})", extras.join(" · ")));
+        }
+        blocks.push(p);
+    } else if !offer.title_ar.is_empty() && (offer.title_ar.contains("رمضان") || offer.raw_text.contains("رمضان")) {
+        let period_txt = if offer.raw_text.contains("العشر الأواخر") || offer.title_ar.contains("العشر الأواخر") {
+            "العشر الأواخر من رمضان 1448هـ (مارس 2027)"
+        } else if offer.raw_text.contains("رمضان كامل وتقطيع") {
+            "رمضان كامل وتقطيع (1448هـ / 2027)"
+        } else {
+            "شهر رمضان المبارك 1448هـ"
+        };
+        blocks.push(format!("📅 *الفترة:* {period_txt}"));
+    } else {
+        blocks.push("📅 *الفترة:* حسب التوافر".to_string());
+    }
+
+    // 4. Price (thousands-comma formatted, currency in clean Arabic, NEVER fake timestamp!)
+    let cur_up = offer.price_currency.trim().to_ascii_uppercase();
+    let cur_ar = match cur_up.as_str() {
+        "SAR" => "ريال سعودي",
+        "USD" => "دولار أمريكي",
+        "TRY" | "TL" => "ليرة تركية",
+        "EUR" => "يورو",
+        other => other,
+    };
+    if let Some(p) = offer.price_amount {
+        let p_fmt = wrap_ltr_isolate(&format_price_with_commas(p));
+        let note_part = if !offer.price_note.trim().is_empty() {
+            format!(" ({})", offer.price_note.trim())
+        } else {
+            String::new()
+        };
+        blocks.push(format!("💰 *السعر:* *{p_fmt} {cur_ar}*{note_part}"));
+    } else {
+        let pn = if offer.price_note.trim().is_empty() {
+            "غير مذكور في الإعلان (عند الاستفسار)"
+        } else {
+            offer.price_note.trim()
+        };
+        blocks.push(format!("💰 *السعر:* {pn}"));
+    }
+
+    // 5. Location / hotel intel
+    let loc_txt = if !offer.enrichment_note.trim().is_empty() {
+        offer.enrichment_note.trim().to_string()
+    } else if let Some(ref g) = geo {
+        g.note_ar.clone()
+    } else if !offer.hotel_zone.trim().is_empty() {
+        offer.hotel_zone.trim().to_string()
+    } else {
+        String::new()
+    };
+    if !loc_txt.is_empty() {
+        blocks.push(format!("📍 *الموقع والنبذة:* {loc_txt}"));
+    }
+
+    // 6. Multi-Country Bi-Di Isolated Phones (+20/+966/+90...) + clickable wa.me/ + email!
+    let ctx = format!("{} {} {} {}", offer.company_name, offer.city_dest, offer.airline_or_hotel, offer.raw_text);
+    let contacts = analyze_contacts(&format!("{} {}", offer.phone, offer.raw_text), &ctx);
+    if !contacts.phones.is_empty() || !contacts.emails.is_empty() {
+        let mut clines = Vec::new();
+        if let Some(first) = contacts.phones.first() {
+            clines.push(format!("📞 *التواصل ({} {}):*", first.country_ar, first.flag));
+        } else {
+            clines.push("📞 *التواصل:*".to_string());
+        }
+        for p in &contacts.phones {
+            if !p.wa_me_url.is_empty() {
+                clines.push(format!("{} · {}", p.display_bidi, p.wa_me_url));
+            } else {
+                clines.push(p.display_bidi.clone());
+            }
+        }
+        for em in &contacts.emails {
+            clines.push(format!("✉️ {}", wrap_ltr_isolate(em)));
+        }
+        blocks.push(clines.join("\n"));
+    }
+
+    if let Some(m) = matches.first() {
+        blocks.push(format!("🧩 *تطابق متاح:* {}", m.overlap_note_ar));
+    }
+
+    // 7. Direct mobile PWA card link
+    let url = if offer.portal_url.is_empty() {
+        format!("https://hafizbasem.github.io/adham-ai-offers/#{}", offer.id)
+    } else {
+        offer.portal_url.clone()
+    };
+    blocks.push(format!("🔗 {}", wrap_ltr_isolate(&url)));
+
+    blocks.join("\n\n")
 }
 
 pub fn export_offers_csv(offers: &[OfferRecord], path: impl AsRef<Path>) -> Result<usize> {

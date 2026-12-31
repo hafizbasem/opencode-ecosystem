@@ -42,31 +42,30 @@ def main() -> int:
         'const txt = String((r && r.output) || "");\n'
         'let d = {};\n'
         'try { const i = txt.indexOf("{"); const j = txt.lastIndexOf("}"); if (i >= 0 && j > i) d = JSON.parse(txt.slice(i, j + 1)); } catch (e) {}\n'
-        'if (d.qr_down) { return { state: { v: "v13.5", at, ok: true, qr_down: true, skip: "wa_qr_required" } }; }\n'
-        'if (!d.adham_wake) { return { state: { v: "v13.5", at, ok: true, idle: true, rows: d.rows || 0, ms: d.elapsed_ms || 0, groups: d.groups_found || 0, unread: d.adham_unread || 0, skip: d.skip || null } }; }\n'
+        'if (d.qr_down) { return { state: { v: "v14.0", at, ok: true, qr_down: true, skip: "wa_qr_required" } }; }\n'
+        'if (!d.adham_wake) { return { state: { v: "v14.0", at, ok: true, idle: true, rows: d.rows || 0, ms: d.elapsed_ms || 0, groups: d.groups_found || 0, unread: d.adham_unread || 0, skip: d.skip || null } }; }\n'
         'return {\n'
-        '  state: { v: "v13.5", at, ok: true, wake: true, unread: d.adham_unread || 0, ms: d.elapsed_ms || 0 },\n'
-        '  prompt: `[ADHAM-IZLE v13.5 P0] Yeni mesaj/fotograf algilandi (grup: ADHAM AI AGENT - وكيل الذكاء الاصطناعي, unread=${d.adham_unread || 0}). ONCE unified_arbiter_acquire(owner="adham_vekil", role="adham_vekil", domain="adham_commercial", target_chat="ADHAM AI AGENT - وكيل الذكاء الاصطناعي") ile P0 kilidi al, browser/adham_group_bridge.js ile oku, adham_perception_classify ile niyeti belirle (IGNORE_CHITCHAT ise TAM SESSIZ kal!), yeni GERCEK ilan ise adham_vision_prep + adham_check_duplicate + SearXNG zenginlestirme + adham_ingest_offer + scripts/adham_portal_sync.py calistir, SIFIR MASKELEME + satir-bosluk-satir %100 Arapca kartla yanitla, bitince unified_arbiter_release ile kilidi birak! ASLA ornek veri ekleme ve hosgeldin mesaji atma.`\n'
+        '  state: { v: "v14.0", at, ok: true, wake: true, unread: d.adham_unread || 0, ms: d.elapsed_ms || 0 },\n'
+        '  send: { prompt: `[ADHAM-IZLE v14.0 P0] Yeni mesaj/fotograf algilandi (grup: ADHAM AI AGENT - وكيل الذكاء الاصطناعي, unread=${d.adham_unread || 0}). ONCE unified_arbiter_acquire(owner="adham_vekil", role="adham_vekil", domain="adham_commercial", target_chat="ADHAM AI AGENT - وكيل الذكاء الاصطناعي") ile P0 kilidi al, browser/adham_group_bridge.js ile oku, adham_perception_classify ile niyeti belirle (IGNORE_CHITCHAT ise TAM SESSIZ kal!). KATI KURALLAR: (1) 1 ILAN = 1 AYRI MESAJ (asla birden fazla ilani tek mesajda birlestirme, 1.8s arayla ayri ayri gonder!), (2) PNG/fotograf URETME, (3) Fotograf varsa adham_vision_prep (footer3x + header2x) cagir ve gorseli dogal multimodal vizyonunla (deepseek-v4.1-flash / muse-ember-1.1) oku, saat damgasini (8:41) asla fiyat sanma, (4) adham_phone_normalize (+20/+966/+90) + adham_company_research (1-2 bilgi) + adham_quality_audit + adham_ingest_offer + adham_format_vip_message + scripts/adham_portal_sync.py calistir, SIFIR MASKELEME ile gonder ve unified_arbiter_release ile kilidi birak! ASLA ornek veri ekleme ve hosgeldin mesaji atma.` },\n'
         '};\n'
     )
 
     adham_watchdog_js = (
         'const at = new Date().toISOString();\n'
         'const r1 = await tools.shell({ command: \'& "C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\rust\\\\target\\\\release\\\\hj.exe" --compact unified unified_dual_backup\', timeout: 30000 });\n'
-        'const r2 = await tools.shell({ command: \'& "C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\rust\\\\target\\\\release\\\\hj.exe" --compact adham adham_backup_health --json "{\\\\"run_backup\\\\":false}"\', timeout: 20000 });\n'
+        'const r2 = await tools.shell({ command: \'& "C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\rust\\\\target\\\\release\\\\hj.exe" --compact adham adham_backup_health\', timeout: 20000 });\n'
         'let d1 = {}, d2 = {};\n'
         'try { const s = String((r1 && r1.output) || ""); d1 = JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1)); } catch (e) {}\n'
         'try { const s = String((r2 && r2.output) || ""); d2 = JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1)); } catch (e) {}\n'
-        'return { state: { v: "v13.5", at, ok: Boolean(d1.ok && d2.ok), hajjbot_bk_bytes: d1.hajjbot_backup_bytes || 0, adham_bk_bytes: d1.adham_backup_bytes || 0, offers: d2.watchdog && d2.watchdog.stats && d2.watchdog.stats.offers_total } };\n'
+        'return { state: { v: "v13.5.1", at, ok: Boolean(d1.ok && d2.ok), hajjbot_bk_bytes: d1.hajjbot_backup_bytes || 0, adham_bk_bytes: d1.adham_backup_bytes || 0, offers: d2.watchdog && d2.watchdog.stats && d2.watchdog.stats.offers_total, quick_check: d2.watchdog && d2.watchdog.sqlite_quick_check } };\n'
     )
 
     demirci_js = (
         'const at = new Date().toISOString();\n'
-        'const cmd = \'$pkgs = Get-ChildItem "C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\blood" -Directory | Where-Object { Test-Path (Join-Path $_.FullName "package.blood") }; $pass=0; $fail=0; foreach($p in $pkgs){ pushd $p.FullName; blood check *> $null; if($LASTEXITCODE -eq 0){$pass++}else{$fail++}; popd }; [pscustomobject]@{ok=($fail -eq 0 -and $pass -ge 34); pass=$pass; fail=$fail; total=$pkgs.Count} | ConvertTo-Json -Compress\';\n'
-        'const r = await tools.shell({ command: cmd, timeout: 120000 });\n'
+        'const r = await tools.shell({ command: \'python "C:\\\\COMPUTERUSEAGENT\\\\whatsapp-groups\\\\scripts\\\\blood_check_all.py"\', timeout: 120000 });\n'
         'let d = {};\n'
         'try { const s = String((r && r.output) || ""); d = JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1)); } catch (e) {}\n'
-        'return { state: { v: "v13.5", at, ok: Boolean(d.ok), blood_pass: d.pass || 0, blood_fail: d.fail || 0, blood_total: d.total || 0 } };\n'
+        'return { state: { v: "v13.5.1", at, ok: Boolean(d.ok), blood_pass: d.pass || 0, blood_fail: d.fail || 0, blood_total: d.total || 0 } };\n'
     )
 
     for a in autos:
@@ -74,7 +73,7 @@ def main() -> int:
         aid = a["id"]
         if "ADHAM-IZLE" in nm:
             res = oc_api("PATCH", f"/api/experimental/automation/{aid}", {
-                "name": "🤖 [T1-CODE] ADHAM-IZLE · v13.5 8-Grup Omni Sentinel + P0 Arbiter (1 dk)",
+                "name": "🤖 [T1-CODE] ADHAM-IZLE · v14.0 8-Grup Omni Sentinel + P0 + 1-İlan-1-Mesaj (1 dk)",
                 "status": "active",
                 "action": {"type": "code", "code": adham_izle_js},
             })
@@ -88,17 +87,17 @@ def main() -> int:
             updated.append({"id": aid, "role": "ADHAM-WATCHDOG", "ok": bool(res)})
         elif "DEM" in nm.upper() and ("BLD" in nm.upper() or "BLOOD" in nm.upper()):
             res = oc_api("PATCH", f"/api/experimental/automation/{aid}", {
-                "name": "⚒️ [T1-CODE] DEMİRCİ-BLD · v13.5 34/34 Blood Formal Doğrulama",
+                "name": "⚒️ [T1-CODE] DEMİRCİ-BLD · v14.0 35/35 Blood Formal Doğrulama",
                 "status": "active",
                 "action": {"type": "code", "code": demirci_js},
             })
             updated.append({"id": aid, "role": "DEMIRCI-BLD", "ok": bool(res)})
 
     cfg = json.loads(CFG_PATH.read_text(encoding="utf-8"))
-    cfg["version"] = "13.5.0"
+    cfg["version"] = "14.0.0"
     CFG_PATH.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    print(json.dumps({"ok": True, "version": "13.5.0", "updated_count": len(updated), "updated": updated}, ensure_ascii=False, indent=2))
+    print(json.dumps({"ok": True, "version": "14.0.0", "updated_count": len(updated), "updated": updated}, ensure_ascii=False, indent=2))
     return 0
 
 

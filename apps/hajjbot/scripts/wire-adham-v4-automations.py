@@ -75,7 +75,7 @@ def main() -> int:
         'if (!d.wake) { return { state: { v: "v4.0", at, ok: true, idle: true, rowFound: Boolean(d.rowFound), unread: d.unreadCount || 0, skip: d.skip || null } }; }\n'
         'return {\n'
         '  state: { v: "v4.0", at, ok: true, wake: true, unread: d.unreadCount || 0, preview: d.preview || "" },\n'
-        '  prompt: `[ADHAM-IZLE] Yeni mesaj/fotograf algilandi (grup: ADHAM AI AGENT - وكيل الذكاء الاصطناعي, unread=${d.unreadCount || 0}). browser/adham_group_bridge.js ile oku, adham_perception_classify ile niyeti belirle (IGNORE_CHITCHAT ise TAM SESSIZ kal!), yeni ilan ise adham_vision_prep + adham_check_duplicate + SearXNG zenginlestirme + adham_ingest_offer + scripts/adham_portal_sync.py calistir ve SIFIR MASKELEME + satir-bosluk-satir %100 Arapca kartla yanitla.`\n'
+        '  send: { prompt: `[ADHAM-IZLE] Yeni mesaj/fotograf algilandi (grup: ADHAM AI AGENT - وكيل الذكاء الاصطناعي, unread=${d.unreadCount || 0}). browser/adham_group_bridge.js ile oku, adham_perception_classify ile niyeti belirle (IGNORE_CHITCHAT ise TAM SESSIZ kal!), yeni ilan ise adham_vision_prep + adham_check_duplicate + SearXNG zenginlestirme + adham_ingest_offer + scripts/adham_portal_sync.py calistir ve SIFIR MASKELEME + satir-bosluk-satir %100 Arapca kartla yanitla.` },\n'
         '};\n'
     )
 

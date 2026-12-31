@@ -8,9 +8,11 @@ use hajjbot_adham_domain_intel::{decode_iata, find_overlapping_islamic_events, l
 use hajjbot_adham_ingest_omni::{parse_pdf_file, parse_text_offer};
 use hajjbot_adham_media_optimizer::{check_repo_budget, optimize_for_mobile_pwa};
 use hajjbot_adham_memory::{AdhamMemory, OfferRecord};
-use hajjbot_adham_package_builder::{export_offers_csv, find_cross_matches, format_arabic_whatsapp_card};
+use hajjbot_adham_package_builder::{export_offers_csv, find_cross_matches, format_adham_vip_message};
 use hajjbot_adham_perception::{IncomingEvent, classify_intent, coalesce_burst};
+use hajjbot_adham_phone_intel::analyze_contacts;
 use hajjbot_adham_pricing::{FxRates, analyze_vs_median, calc_duration, check_occupancy_monotonicity};
+use hajjbot_adham_quality_gate::{audit_and_sanitize_offer, validate_single_offer_message};
 use hajjbot_adham_radar::{build_arabic_digest, classify_expiry, compare_offers};
 use hajjbot_adham_resilience::{backup_adham_db, watchdog_audit};
 use hajjbot_adham_trust_guard::audit_offer_trust;
@@ -54,6 +56,10 @@ pub fn adham_tool_definitions() -> Vec<Value> {
         json!({"name": "adham_negotiation_draft", "description": "ADHAM #118: Secili teklif icin tek-tik nazik B2B pazarlik mesaji taslagi (Arapca/Turkce).", "inputSchema": {"type": "object", "properties": {"offer_id": {"type": "string"}, "target_price": {"type": "number"}, "lang": {"type": "string", "default": "ar"}}}}),
         json!({"name": "adham_media_budget_check", "description": "ADHAM #119: Mobil PWA WebP donusumu + GitHub Pages 500MB guvenli depo butcesi denetimi.", "inputSchema": {"type": "object", "properties": {"optimize_path": {"type": "string"}, "stem": {"type": "string"}, "repo_dir": {"type": "string"}}}}),
         json!({"name": "adham_backup_health", "description": "ADHAM #120: SQLite WAL online backup (VACUUM INTO) + ADHAM-WATCHDOG saglik raporu.", "inputSchema": {"type": "object", "properties": {"run_backup": {"type": "boolean", "default": false}, "repo_dir": {"type": "string"}}}}),
+        json!({"name": "adham_phone_normalize", "description": "ADHAM #131: 9-ulkeli E.164 telefon cozucu (+20/+966/+90/+971/+962/+965...), eksik/ters rakam tespiti, Bi-Di LRI/NBSP/PDI, wa.me/ & e-posta cikarici.", "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}, "context": {"type": "string", "default": ""}}}}),
+        json!({"name": "adham_quality_audit", "description": "ADHAM #132: 15-kuralli yayin oncesi sifir-halusinasyon kalite kapisi (saat-fiyat engeli, Arapca imla, 80+ otel grafigi, sirket iletisim mirasi, 1 ilan=1 mesaj).", "inputSchema": {"type": "object", "properties": {"offer": {"type": "object"}, "message_text": {"type": "string"}, "db_path": {"type": "string"}}}}),
+        json!({"name": "adham_company_research", "description": "ADHAM #133: 2-asamali firma istihbarati (yerel SQLite sirket hafizasi + canli SearXNG :8888 1-2 dogrulanmis Arapca bilgi).", "inputSchema": {"type": "object", "properties": {"company_name": {"type": "string"}, "phone": {"type": "string", "default": ""}, "email": {"type": "string", "default": ""}, "db_path": {"type": "string"}}}}),
+        json!({"name": "adham_format_vip_message", "description": "ADHAM #134: Katı '1 Ilan = 1 Ayri Mesaj' VIP Arapca kart uretici (ulke bayrakli Bi-Di telefon + wa.me/ + 1-2 firma bilgisi + 0 PNG + 0 maskeleme).", "inputSchema": {"type": "object", "properties": {"offer_id": {"type": "string"}, "offer": {"type": "object"}, "company_bio_ar": {"type": "string", "default": ""}, "source_channel": {"type": "string", "default": ""}, "db_path": {"type": "string"}}}}),
     ]
 }
 
@@ -125,6 +131,9 @@ fn dispatch(name: &str, args: &Value) -> Result<Value> {
             if !trust.warnings_ar.is_empty() && offer.trust_flags.is_empty() {
                 offer.trust_flags = trust.warnings_ar.join(" | ");
             }
+            // v14.0 ADHAM-PRECISION: Run 15-rule Quality Gate (blocks 8.41 timestamp fake prices, fixes Arabic typos, normalizes +20/+966/+90 phones, inherits company contacts!)
+            let qgate = audit_and_sanitize_offer(&offer, Some(&mem));
+            offer = qgate.sanitized_offer.clone();
             let saved = mem.ingest_offer(offer)?;
             // B3 & B10 (v13.5 HajjBot -> ADHAM): <50us redb hot cache + K-90 SHA-256 EventLedger seal!
             if !is_isolated {
@@ -146,7 +155,9 @@ fn dispatch(name: &str, args: &Value) -> Result<Value> {
             }
             let catalog = mem.list_offers(None, 200)?;
             let matches = find_cross_matches(&saved, &catalog);
-            let card_ar = format_arabic_whatsapp_card(&saved, &matches);
+            let comp_bio = args.get("company_bio_ar").and_then(|v| v.as_str()).unwrap_or("");
+            let src_ch = args.get("source_channel").and_then(|v| v.as_str()).unwrap_or("");
+            let card_ar = format_adham_vip_message(&saved, &matches, comp_bio, src_ch);
             verify_zero_masking(&card_ar)?;
             let do_sync = !is_isolated && args.get("sync_portal").and_then(|v| v.as_bool()).unwrap_or(true);
             let sync = if do_sync {
@@ -157,6 +168,13 @@ fn dispatch(name: &str, args: &Value) -> Result<Value> {
             Ok(json!({
                 "ok": true,
                 "offer": saved,
+                "quality_audit": {
+                    "passed": qgate.passed,
+                    "score": qgate.score,
+                    "auto_fixes": qgate.auto_fixes,
+                    "warnings": qgate.warnings,
+                    "needs_second_vision_pass": qgate.needs_second_vision_pass,
+                },
                 "cross_matches": matches,
                 "trust_audit": trust,
                 "card_ar": card_ar,
@@ -413,6 +431,89 @@ fn dispatch(name: &str, args: &Value) -> Result<Value> {
             let repo = args.get("repo_dir").and_then(|v| v.as_str()).map(PathBuf::from).unwrap_or(portal_repo);
             let audit = watchdog_audit(&mem, &repo)?;
             Ok(json!({ "ok": true, "backup": backup, "watchdog": audit }))
+        }
+        "adham_phone_normalize" => {
+            let txt = args.get("text").and_then(|v| v.as_str()).unwrap_or("");
+            let ctx = args.get("context").and_then(|v| v.as_str()).unwrap_or("");
+            Ok(serde_json::to_value(analyze_contacts(txt, ctx))?)
+        }
+        "adham_quality_audit" => {
+            let (mem, _) = open_adham_mem(args)?;
+            let msg_check = args
+                .get("message_text")
+                .and_then(|v| v.as_str())
+                .map(|m| match validate_single_offer_message(m) {
+                    Ok(()) => json!({ "single_offer_ok": true }),
+                    Err(e) => json!({ "single_offer_ok": false, "error": e }),
+                });
+            if let Some(ov) = args.get("offer") {
+                let offer: OfferRecord = serde_json::from_value(ov.clone())?;
+                let rep = audit_and_sanitize_offer(&offer, Some(&mem));
+                return Ok(json!({
+                    "ok": true,
+                    "audit": rep,
+                    "message_check": msg_check,
+                }));
+            }
+            Ok(json!({ "ok": true, "message_check": msg_check }))
+        }
+        "adham_company_research" => {
+            let (mem, _) = open_adham_mem(args)?;
+            let cname = args.get("company_name").and_then(|v| v.as_str()).unwrap_or("").trim();
+            let phone = args.get("phone").and_then(|v| v.as_str()).unwrap_or("");
+            let email = args.get("email").and_then(|v| v.as_str()).unwrap_or("");
+            let contacts = analyze_contacts(&format!("{phone} {email} {cname}"), cname);
+            let existing = mem
+                .list_companies()?
+                .into_iter()
+                .find(|c| !cname.is_empty() && (c.name.to_lowercase().contains(&cname.to_lowercase()) || cname.to_lowercase().contains(&c.name.to_lowercase())));
+            let country_ar = contacts.phones.first().map(|p| p.country_ar.as_str()).unwrap_or("غير محدد");
+            let flag = contacts.phones.first().map(|p| p.flag.as_str()).unwrap_or("🌐");
+            // Live SearXNG :8888 enrichment via adham_portal_sync.py enrich (0-CAPTCHA!)
+            let q = if !cname.is_empty() {
+                format!("{cname} مكة فنادق عمرة")
+            } else {
+                format!("{phone} فنادق مكة")
+            };
+            let searx_out = std::process::Command::new("python")
+                .args([r"C:\COMPUTERUSEAGENT\whatsapp-groups\scripts\adham_portal_sync.py", "enrich", &q])
+                .output()
+                .ok()
+                .and_then(|o| serde_json::from_slice::<Value>(&o.stdout).ok());
+            Ok(json!({
+                "ok": true,
+                "company_name": cname,
+                "inferred_country_ar": country_ar,
+                "flag": flag,
+                "contacts": contacts,
+                "local_record": existing,
+                "searx_enrichment": searx_out,
+            }))
+        }
+        "adham_format_vip_message" => {
+            let (mem, _) = open_adham_mem(args)?;
+            let offer = if let Some(oid) = args.get("offer_id").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+                mem.get_offer(oid)?.ok_or_else(|| anyhow::anyhow!("offer {oid} not found"))?
+            } else {
+                serde_json::from_value(args.get("offer").cloned().unwrap_or_else(|| args.clone()))?
+            };
+            let qgate = audit_and_sanitize_offer(&offer, Some(&mem));
+            let catalog = mem.list_offers(None, 200)?;
+            let matches = find_cross_matches(&qgate.sanitized_offer, &catalog);
+            let bio = args.get("company_bio_ar").and_then(|v| v.as_str()).unwrap_or("");
+            let src_ch = args.get("source_channel").and_then(|v| v.as_str()).unwrap_or("");
+            let message_ar = format_adham_vip_message(&qgate.sanitized_offer, &matches, bio, src_ch);
+            validate_single_offer_message(&message_ar).map_err(|e| anyhow::anyhow!(e))?;
+            verify_zero_masking(&message_ar)?;
+            Ok(json!({
+                "ok": true,
+                "offer_id": qgate.sanitized_offer.id,
+                "one_offer_per_message": true,
+                "quality_passed": qgate.passed,
+                "quality_score": qgate.score,
+                "auto_fixes": qgate.auto_fixes,
+                "message_ar": message_ar,
+            }))
         }
         other => Ok(json!({ "ok": false, "error": format!("unknown adham tool: {other}") })),
     }

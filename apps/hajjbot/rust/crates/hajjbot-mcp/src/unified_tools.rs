@@ -228,11 +228,11 @@ fn dispatch(name: &str, args: &Value) -> Result<Value> {
             let arb = arbiter_status(default_arbiter_path()).ok();
             Ok(json!({
                 "ok": true,
-                "version": "13.5.0",
-                "codename": "UNIFIED-OS KERNEL",
-                "crates": 69,
-                "blood_packages": 34,
-                "mcp_tools": 130,
+                "version": "14.0.0",
+                "codename": "ADHAM-PRECISION × UNIFIED-OS",
+                "crates": 71,
+                "blood_packages": 35,
+                "mcp_tools": 134,
                 "pinned_agents": 21,
                 "doctor_invariants": 24,
                 "permanent_bot_phone": "+90 553 174 46 17",

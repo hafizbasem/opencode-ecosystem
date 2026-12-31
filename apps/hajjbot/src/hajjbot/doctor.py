@@ -327,23 +327,23 @@ def run_doctor(conn, fix=False, opencode_db=None):
         a_bks = list(bdir.glob("adham-*.sqlite3"))
     _add("unified_321_backup_fresh", "P2", len(h_bks) > 0 and len(a_bks) > 0, f"hajjbot_backups={len(h_bks)}, adham_backups={len(a_bks)}")
 
-    # 23) Blood 34 formal packages present
+    # 23) Blood 35 formal packages present
     blood_dir = config.ROOT / "blood"
     bpkgs = [p for p in blood_dir.iterdir() if p.is_dir() and (p / "package.blood").exists()] if blood_dir.exists() else []
-    _add("blood_34_packages_present", "P2", len(bpkgs) >= 34, f"blood_packages={len(bpkgs)}/34")
+    _add("blood_35_packages_present", "P2", len(bpkgs) >= 35, f"blood_packages={len(bpkgs)}/35")
 
-    # 24) Unified hajjbotd :8766 live with 130 MCP tools & v13.5.0
+    # 24) Unified hajjbotd :8766 live with 134 MCP tools & v14.0.0
     mcp_ok = False
     mcp_msg = "hajjbotd_down"
     try:
         with _ur.urlopen("http://127.0.0.1:8766/health", timeout=2.0) as resp:
             hd = json.loads(resp.read().decode("utf-8"))
             mcp_n = int(hd.get("mcp_tools") or 0)
-            mcp_ok = bool(hd.get("ok")) and mcp_n >= 130
+            mcp_ok = bool(hd.get("ok")) and mcp_n >= 134
             mcp_msg = f"version={hd.get('version')}, crates={hd.get('crates')}, blood={hd.get('blood_packages')}, mcp={mcp_n}"
     except Exception as _e:
         mcp_msg = f"err:{_e}"
-    _add("unified_mcp_130_live", "P1", mcp_ok, mcp_msg)
+    _add("unified_mcp_134_live", "P1", mcp_ok, mcp_msg)
 
     # Score calculation (P0=-25, P1=-10, P2=-4)
     penalties = {"P0": 25, "P1": 10, "P2": 4}

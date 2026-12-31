@@ -1143,10 +1143,10 @@ fn main() -> Result<()> {
             let ev = bridge.evaluate(2, 0, 1, 0, 200, 3, 1);
             json!({
                 "ok": true,
-                "engine": "rust-1.101.0-x-blood-0.0.26-unified-v13.5",
-                "crates": 69,
-                "blood_packages": 34,
-                "mcp_tools": 130,
+                "engine": "rust-1.101.0-x-blood-0.0.26-adham-precision-v14.0",
+                "crates": 71,
+                "blood_packages": 35,
+                "mcp_tools": 134,
                 "quad_patterns": global_quad().pattern_count(),
                 "zero_copy": zc,
                 "daachorse": ac,

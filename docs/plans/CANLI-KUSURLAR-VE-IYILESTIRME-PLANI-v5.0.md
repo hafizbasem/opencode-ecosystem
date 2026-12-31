@@ -141,3 +141,21 @@
 | **`K-103` (P0)** | Arama sorguları ve YouTube taraması eski/süresi dolmuş (`expired`) linklere takılıyordu; yeni canlı kanallar (`YT Community Tab`, `telegra.ph`/`notion`/`forms`) yoktu | Crate `#46 hajjbot-fresh-pulse` (`/posts` `backstagePostRenderer` + `telegra.ph`/`notion`/`forms`/`medium` via SearXNG+Jina) + `%100` tazelik operatörlü Mutator/YT + yeni aktif **`TAZE-NABIZ`** otomasyonu (`36/36`) | **ÇÖZÜLDÜ (`v11.5.0`)** — Canlı `ch=4, posts=32 (12.4s)`, YT `0` boş tazelik parametresi, `36/36` otomasyon aktif, Gate `59, 61` PASS |
 | **`K-104` (P1)** | `WA-DOGRULA` modal açıklamasını (`modal_desc`) ve açık-sohbet olasılığını (`open_chat_prob`) çıkarmıyordu | `wa_web_modal_validator.js v11` + `hajjbot-smart-ingest` `NeuralTrEngine` + Open-Chat Fast-Lane (`fast_lane` puan bonusu) | **ÇÖZÜLDÜ (`v11.5.0`)** — `modal_desc` & `open_chat_prob` aktif, Gate `60` PASS |
 | **`K-105` (P1)** | `KOMUTAN` işçi bütçesinde (`150K`) yanlış sınıflandırılıyor; bütçe aşan işçiler otomatik `compact` edilmiyordu (`compliance=80%`) | `token_economy.py` Context Governor v11 (`KOMUTAN=coordinator 220K`, 98-MCP kalibrasyonu + `--auto-compact` + `logs/compact-episodes.jsonl` + resmi `opencode_control.compact_agent_session`) | **ÇÖZÜLDÜ (`v11.5.0`)** — Canlı `KATILIM #gWwLQp` `161.5K → 61.4K`, **`compliance 80% → 95.0%`**, `KOMUTAN` korumalı, **`105/105` kusur %100 kapalı!** |
+
+
+---
+
+## 🩺 5-Saatlik Otonom Denetim Turu #7 — `2026-12-31 04:12+03:00` (`v13.5.1 UNIFIED-OS`)
+
+### 📊 Son 5 Saatlik Canlı Ölçüm
+- **Servisler:** `hajjbotd :8766` (`v13.5.0`, `69` crate, `34` Blood, `130` MCP) = `200`, `WebPanel :8765` = `200`, `SearXNG :8888` = `200`, `ADHAM PWA` = `200`.
+- **Doktor & Saflık:** `Doctor 24/24` (`score=100`, `0` fail), `hajjbot_tr_purity_audit` = `0` yabancı sızıntı.
+- **Funnel:** Toplam `3,032` grup · `137` joined (`+1` yeni `2027 MBSTS - DKAB - İHLMESLEK - DHBT çalışma grubu` via `fresh-pulse-v11`), `68` requested (`+1` `İLAHİYAT (BAYAN) İSTİŞARE GRUBU`), `eligible_tr`: `0 → 2` (kurtarma sonrası).
+- **ADHAM-VEKIL Canlı İspat:** `WA-ARBITER P0` ile `6/6` çakışmasız kilit (`contention_skips: 0`), `ADHAM-IZLE` `2.34 ms / 0 token`, gerçek gruptan **4 gerçek teklif (`AD-001`..`AD-004`)** maskesiz olarak çıkarıldı ve `hafizbasem/adham-ai-offers` (`commit 7d058c39de`) canlı PWA'ya yayımlandı!
+
+### 🛠️ Tespit Edilen ve Anında Çözülen Kusurlar (`K-114` – `K-118`)
+1. **`K-114` (`DEMİRCİ-BLD` `blood_pass=0/34`):** OpenCode `tools.shell` `PATH`'inde `blood.exe` görünmüyordu → [blood_check_all.py](file:///C:/COMPUTERUSEAGENT/whatsapp-groups/scripts/blood_check_all.py) mutlak `C:\COMPUTERUSEAGENT\tools\blood\bin\blood.exe` yoluyla yazıldı, `opencode-cli.exe api PATCH` ile güncellendi ve canlı tetiklenerek **`ok: true, blood_pass: 34, blood_fail: 0`** doğrulandı!
+2. **`K-115` (`ADHAM-WATCHDOG` `ok: false`):** `hj.exe ... --json "{\\"run_backup\\":false}"` kabuk tırnak bozulması yüzünden `d2` parse edilemiyordu → `--json` bayrağı kaldırıldı, API ile güncellendi ve canlı tetikte **`ok: true, hajjbot_bk_bytes: 7118848, adham_bk_bytes: 151552, offers: 4, quick_check: "ok"`** doğrulandı!
+3. **`K-116` (TR İslami Sözlük Yanlış Ret — `HÜSN-İ TİLÂVET VE MAKÂM EĞİTİMİ`):** `tilavet`, `husn i tilavet`, `kiraat`, `mahrec`, `makam egitimi`, `fem i muhsin` terimleri [tr_classifier_lexicon.json](file:///C:/COMPUTERUSEAGENT/whatsapp-groups/config/tr_classifier_lexicon.json) dosyasına eklendi, `hajjbotd` sözlüğü bellekte yenilendi ve 2 gerçek Kur'an tilâvet grubu `pending_check` havuzuna kurtarıldı (`eligible_tr: 0 → 2`, `score: 166.0`, `0` yabancı sızıntı)!
+4. **`K-117` (ADHAM Gerçek 4 Teklifin GitHub Pages Senkronu):** `ADHAM-VEKIL`'in çıkardığı 4 gerçek grup teklifi (`AD-001`..`AD-004`, sıfır maskeleme) [adham_portal_sync.py](file:///C:/COMPUTERUSEAGENT/whatsapp-groups/scripts/adham_portal_sync.py) ile `hafizbasem/adham-ai-offers` (`7d058c39de`) canlı PWA'ya yayımlandı!
+5. **`K-118` (`hop_url_queue.jsonl` 7 Çöp URL):** `hajjbot_hop_queue_inspect(prune=true)` ile `21 → 14` (`7` çöp URL) temizlendi!

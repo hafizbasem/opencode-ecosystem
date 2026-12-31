@@ -1,0 +1,11 @@
+[package]
+name = "hajjbot-adham-quality-gate"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+hajjbot-adham-domain-intel = { path = "../hajjbot-adham-domain-intel" }
+hajjbot-adham-memory = { path = "../hajjbot-adham-memory" }
+hajjbot-adham-phone-intel = { path = "../hajjbot-adham-phone-intel" }
+regex.workspace = true
+serde.workspace = true

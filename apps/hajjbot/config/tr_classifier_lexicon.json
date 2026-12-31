@@ -67,7 +67,11 @@
     ["imam hatip ortaokulu", 22.0],
     ["kuran egitimi", 24.0],
     ["ilahiyat istisare", 26.0],
-    ["bayan ilahiyat", 24.0]
+    ["bayan ilahiyat", 24.0],
+    ["husn i tilavet", 26.0],
+    ["kuran tilaveti", 24.0],
+    ["makam egitimi", 22.0],
+    ["fem i muhsin", 24.0]
   ],
   "primary_stems": [
     ["umre", 28.0, true],
@@ -117,6 +121,9 @@
     ["whatshafiz", 26.0, true],
     ["ehad", 24.0, false],
     ["telakki", 20.0, false],
+    ["tilavet", 24.0, true],
+    ["kiraat", 22.0, true],
+    ["mahrec", 20.0, true],
     ["ihl", 22.0, false],
     ["mekteb", 20.0, true],
     ["akaid", 20.0, true],

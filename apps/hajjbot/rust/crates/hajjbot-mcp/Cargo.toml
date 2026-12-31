@@ -68,6 +68,8 @@ hajjbot-unified-kernel = { path = "../hajjbot-unified-kernel" }
 hajjbot-unified-storage = { path = "../hajjbot-unified-storage" }
 hajjbot-unified-search = { path = "../hajjbot-unified-search" }
 hajjbot-unified-bridge = { path = "../hajjbot-unified-bridge" }
+hajjbot-adham-phone-intel = { path = "../hajjbot-adham-phone-intel" }
+hajjbot-adham-quality-gate = { path = "../hajjbot-adham-quality-gate" }
 chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true

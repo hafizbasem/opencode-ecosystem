@@ -1,0 +1,90 @@
+namespace hajjbot_adham_accuracy_guard
+
+// Blood Package #35 (v14.0 ADHAM-PRECISION): Formal Invariants for Zero-Hallucination Offer Publishing
+// 1. Rejects WhatsApp timestamp-as-price (e.g. 8:41 -> 841 cents < 4500 cents for hotel)
+// 2. Rejects multi-offer bundled WhatsApp messages (strictly 1 Offer = 1 Separate Message!)
+// 3. Rejects un-isolated/missing-country-code phones & dropped digits
+// 4. Preserves ZERO MASKING and ZERO SAMPLE DATA permanent rules
+
+@derive(Copy)
+pub struct PublishCandidate {
+    pub offers_in_message: i64
+    pub price_cents: i64
+    pub is_hotel: bool
+    pub has_country_code: bool
+    pub has_bidi_isolate: bool
+    pub phone_digit_suspect: bool
+    pub has_masking: bool
+    pub is_sample_data: bool
+}
+
+@derive(Copy)
+pub enum AccuracyVerdict {
+    PublishApproved
+    BlockMultiOfferBundle
+    BlockTimestampFakePrice
+    BlockPhoneNeedsRecheck
+    BlockMaskingForbidden
+    BlockSampleForbidden
+}
+
+pub fn verify_adham_accuracy(c: PublishCandidate) -> AccuracyVerdict {
+    if c.has_masking {
+        return .BlockMaskingForbidden
+    }
+    if c.is_sample_data {
+        return .BlockSampleForbidden
+    }
+    if c.offers_in_message != 1 {
+        return .BlockMultiOfferBundle
+    }
+    if c.is_hotel && c.price_cents > 0 && c.price_cents < 4500 {
+        return .BlockTimestampFakePrice
+    }
+    if c.phone_digit_suspect || !c.has_country_code || !c.has_bidi_isolate {
+        return .BlockPhoneNeedsRecheck
+    }
+    .PublishApproved
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let v = verify_adham_accuracy(PublishCandidate {
+        offers_in_message: 1, price_cents: 87000, is_hotel: true,
+        has_country_code: true, has_bidi_isolate: true, phone_digit_suspect: false,
+        has_masking: false, is_sample_data: false,
+    })
+    let ok = v is .PublishApproved
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_adham_accuracy_guard\",\"version\":\"14.0.0\"}\n")?
+}
+
+test "enforces_single_offer_no_timestamp_price_and_clean_phone" {
+    let ok = verify_adham_accuracy(PublishCandidate {
+        offers_in_message: 1, price_cents: 1035000, is_hotel: true,
+        has_country_code: true, has_bidi_isolate: true, phone_digit_suspect: false,
+        has_masking: false, is_sample_data: false,
+    })
+    assert ok is .PublishApproved
+
+    let bundle = verify_adham_accuracy(PublishCandidate {
+        offers_in_message: 4, price_cents: 87000, is_hotel: true,
+        has_country_code: true, has_bidi_isolate: true, phone_digit_suspect: false,
+        has_masking: false, is_sample_data: false,
+    })
+    assert bundle is .BlockMultiOfferBundle
+
+    // 8.41 timestamp read as 841 cents -> BLOCKED!
+    let fake_ts = verify_adham_accuracy(PublishCandidate {
+        offers_in_message: 1, price_cents: 841, is_hotel: true,
+        has_country_code: true, has_bidi_isolate: true, phone_digit_suspect: false,
+        has_masking: false, is_sample_data: false,
+    })
+    assert fake_ts is .BlockTimestampFakePrice
+
+    // Dropped digit or missing country code -> BLOCKED!
+    let bad_phone = verify_adham_accuracy(PublishCandidate {
+        offers_in_message: 1, price_cents: 0, is_hotel: true,
+        has_country_code: false, has_bidi_isolate: true, phone_digit_suspect: true,
+        has_masking: false, is_sample_data: false,
+    })
+    assert bad_phone is .BlockPhoneNeedsRecheck
+}

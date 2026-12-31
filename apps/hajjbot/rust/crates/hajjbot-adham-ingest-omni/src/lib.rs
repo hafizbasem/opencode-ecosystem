@@ -88,7 +88,7 @@ pub fn extract_iso_dates(text: &str) -> Vec<String> {
 
 pub fn extract_prices(text: &str) -> Vec<(f64, String)> {
     let folded = fold_digits(text);
-    let re = Regex::new(r"(?i)(\$|€|USD|SAR|TRY|TL|EUR)?\s*(\d{2,6}(?:[.,]\d{1,3})?)\s*(\$|€|USD|SAR|TRY|TL|EUR|ريال|دولار|يورو|ليرة)?").unwrap();
+    let re = Regex::new(r"(?i)(\$|€|USD|SAR|TRY|TL|EUR)?\s*(\d{1,3}(?:,\d{3})+|\d{2,6}(?:[.,]\d{1,2})?)\s*(\$|€|USD|SAR|TRY|TL|EUR|ريال|دولار|يورو|ليرة)?").unwrap();
     let mut out = Vec::new();
     for cap in re.captures_iter(&folded) {
         let pre = cap.get(1).map(|m| m.as_str()).unwrap_or("");
@@ -102,7 +102,13 @@ pub fn extract_prices(text: &str) -> Vec<(f64, String)> {
             "€" | "EUR" | "يورو" => "EUR",
             _ => continue,
         };
-        let num_str = cap[2].replace(',', ".");
+        // Q-10 FIX: Distinguish thousands comma (`10,350` -> `10350`) from decimal comma (`125,50` -> `125.50`)!
+        let raw_num = &cap[2];
+        let num_str = if raw_num.contains(',') && raw_num.split(',').skip(1).all(|part| part.len() == 3) {
+            raw_num.replace(',', "")
+        } else {
+            raw_num.replace(',', ".")
+        };
         if let Ok(v) = num_str.parse::<f64>() {
             if v >= 10.0 && v <= 500_000.0 {
                 out.push((v, cur.to_string()));
