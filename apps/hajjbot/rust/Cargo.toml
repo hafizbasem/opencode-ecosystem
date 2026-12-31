@@ -74,10 +74,22 @@ members = [
     "crates/hajjbot-adham-quality-gate",
     "crates/hajjbot-blood-browser",
     "crates/hajjbot-silent-exec",
+    "crates/hajjbot-zero-copy-checkpoint",
+    "crates/hajjbot-process-supervisor-v2",
+    "crates/hajjbot-world-hydrator",
+    "crates/hajjbot-phoenix-boot",
+    "crates/hajjbot-anomaly-hunter",
+    "crates/hajjbot-strategy-mutator",
+    "crates/hajjbot-canary-patcher",
+    "crates/hajjbot-self-evolver",
+    "crates/hajjbot-brain-sync",
+    "crates/hajjbot-agent-prompt-compiler",
+    "crates/hajjbot-bidirectional-bridge",
+    "crates/hajjbot-sync-drift-sentinel",
 ]
 
 [workspace.package]
-version = "17.5.0"
+version = "19.0.0"
 edition = "2024"
 
 [workspace.dependencies]

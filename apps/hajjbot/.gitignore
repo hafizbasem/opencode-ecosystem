@@ -93,3 +93,7 @@ data/adham-offers/
 bin/*.exe
 bin/*.pdb
 
+
+data/blood-profiles/
+*.cookies.json
+*.rich.json

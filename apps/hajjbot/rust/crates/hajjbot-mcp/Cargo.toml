@@ -79,6 +79,18 @@ hajjbot-universal-vision = { path = "../hajjbot-universal-vision" }
 hajjbot-telemetry-otel = { path = "../hajjbot-telemetry-otel" }
 hajjbot-blood-ffi = { path = "../hajjbot-blood-ffi" }
 hajjbot-blood-wa-bridge = { path = "../hajjbot-blood-wa-bridge" }
+hajjbot-zero-copy-checkpoint = { path = "../hajjbot-zero-copy-checkpoint" }
+hajjbot-process-supervisor-v2 = { path = "../hajjbot-process-supervisor-v2" }
+hajjbot-world-hydrator = { path = "../hajjbot-world-hydrator" }
+hajjbot-phoenix-boot = { path = "../hajjbot-phoenix-boot" }
+hajjbot-anomaly-hunter = { path = "../hajjbot-anomaly-hunter" }
+hajjbot-strategy-mutator = { path = "../hajjbot-strategy-mutator" }
+hajjbot-canary-patcher = { path = "../hajjbot-canary-patcher" }
+hajjbot-self-evolver = { path = "../hajjbot-self-evolver" }
+hajjbot-brain-sync = { path = "../hajjbot-brain-sync" }
+hajjbot-agent-prompt-compiler = { path = "../hajjbot-agent-prompt-compiler" }
+hajjbot-bidirectional-bridge = { path = "../hajjbot-bidirectional-bridge" }
+hajjbot-sync-drift-sentinel = { path = "../hajjbot-sync-drift-sentinel" }
 chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true

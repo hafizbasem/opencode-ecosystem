@@ -1,0 +1,36 @@
+namespace hajjbot_autonomy_governor_fsm
+
+// Blood Package #66 (v18.5.0): 4-Tier Autonomy Governor FSM with Thrash-Breaker
+// L0=Instant Rust (<50ms) | L1=OpenCode Tactical | L2=Antigravity Canary Code Patch | L3=Strategic ROI
+
+@derive(Copy)
+pub enum HealTier {
+    NoAction
+    Tier0InstantRust
+    Tier1OpenCodeTactical
+    Tier2AntigravityCanaryPatch
+    Tier3StrategicEvolution
+}
+
+pub fn select_heal_tier(severity: i64, l0_fails_last_hour: i64, recurring_count: i64, is_code_defect: bool) -> HealTier {
+    if severity <= 0 { return .NoAction }
+    if is_code_defect || l0_fails_last_hour >= 3 || recurring_count >= 3 {
+        return .Tier2AntigravityCanaryPatch
+    }
+    if severity >= 80 { return .Tier0InstantRust }
+    if severity >= 40 { return .Tier1OpenCodeTactical }
+    .Tier3StrategicEvolution
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ok = select_heal_tier(85, 3, 2, false) is .Tier2AntigravityCanaryPatch
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_autonomy_governor_fsm\"}\n")?
+}
+
+test "autonomy_governor_routes_tiers_and_breaks_thrashing" {
+    assert select_heal_tier(0, 0, 0, false) is .NoAction
+    assert select_heal_tier(90, 0, 1, false) is .Tier0InstantRust
+    assert select_heal_tier(90, 3, 1, false) is .Tier2AntigravityCanaryPatch
+    assert select_heal_tier(55, 0, 1, false) is .Tier1OpenCodeTactical
+    assert select_heal_tier(20, 0, 0, false) is .Tier3StrategicEvolution
+}

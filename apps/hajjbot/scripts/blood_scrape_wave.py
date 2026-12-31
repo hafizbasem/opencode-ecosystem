@@ -69,17 +69,20 @@ def main() -> int:
     targets = _pick_dynamic_targets()
     pages_crawled = 0
     raw_codes: set[str] = set()
+    profiles_used: list[str] = []
     for seed in targets[:2]:
         try:
             req = urllib.request.Request(
                 BLOODD,
-                data=json.dumps({"url": seed, "max_pages": 2}).encode("utf-8"),
+                data=json.dumps({"url": seed, "max_pages": 2, "profile": "auto"}).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
             )
             with urllib.request.urlopen(req, timeout=22) as r:
                 res = json.loads(r.read().decode("utf-8"))
                 pages_crawled += int(res.get("pages_crawled", 0))
                 raw_codes.update(res.get("wa_codes", []))
+                if res.get("profile"):
+                    profiles_used.append(str(res["profile"]))
         except Exception:
             pass
 

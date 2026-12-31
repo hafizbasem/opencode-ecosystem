@@ -1,0 +1,32 @@
+namespace hajjbot_power_loss_invariants
+
+// Blood Package #65 (v18.0.0): Dual-Slot A/B Atomic Snapshot Recovery Invariants
+
+@derive(Copy)
+pub enum SlotChoice {
+    UseSlotA
+    UseSlotB
+    RebuildFromSqlite
+}
+
+pub fn select_recovery_slot(a_valid: bool, a_seq: i64, b_valid: bool, b_seq: i64) -> SlotChoice {
+    if a_valid && b_valid {
+        if a_seq >= b_seq { return .UseSlotA }
+        return .UseSlotB
+    }
+    if a_valid { return .UseSlotA }
+    if b_valid { return .UseSlotB }
+    .RebuildFromSqlite
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ok = select_recovery_slot(true, 12, false, 13) is .UseSlotA
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_power_loss_invariants\"}\n")?
+}
+
+test "ab_slot_selector_survives_mid_write_power_loss" {
+    assert select_recovery_slot(true, 12, true, 13) is .UseSlotB
+    assert select_recovery_slot(true, 12, false, 13) is .UseSlotA
+    assert select_recovery_slot(false, 14, true, 13) is .UseSlotB
+    assert select_recovery_slot(false, 14, false, 13) is .RebuildFromSqlite
+}

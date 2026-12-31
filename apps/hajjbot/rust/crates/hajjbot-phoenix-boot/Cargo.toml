@@ -1,0 +1,19 @@
+[package]
+name = "hajjbot-phoenix-boot"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "hajjbot-phoenix"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+petgraph.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+hajjbot-zero-copy-checkpoint = { path = "../hajjbot-zero-copy-checkpoint" }
+hajjbot-process-supervisor-v2 = { path = "../hajjbot-process-supervisor-v2" }
+hajjbot-world-hydrator = { path = "../hajjbot-world-hydrator" }

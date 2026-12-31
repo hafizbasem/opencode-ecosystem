@@ -1,0 +1,29 @@
+namespace hajjbot_stale_lock_reaper
+
+// Blood Package #63 (v18.0.0): Boot-Epoch Stale Lock Reaper Policy
+// Strictly reaps locks from previous OS boots or expired TTL; NEVER touches live locks.
+
+pub fn should_reap_lock(lock_boot_epoch: i64, current_boot_epoch: i64, ttl_remaining_sec: i64, pid_alive: bool) -> bool {
+    if lock_boot_epoch != current_boot_epoch {
+        return true
+    }
+    if !pid_alive {
+        return true
+    }
+    if ttl_remaining_sec <= 0 {
+        return true
+    }
+    false
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ok = should_reap_lock(10, 11, 120, true)
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_stale_lock_reaper\"}\n")?
+}
+
+test "stale_lock_reaper_protects_live_and_reaps_old_boot" {
+    assert should_reap_lock(10, 11, 300, true)
+    assert should_reap_lock(11, 11, 300, false)
+    assert should_reap_lock(11, 11, 0, true)
+    assert !should_reap_lock(11, 11, 180, true)
+}

@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_defect_scorer"
+    version: "18.5.0"
+    entry: "hajjbot_defect_scorer.main"
+}

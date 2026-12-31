@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_dual_plane_contract"
+    version: "19.0.0"
+    entry: "hajjbot_dual_plane_contract.main"
+}

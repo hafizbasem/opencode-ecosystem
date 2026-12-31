@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_impact_router"
+    version: "19.0.0"
+    entry: "hajjbot_impact_router.main"
+}

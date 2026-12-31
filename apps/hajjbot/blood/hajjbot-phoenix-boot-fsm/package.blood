@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_phoenix_boot_fsm"
+    version: "18.0.0"
+    entry: "hajjbot_phoenix_boot_fsm.main"
+}

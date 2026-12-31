@@ -1,0 +1,21 @@
+namespace hajjbot_legacy_call_blocker
+
+// Blood Package #73 (v19.0.0): Retired Legacy Script & Forbidden Pattern Call Blocker
+
+pub fn is_blocked_legacy_id(script_class: i64) -> bool {
+    // 1=browse-doctor, 2=comptia_bridge, 3=hajjbot-supervisor.ps1, 4=qa-v4..v115, 0=modern
+    script_class >= 1 && script_class <= 4
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ok = is_blocked_legacy_id(1) && !is_blocked_legacy_id(0)
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_legacy_call_blocker\"}\n")?
+}
+
+test "legacy_blocker_stops_retired_scripts_and_allows_modern" {
+    assert is_blocked_legacy_id(1)
+    assert is_blocked_legacy_id(2)
+    assert is_blocked_legacy_id(3)
+    assert is_blocked_legacy_id(4)
+    assert !is_blocked_legacy_id(0)
+}

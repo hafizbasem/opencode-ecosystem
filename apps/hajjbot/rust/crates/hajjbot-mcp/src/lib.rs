@@ -8,6 +8,7 @@
 pub mod adham_tools;
 pub mod blood_v16_tools;
 pub mod unified_tools;
+pub mod v19_trinity_tools;
 
 use anyhow::Result;
 use hajjbot_ac_simd::{global_quad, run_ac_benchmark};
@@ -947,6 +948,7 @@ impl McpServer {
         tools.extend(adham_tools::adham_tool_definitions());
         tools.extend(unified_tools::unified_tool_definitions());
         tools.extend(blood_v16_tools::blood_v16_tool_definitions());
+        tools.extend(v19_trinity_tools::v19_trinity_tool_definitions());
         Value::Array(tools)
     }
 
@@ -1968,6 +1970,8 @@ impl McpServer {
                 } else if let Some(res) = unified_tools::handle_unified_tool(other, args) {
                     res
                 } else if let Some(res) = blood_v16_tools::handle_blood_v16_tool(other, args) {
+                    res
+                } else if let Some(res) = v19_trinity_tools::handle_v19_trinity_tool(other, args) {
                     res
                 } else {
                     Ok(json!({ "ok": false, "error": format!("unknown tool: {other}") }))

@@ -1,0 +1,31 @@
+namespace hajjbot_resource_governor
+
+// Blood Package #69 (v18.5.0): Unified RAM / Disk / Quota / Social-Budget Regulator
+
+pub fn max_parallel_workers(stack_ram_mb: i64, project_disk_mb: i64, go_quota_pct: i64) -> i64 {
+    if stack_ram_mb > 900 || project_disk_mb > 2048 || go_quota_pct >= 90 {
+        return 1
+    }
+    if stack_ram_mb > 650 || go_quota_pct >= 75 {
+        return 2
+    }
+    4
+}
+
+pub fn needs_disk_trim(project_disk_mb: i64) -> bool {
+    project_disk_mb > 1024
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let w = max_parallel_workers(480, 300, 35)
+    let tr = needs_disk_trim(300)
+    std.sys.Stdio.write_out("{\"ok\":true,\"workers\":${w},\"trim\":${tr},\"pkg\":\"hajjbot_resource_governor\"}\n")?
+}
+
+test "resource_governor_throttles_under_pressure_and_opens_when_lean" {
+    assert max_parallel_workers(460, 290, 30) == 4
+    assert max_parallel_workers(700, 400, 40) == 2
+    assert max_parallel_workers(950, 400, 40) == 1
+    assert needs_disk_trim(1500)
+    assert !needs_disk_trim(400)
+}

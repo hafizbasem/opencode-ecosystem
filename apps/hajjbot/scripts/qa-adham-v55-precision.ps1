@@ -42,7 +42,7 @@ Write-Host "=== ADHAM v5.5 / v16.0.0 50-GATE PRECISION QA ===" -ForegroundColor 
 
 # --- SECTION 1: DAEMON, CRATES 71, BLOOD 35, MCP 134 (P01-P10) ---
 $h = Get-HttpJsonUtf8 "http://127.0.0.1:8766/health"
-Gate "P01" "hajjbotd version >= 14.0.0" ($h.version -match "^1[467]\.\d+\.\d+$") "ver=$($h.version)"
+Gate "P01" "hajjbotd version >= 14.0.0" ($h.version -match "^1[46789]\.\d+\.\d+$") "ver=$($h.version)"
 Gate "P02" "hajjbotd crates = 71" ([int]$h.crates -ge 71) "crates=$($h.crates)"
 Gate "P03" "hajjbotd blood_packages = 35" ([int]$h.blood_packages -ge 35) "blood=$($h.blood_packages)"
 Gate "P04" "hajjbotd mcp_tools = 134" ([int]$h.mcp_tools -ge 134) "mcp=$($h.mcp_tools)"

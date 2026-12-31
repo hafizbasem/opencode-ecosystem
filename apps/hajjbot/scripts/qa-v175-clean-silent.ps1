@@ -129,7 +129,7 @@ Gate 'G24' 'SearXNG :8888 responsive' ($sxCode -eq 200) "http=$sxCode"
 # --- G25-G32: All v16.0 Remaining Gaps Closed + Rust/Blood Core ---
 $hHealth = $null
 try { $hHealth = Invoke-RestMethod 'http://127.0.0.1:8766/health' -TimeoutSec 3 } catch {}
-Gate 'G25' 'hajjbotd :8766 UP v17.5.0 crates>=81 zero_flash' ([bool]($hHealth.ok -and $hHealth.version -eq '17.5.0' -and $hHealth.crates -ge 81 -and $hHealth.zero_flash_v175)) "ver=$($hHealth.version) crates=$($hHealth.crates)"
+Gate 'G25' 'hajjbotd :8766 UP >=v17.5.0 crates>=81 zero_flash' ([bool]($hHealth.ok -and $hHealth.version -match '^1[789]\.\d+\.\d+$' -and $hHealth.crates -ge 81 -and $hHealth.zero_flash_v175)) "ver=$($hHealth.version) crates=$($hHealth.crates)"
 
 $rDoc = $null
 try { $rDoc = (& "$root\bin\hj.exe" --compact doctor 2>$null) | ConvertFrom-Json } catch {}

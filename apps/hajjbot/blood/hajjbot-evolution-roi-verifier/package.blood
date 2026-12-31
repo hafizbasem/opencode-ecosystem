@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_evolution_roi_verifier"
+    version: "18.5.0"
+    entry: "hajjbot_evolution_roi_verifier.main"
+}

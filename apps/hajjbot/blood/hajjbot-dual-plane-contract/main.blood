@@ -1,0 +1,31 @@
+namespace hajjbot_dual_plane_contract
+
+// Blood Package #75 (v19.0.0): r16-strict-v1 Dual-Plane Separation + Unified Brain Sharing Contract
+// Plane 1 = Antigravity (Infra/Code/QA/Sync), Plane 2 = OpenCode (21-Agent Execution + Sync ACK)
+
+pub fn action_permitted(plane: i64, action_kind: i64) -> bool {
+    // action_kind: 1=read_shared_brain, 2=brain_sync_publish, 3=code_infra_edit, 4=direct_wa_join_or_agent_turn, 5=brain_sync_ack
+    if action_kind == 1 { return true }
+    if plane == 1 {
+        return action_kind == 2 || action_kind == 3
+    }
+    if plane == 2 {
+        return action_kind == 4 || action_kind == 5 || action_kind == 2
+    }
+    false
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ok = action_permitted(1, 2) && !action_permitted(1, 4) && action_permitted(2, 5)
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_dual_plane_contract\"}\n")?
+}
+
+test "dual_plane_contract_enforces_r16_while_allowing_full_shared_brain" {
+    assert action_permitted(1, 1)
+    assert action_permitted(1, 2)
+    assert action_permitted(1, 3)
+    assert !action_permitted(1, 4)
+    assert action_permitted(2, 1)
+    assert action_permitted(2, 4)
+    assert action_permitted(2, 5)
+}

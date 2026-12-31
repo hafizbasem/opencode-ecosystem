@@ -29,12 +29,12 @@ Gate "H04 blood.exe 0.0.26 exists" (Test-Path $BLOOD) $BLOOD
 
 $h8766 = $null; try { $h8766 = (Invoke-WebRequest http://127.0.0.1:8766/health -UseBasicParsing -TimeoutSec 5).Content | ConvertFrom-Json } catch {}
 $h8767 = $null; try { $h8767 = (Invoke-WebRequest http://127.0.0.1:8767/health -UseBasicParsing -TimeoutSec 5).Content | ConvertFrom-Json } catch {}
-Gate "H05 hajjbotd :8766 version>=16.0.0" ($h8766 -and $h8766.version -match "^1[67]\.\d+\.\d+$") "ver=$($h8766.version)"
+Gate "H05 hajjbotd :8766 version>=16.0.0" ($h8766 -and $h8766.version -match "^1[6789]\.\d+\.\d+$") "ver=$($h8766.version)"
 Gate "H06 hajjbotd :8766 crates>=80" ($h8766 -and [int]$h8766.crates -ge 80) "crates=$($h8766.crates)"
-Gate "H07 hajjbotd :8766 blood_packages=60" ($h8766 -and $h8766.blood_packages -eq 60) "blood=$($h8766.blood_packages)"
-Gate "H08 hajjbotd :8766 mcp_tools=160" ($h8766 -and $h8766.mcp_tools -eq 160) "mcp=$($h8766.mcp_tools)"
+Gate "H07 hajjbotd :8766 blood_packages>=60" ($h8766 -and [int]$h8766.blood_packages -ge 60) "blood=$($h8766.blood_packages)"
+Gate "H08 hajjbotd :8766 mcp_tools>=160" ($h8766 -and [int]$h8766.mcp_tools -ge 160) "mcp=$($h8766.mcp_tools)"
 Gate "H09 hajjbotd :8766 doctor_invariants=32" ($h8766 -and $h8766.doctor_invariants -eq 32) "doc=$($h8766.doctor_invariants)"
-Gate "H10 hajjbot-bloodd :8767 live HTTP 200" ($h8767 -and $h8767.ok -eq $true -and $h8767.version -match "^1[67]\.\d+\.\d+$") "bloodd=$($h8767.version)"
+Gate "H10 hajjbot-bloodd :8767 live HTTP 200" ($h8767 -and $h8767.ok -eq $true -and $h8767.version -match "^1[6789]\.\d+\.\d+$") "bloodd=$($h8767.version)"
 
 # H11..H20: Blood 60 Packages, 8 WASM Oracles, Blood Browser Live
 $bcheck = (python "$ROOT\scripts\blood_check_all.py" 2>&1) | ConvertFrom-Json

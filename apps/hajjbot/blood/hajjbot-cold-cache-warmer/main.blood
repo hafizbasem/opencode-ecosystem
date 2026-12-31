@@ -1,0 +1,22 @@
+namespace hajjbot_cold_cache_warmer
+
+// Blood Package #64 (v18.0.0): Deterministic Cold-Boot Cache Warm Budget Planner
+
+pub fn warm_tier_budget(available_ram_mb: i64) -> i64 {
+    if available_ram_mb >= 4096 { return 14 }
+    if available_ram_mb >= 2048 { return 10 }
+    if available_ram_mb >= 1024 { return 6 }
+    4
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let b = warm_tier_budget(3072)
+    std.sys.Stdio.write_out("{\"ok\":true,\"budget\":${b},\"pkg\":\"hajjbot_cold_cache_warmer\"}\n")?
+}
+
+test "cold_cache_warmer_scales_with_free_ram" {
+    assert warm_tier_budget(5000) == 14
+    assert warm_tier_budget(2500) == 10
+    assert warm_tier_budget(1200) == 6
+    assert warm_tier_budget(512) == 4
+}

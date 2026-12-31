@@ -1,0 +1,43 @@
+namespace hajjbot_3stage_ack_fsm
+
+// Blood Package #71 (v19.0.0): Mandatory 3-Stage Antigravity <-> OpenCode Synchronization FSM
+// Stage1Intent -> Stage2Propagated -> Stage3AckPending -> Verified3of3 | EscalatedDrift
+
+@derive(Copy)
+pub enum SyncStage {
+    Draft
+    Stage1Intent
+    Stage2Propagated
+    Stage3AckPending
+    Verified3of3
+    EscalatedDrift
+}
+
+pub fn advance_sync(cur: SyncStage, acked_agents: i64, target_agents: i64, minutes_waiting: i64) -> SyncStage {
+    if cur is .Draft { return .Stage1Intent }
+    if cur is .Stage1Intent { return .Stage2Propagated }
+    if cur is .Stage2Propagated {
+        if target_agents <= 0 || acked_agents >= target_agents { return .Verified3of3 }
+        return .Stage3AckPending
+    }
+    if cur is .Stage3AckPending {
+        if acked_agents >= target_agents { return .Verified3of3 }
+        if minutes_waiting >= 15 { return .EscalatedDrift }
+        return .Stage3AckPending
+    }
+    cur
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ok = advance_sync(.Stage3AckPending, 5, 5, 2) is .Verified3of3
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_3stage_ack_fsm\"}\n")?
+}
+
+test "three_stage_ack_fsm_enforces_intent_propagate_ack_and_escalation" {
+    assert advance_sync(.Draft, 0, 3, 0) is .Stage1Intent
+    assert advance_sync(.Stage1Intent, 0, 3, 0) is .Stage2Propagated
+    assert advance_sync(.Stage2Propagated, 0, 3, 0) is .Stage3AckPending
+    assert advance_sync(.Stage3AckPending, 2, 3, 10) is .Stage3AckPending
+    assert advance_sync(.Stage3AckPending, 2, 3, 16) is .EscalatedDrift
+    assert advance_sync(.Stage3AckPending, 3, 3, 4) is .Verified3of3
+}

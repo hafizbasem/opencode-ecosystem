@@ -1,0 +1,25 @@
+namespace hajjbot_impact_router
+
+// Blood Package #72 (v19.0.0): Targeted Change Impact Router (Bitmask over Role Groups)
+// Bit 0 (1)=KOMUTAN (ALWAYS!), Bit 1 (2)=RESEARCH, Bit 2 (4)=JOIN/VALIDATE, Bit 3 (8)=ADHAM, Bit 4 (16)=BRIDGE/INFRA
+
+pub fn route_impact_mask(touches_research: bool, touches_join: bool, touches_adham: bool, touches_infra: bool) -> i64 {
+    let mask: i64 = 1 // KOMUTAN always notified!
+    if touches_research { mask = mask + 2 }
+    if touches_join { mask = mask + 4 }
+    if touches_adham { mask = mask + 8 }
+    if touches_infra { mask = mask + 16 }
+    mask
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let m = route_impact_mask(true, false, false, true)
+    std.sys.Stdio.write_out("{\"ok\":true,\"mask\":${m},\"pkg\":\"hajjbot_impact_router\"}\n")?
+}
+
+test "impact_router_always_includes_komutan_and_targets_exact_groups" {
+    assert route_impact_mask(false, false, false, false) == 1
+    assert route_impact_mask(true, false, false, false) == 3
+    assert route_impact_mask(false, false, true, false) == 9
+    assert route_impact_mask(true, true, true, true) == 31
+}

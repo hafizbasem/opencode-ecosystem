@@ -1302,7 +1302,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-ac-simd"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "daachorse",
  "hajjbot-lexicon",
@@ -1311,7 +1311,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-actor"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1320,7 +1320,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-crm-engine"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "hajjbot-adham-memory",
@@ -1329,7 +1329,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-domain-intel"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "chrono",
  "hajjbot-adham-memory",
@@ -1338,7 +1338,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-ingest-omni"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "regex",
@@ -1347,7 +1347,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-media-optimizer"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "image",
@@ -1356,7 +1356,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-memory"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1367,7 +1367,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-package-builder"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1380,7 +1380,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-perception"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "hajjbot-adham-memory",
  "serde",
@@ -1388,7 +1388,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-phone-intel"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "regex",
  "serde",
@@ -1396,7 +1396,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-pricing"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "chrono",
  "serde",
@@ -1405,7 +1405,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-quality-gate"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "hajjbot-adham-domain-intel",
  "hajjbot-adham-memory",
@@ -1416,7 +1416,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-radar"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "chrono",
  "hajjbot-adham-memory",
@@ -1426,7 +1426,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-resilience"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1439,7 +1439,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-trust-guard"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "hajjbot-adham-ingest-omni",
@@ -1449,7 +1449,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-vision-prep"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "image",
@@ -1459,7 +1459,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-adham-web-sync"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1469,8 +1469,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "hajjbot-agent-prompt-compiler"
+version = "19.0.0"
+dependencies = [
+ "anyhow",
+ "hajjbot-brain-sync",
+ "serde_json",
+]
+
+[[package]]
 name = "hajjbot-analytics-duck"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1480,8 +1489,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "hajjbot-anomaly-hunter"
+version = "19.0.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "hajjbot-bandit-v7"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1492,8 +1510,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "hajjbot-bidirectional-bridge"
+version = "19.0.0"
+dependencies = [
+ "chrono",
+ "hajjbot-brain-sync",
+ "serde_json",
+]
+
+[[package]]
 name = "hajjbot-bio-hopper"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1511,7 +1538,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-blood-bridge"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1523,7 +1550,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-blood-browser"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "regex",
@@ -1533,7 +1560,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-blood-ffi"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -1543,7 +1570,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-blood-wa-bridge"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1553,7 +1580,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-brain"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "csv",
@@ -1566,8 +1593,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "hajjbot-brain-sync"
+version = "19.0.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "serde",
+ "serde_json",
+ "sha2",
+ "uuid",
+]
+
+[[package]]
+name = "hajjbot-canary-patcher"
+version = "19.0.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "hajjbot-cdp"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -1576,7 +1624,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-chaos-proptest"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "hajjbot-ac-simd",
  "hajjbot-blood-bridge",
@@ -1588,7 +1636,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-cli"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1646,7 +1694,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-core"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1664,7 +1712,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-db"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1681,7 +1729,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-deep-crawl"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1698,7 +1746,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-discovery"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1717,7 +1765,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-doctor-native"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "hajjbot-blood-ffi",
@@ -1730,7 +1778,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-domain-guardian"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1741,7 +1789,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-events"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1755,7 +1803,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-fresh-pulse"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1773,7 +1821,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-hygiene"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1784,7 +1832,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-jina-archive"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1800,7 +1848,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-lexicon"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1809,7 +1857,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-mcp"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1829,14 +1877,19 @@ dependencies = [
  "hajjbot-adham-trust-guard",
  "hajjbot-adham-vision-prep",
  "hajjbot-adham-web-sync",
+ "hajjbot-agent-prompt-compiler",
  "hajjbot-analytics-duck",
+ "hajjbot-anomaly-hunter",
  "hajjbot-bandit-v7",
+ "hajjbot-bidirectional-bridge",
  "hajjbot-bio-hopper",
  "hajjbot-blood-bridge",
  "hajjbot-blood-browser",
  "hajjbot-blood-ffi",
  "hajjbot-blood-wa-bridge",
  "hajjbot-brain",
+ "hajjbot-brain-sync",
+ "hajjbot-canary-patcher",
  "hajjbot-cdp",
  "hajjbot-chaos-proptest",
  "hajjbot-core",
@@ -1857,14 +1910,19 @@ dependencies = [
  "hajjbot-omni-bridge",
  "hajjbot-opencode-sse",
  "hajjbot-parse",
+ "hajjbot-phoenix-boot",
+ "hajjbot-process-supervisor-v2",
  "hajjbot-pulse-push",
  "hajjbot-query-mutator",
  "hajjbot-redb-store",
  "hajjbot-rrf-search",
  "hajjbot-security",
+ "hajjbot-self-evolver",
  "hajjbot-sitemap-rss",
  "hajjbot-smart-ingest",
  "hajjbot-sovereign-os",
+ "hajjbot-strategy-mutator",
+ "hajjbot-sync-drift-sentinel",
  "hajjbot-telegram-graph",
  "hajjbot-telemetry-otel",
  "hajjbot-tui-hud",
@@ -1882,11 +1940,13 @@ dependencies = [
  "hajjbot-vision",
  "hajjbot-wasm",
  "hajjbot-win",
+ "hajjbot-world-hydrator",
  "hajjbot-wreq-spider",
  "hajjbot-xray",
  "hajjbot-youtube-deep",
  "hajjbot-youtube-miner",
  "hajjbot-zero-copy",
+ "hajjbot-zero-copy-checkpoint",
  "serde",
  "serde_json",
  "tokio",
@@ -1895,7 +1955,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-mcp-app"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "hajjbot-db",
  "hajjbot-types",
@@ -1906,7 +1966,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-mission-dag"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1921,7 +1981,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-neural-tr"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1934,7 +1994,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-nextjs-dir"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1951,7 +2011,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-nexus"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1964,7 +2024,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-omni-bridge"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1982,7 +2042,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-opencode-sse"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1993,15 +2053,40 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-parse"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "aho-corasick",
  "serde",
 ]
 
 [[package]]
+name = "hajjbot-phoenix-boot"
+version = "19.0.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "hajjbot-process-supervisor-v2",
+ "hajjbot-world-hydrator",
+ "hajjbot-zero-copy-checkpoint",
+ "petgraph",
+ "serde",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
+name = "hajjbot-process-supervisor-v2"
+version = "19.0.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "hajjbot-pulse-push"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2016,7 +2101,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-query-mutator"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2030,7 +2115,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-redb-store"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2041,7 +2126,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-rrf-search"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "hajjbot-ac-simd",
@@ -2054,7 +2139,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-security"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "chrono",
  "hajjbot-types",
@@ -2066,12 +2151,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "hajjbot-self-evolver"
+version = "19.0.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "hajjbot-anomaly-hunter",
+ "hajjbot-process-supervisor-v2",
+ "hajjbot-strategy-mutator",
+ "rusqlite",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "hajjbot-silent-exec"
-version = "17.5.0"
+version = "19.0.0"
 
 [[package]]
 name = "hajjbot-sitemap-rss"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2087,7 +2186,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-smart-ingest"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2109,7 +2208,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-sovereign-os"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2121,8 +2220,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "hajjbot-strategy-mutator"
+version = "19.0.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "hajjbot-sync-drift-sentinel"
+version = "19.0.0"
+dependencies = [
+ "chrono",
+ "hajjbot-brain-sync",
+ "serde_json",
+]
+
+[[package]]
 name = "hajjbot-telegram-graph"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2139,7 +2256,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-telemetry-otel"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "chrono",
  "serde",
@@ -2148,7 +2265,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-tui-hud"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "hajjbot-db",
@@ -2161,7 +2278,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-types"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "schemars",
  "serde",
@@ -2170,7 +2287,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-uia-dxgi"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2182,7 +2299,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-unified-bridge"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2194,7 +2311,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-unified-bus-v2"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2206,7 +2323,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-unified-kernel"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2217,7 +2334,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-unified-outbox"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2228,7 +2345,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-unified-prefs"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2238,7 +2355,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-unified-search"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "daachorse",
@@ -2249,7 +2366,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-unified-storage"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2264,7 +2381,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-universal-vision"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2272,7 +2389,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-vec"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "petgraph",
  "serde",
@@ -2281,7 +2398,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-vision"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "hajjbot-parse",
@@ -2292,7 +2409,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-wasm"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "parking_lot 0.12.5",
@@ -2303,7 +2420,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-win"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -2312,7 +2429,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-worker"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -2328,8 +2445,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "hajjbot-world-hydrator"
+version = "19.0.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "hajjbot-process-supervisor-v2",
+ "hajjbot-zero-copy-checkpoint",
+ "rusqlite",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "hajjbot-wreq-spider"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2346,7 +2476,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-xray"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2360,7 +2490,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-youtube-deep"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2377,7 +2507,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-youtube-miner"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2394,7 +2524,7 @@ dependencies = [
 
 [[package]]
 name = "hajjbot-zero-copy"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "bytes",
@@ -2407,8 +2537,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "hajjbot-zero-copy-checkpoint"
+version = "19.0.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "hajjbotd"
-version = "17.5.0"
+version = "19.0.0"
 dependencies = [
  "anyhow",
  "axum",

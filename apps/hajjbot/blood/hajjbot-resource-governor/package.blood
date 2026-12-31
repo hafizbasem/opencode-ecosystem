@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_resource_governor"
+    version: "18.5.0"
+    entry: "hajjbot_resource_governor.main"
+}

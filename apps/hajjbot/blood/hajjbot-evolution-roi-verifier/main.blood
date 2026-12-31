@@ -1,0 +1,32 @@
+namespace hajjbot_evolution_roi_verifier
+
+// Blood Package #70 (v18.5.0): T+2h Post-Patch ROI Verifier (Auto-Revert Negative-ROI Changes)
+
+@derive(Copy)
+pub enum RoiVerdict {
+    KeepPositive
+    KeepNeutral
+    RevertRegression
+}
+
+pub fn evaluate_roi(before_score: i64, after_score: i64, new_errors: i64) -> RoiVerdict {
+    if new_errors > 0 || after_score + 5 < before_score {
+        return .RevertRegression
+    }
+    if after_score > before_score {
+        return .KeepPositive
+    }
+    .KeepNeutral
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ok = evaluate_roi(80, 95, 0) is .KeepPositive
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_evolution_roi_verifier\"}\n")?
+}
+
+test "roi_verifier_reverts_regressions_and_keeps_gains" {
+    assert evaluate_roi(75, 92, 0) is .KeepPositive
+    assert evaluate_roi(85, 85, 0) is .KeepNeutral
+    assert evaluate_roi(90, 80, 0) is .RevertRegression
+    assert evaluate_roi(80, 95, 1) is .RevertRegression
+}

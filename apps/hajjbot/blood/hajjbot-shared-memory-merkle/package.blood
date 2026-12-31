@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_shared_memory_merkle"
+    version: "19.0.0"
+    entry: "hajjbot_shared_memory_merkle.main"
+}

@@ -46,7 +46,7 @@ Gate "G02" "hajjbotd.exe exists" (Test-Path $HD) $HD
 $h = $null
 try { $h = Get-HttpJsonUtf8 "http://127.0.0.1:8766/health" } catch {}
 Gate "G03" "hajjbotd :8766 HTTP 200 ok" ([bool]($h -and $h.ok)) "ok=$($h.ok)"
-Gate "G04" "hajjbotd version >= 16.0.0" ($h.version -match "^1[467]\.\d+\.\d+$") "ver=$($h.version)"
+Gate "G04" "hajjbotd version >= 16.0.0" ($h.version -match "^1[46789]\.\d+\.\d+$") "ver=$($h.version)"
 Gate "G05" "hajjbotd crates = 71" ([int]$h.crates -ge 71) "crates=$($h.crates)"
 Gate "G06" "hajjbotd blood_packages = 35" ([int]$h.blood_packages -ge 35) "blood=$($h.blood_packages)"
 Gate "G07" "hajjbotd mcp_tools = 134" ([int]$h.mcp_tools -ge 134) "mcp=$($h.mcp_tools)"
@@ -71,7 +71,7 @@ $idxHtml = ""
 try { $idxHtml = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "http://127.0.0.1:8766/").Content } catch {}
 Gate "G17" "/ Cockpit HTML v16.0 header" ($idxHtml -match "16\.0 BLOOD-FIRST HYPER-OS" -and $idxHtml -match "160 MCP") "header ok"
 $cfg = Get-Content "$ROOT\config.json" -Raw -Encoding UTF8 | ConvertFrom-Json
-Gate "G18" "config.json version >= 16.0.0" ($cfg.version -match "^1[467]\.\d+\.\d+$") "ver=$($cfg.version)"
+Gate "G18" "config.json version >= 16.0.0" ($cfg.version -match "^1[46789]\.\d+\.\d+$") "ver=$($cfg.version)"
 Gate "G19" "config.json permanent bot phone saved" ($cfg.whatsapp_bot_phone -match "5531744617" -or $cfg.whatsapp_bot_phone -match "553 174 46 17") "phone=$($cfg.whatsapp_bot_phone)"
 Gate "G20" "config.json tracks >= 38 automations" (($cfg.agent_schedules.PSObject.Properties | Measure-Object).Count -ge 38) "count=$(($cfg.agent_schedules.PSObject.Properties | Measure-Object).Count)"
 $reg = Get-Content "$ROOT\data\agent_registry.json" -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -83,7 +83,7 @@ Gate "G22" "ADHAM-VEKIL #rFeJoV pinned in registry" ([bool]$reg.agents.'ses_d373
 $cargoToml = Get-Content "$ROOT\rust\Cargo.toml" -Raw -Encoding UTF8
 $crateDirs = (Get-ChildItem "$ROOT\rust\crates" -Directory | Measure-Object).Count
 Gate "G23" "rust/crates directory count >= 71" ($crateDirs -ge 71) "dirs=$crateDirs"
-Gate "G24" "Cargo.toml version >= 16.0.0" ($cargoToml -match 'version = "1[67]\.\d+\.\d+"') "ok"
+Gate "G24" "Cargo.toml version >= 16.0.0" ($cargoToml -match 'version = "1[6789]\.\d+\.\d+"') "ok"
 Gate "G25" "Crate #66 hajjbot-unified-kernel present" (Test-Path "$ROOT\rust\crates\hajjbot-unified-kernel\src\lib.rs") "ok"
 Gate "G26" "Crate #67 hajjbot-unified-storage present" (Test-Path "$ROOT\rust\crates\hajjbot-unified-storage\src\lib.rs") "ok"
 Gate "G27" "Crate #68 hajjbot-unified-search present" (Test-Path "$ROOT\rust\crates\hajjbot-unified-search\src\lib.rs") "ok"
@@ -92,7 +92,7 @@ $bhOut = & $HJ --compact bench-hyper | ConvertFrom-Json
 Gate "G29" "hj bench-hyper ok=true" ([bool]$bhOut.ok) "engine=$($bhOut.engine)"
 Gate "G30" "hj bench-hyper reports 71/35/134" ($bhOut.crates -ge 71 -and $bhOut.blood_packages -ge 35 -and $bhOut.mcp_tools -ge 134) "$($bhOut.crates)/$($bhOut.blood_packages)/$($bhOut.mcp_tools)"
 $uniCli = & $HJ --compact unified unified_kernel_overview | ConvertFrom-Json
-Gate "G31" "hj unified unified_kernel_overview ok" ([bool]$uniCli.ok -and $uniCli.version -match "^1[467]\.\d+\.\d+$") "ver=$($uniCli.version)"
+Gate "G31" "hj unified unified_kernel_overview ok" ([bool]$uniCli.ok -and $uniCli.version -match "^1[46789]\.\d+\.\d+$") "ver=$($uniCli.version)"
 Gate "G32" "hj unified Blood #34 WASM oracle score=100" ($uniCli.blood_wasm_34_oracle.fleet_health_score -eq 100) "score=$($uniCli.blood_wasm_34_oracle.fleet_health_score)"
 
 # --- SECTION 4: 34 BLOOD PACKAGES + 2 LIVE WASM ORACLES (G33-G52) ---
@@ -132,7 +132,7 @@ Gate "G52" "All 34/34 Blood packages pass blood check" ($allBloodFail -eq 0) "fa
 
 # --- SECTION 5: 130 LIVE MCP TOOLS & ALL 10 UNIFIED TOOLS (G53-G75) ---
 $mcpInit = Invoke-McpUtf8 "initialize" @{}
-Gate "G53" "MCP initialize >= v16.0 title" ($mcpInit.result.serverInfo.version -match "^1[467]\.\d+\.\d+$") $mcpInit.result.serverInfo.title
+Gate "G53" "MCP initialize >= v16.0 title" ($mcpInit.result.serverInfo.version -match "^1[46789]\.\d+\.\d+$") $mcpInit.result.serverInfo.title
 $mcpList = Invoke-McpUtf8 "tools/list" @{}
 $toolNames = @($mcpList.result.tools | ForEach-Object { $_.name })
 Gate "G54" "MCP tools/list exact count = 134" ($toolNames.Count -ge 134) "count=$($toolNames.Count)"

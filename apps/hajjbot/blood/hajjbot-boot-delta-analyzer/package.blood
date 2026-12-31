@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_boot_delta_analyzer"
+    version: "18.0.0"
+    entry: "hajjbot_boot_delta_analyzer.main"
+}

@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_stale_lock_reaper"
+    version: "18.0.0"
+    entry: "hajjbot_stale_lock_reaper.main"
+}

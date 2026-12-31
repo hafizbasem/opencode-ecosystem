@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_legacy_call_blocker"
+    version: "19.0.0"
+    entry: "hajjbot_legacy_call_blocker.main"
+}

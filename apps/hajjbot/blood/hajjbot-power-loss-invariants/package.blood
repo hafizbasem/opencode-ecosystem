@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_power_loss_invariants"
+    version: "18.0.0"
+    entry: "hajjbot_power_loss_invariants.main"
+}

@@ -37,6 +37,11 @@ def launch(cmd: list[str], cwd: Path, extra_env: dict[str, str] | None = None) -
 
 
 def main() -> int:
+    # 0. Invoke Immortal Phoenix Cold-Boot binary (0ms flash GUI subsystem!) if present
+    phoenix = BIN / "hajjbot-phoenix.exe"
+    if phoenix.exists():
+        launch([str(phoenix), "--cold-boot"], ROOT)
+
     pyw = str(Path(sys.executable).with_name("pythonw.exe"))
     if not Path(pyw).exists():
         pyw = sys.executable
@@ -70,6 +75,23 @@ def main() -> int:
         sx_srv = sx_dir / "searx_hydra_server.py"
         if sx_py.exists() and sx_srv.exists():
             launch([str(sx_py), str(sx_srv)], sx_dir)
+
+    # 5. WSL2 MAX Blood Browser (:9222 CDP + :8769 MCP) + Firecrawl-Blood fcb (:8768) if Ubuntu WSL is installed
+    if not port_open(9222) and not port_open(8768):
+        try:
+            chk = subprocess.run(
+                ["wsl.exe", "-l", "-q"],
+                capture_output=True,
+                timeout=3,
+                creationflags=FLAGS,
+            )
+            if chk.returncode == 0 and b"Ubuntu" in chk.stdout.replace(b"\x00", b""):
+                launch(
+                    ["wsl.exe", "-d", "Ubuntu", "--", "bash", "/mnt/c/COMPUTERUSEAGENT/whatsapp-groups/scripts/wsl_blood_bootstrap.sh"],
+                    ROOT,
+                )
+        except Exception:
+            pass
 
     return 0
 

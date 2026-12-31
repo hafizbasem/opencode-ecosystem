@@ -1,0 +1,44 @@
+namespace hajjbot_defect_scorer
+
+// Blood Package #67 (v18.5.0): 21-Agent 8-Axis Health & Efficiency Scorecard (0..100)
+
+@derive(Copy)
+pub struct AgentMetrics {
+    pub errors_2h: i64
+    pub skips_pct: i64
+    pub rate429_pct: i64
+    pub ctx_over_budget: bool
+    pub zero_output_streak: i64
+}
+
+pub fn compute_agent_score(m: AgentMetrics) -> i64 {
+    let s: i64 = 100
+    s = s - (m.errors_2h * 12)
+    if m.skips_pct > 40 { s = s - 15 }
+    if m.rate429_pct > 25 { s = s - 20 }
+    if m.ctx_over_budget { s = s - 15 }
+    if m.zero_output_streak >= 2 { s = s - 20 }
+    if s < 0 { return 0 }
+    s
+}
+
+pub fn is_red_candidate(m: AgentMetrics) -> bool {
+    compute_agent_score(m) < 70
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let m = AgentMetrics { errors_2h: 0, skips_pct: 10, rate429_pct: 5, ctx_over_budget: false, zero_output_streak: 0 }
+    let sc = compute_agent_score(m)
+    let red = is_red_candidate(m)
+    std.sys.Stdio.write_out("{\"ok\":true,\"score\":${sc},\"red\":${red},\"pkg\":\"hajjbot_defect_scorer\"}\n")?
+}
+
+test "defect_scorer_flags_degraded_agents_below_70" {
+    let healthy = AgentMetrics { errors_2h: 0, skips_pct: 10, rate429_pct: 5, ctx_over_budget: false, zero_output_streak: 0 }
+    assert compute_agent_score(healthy) == 100
+    assert !is_red_candidate(healthy)
+
+    let degraded = AgentMetrics { errors_2h: 2, skips_pct: 50, rate429_pct: 30, ctx_over_budget: true, zero_output_streak: 2 }
+    assert compute_agent_score(degraded) < 70
+    assert is_red_candidate(degraded)
+}

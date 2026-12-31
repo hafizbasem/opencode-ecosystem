@@ -1,0 +1,45 @@
+namespace hajjbot_self_heal_safety_guard
+
+// Blood Package #68 (v18.5.0): Immutable Red-Line Safety Guard for Autonomous Self-Healing
+// Mathematically blocks: r16 violation, ADHAM masking/PNG/sample, QA<100% merge, backup deletion <7.
+
+@derive(Copy)
+pub struct PatchProposal {
+    pub violates_r16: bool
+    pub touches_personal_files: bool
+    pub violates_adham_zero_mask: bool
+    pub qa_passed: i64
+    pub qa_total: i64
+    pub backups_remaining: i64
+}
+
+pub fn allow_autonomous_apply(p: PatchProposal) -> bool {
+    if p.violates_r16 { return false }
+    if p.touches_personal_files { return false }
+    if p.violates_adham_zero_mask { return false }
+    if p.qa_total <= 0 || p.qa_passed < p.qa_total { return false }
+    if p.backups_remaining < 7 { return false }
+    true
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ok = allow_autonomous_apply(PatchProposal {
+        violates_r16: false, touches_personal_files: false, violates_adham_zero_mask: false,
+        qa_passed: 380, qa_total: 380, backups_remaining: 7,
+    })
+    std.sys.Stdio.write_out("{\"ok\":${ok},\"pkg\":\"hajjbot_self_heal_safety_guard\"}\n")?
+}
+
+test "safety_guard_blocks_every_red_line_violation" {
+    let good = PatchProposal { violates_r16: false, touches_personal_files: false, violates_adham_zero_mask: false, qa_passed: 380, qa_total: 380, backups_remaining: 7 }
+    assert allow_autonomous_apply(good)
+
+    let bad_qa = PatchProposal { violates_r16: false, touches_personal_files: false, violates_adham_zero_mask: false, qa_passed: 379, qa_total: 380, backups_remaining: 7 }
+    assert !allow_autonomous_apply(bad_qa)
+
+    let bad_r16 = PatchProposal { violates_r16: true, touches_personal_files: false, violates_adham_zero_mask: false, qa_passed: 380, qa_total: 380, backups_remaining: 7 }
+    assert !allow_autonomous_apply(bad_r16)
+
+    let bad_bk = PatchProposal { violates_r16: false, touches_personal_files: false, violates_adham_zero_mask: false, qa_passed: 380, qa_total: 380, backups_remaining: 3 }
+    assert !allow_autonomous_apply(bad_bk)
+}

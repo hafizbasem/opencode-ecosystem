@@ -69,7 +69,17 @@ def main() -> int:
     bar = tk.Frame(root, bg="#090d16")
     bar.pack(fill="x", padx=10, pady=4)
 
-    tk.Label(bar, text="🩸 Blood URL:", fg="#f43f5e", bg="#090d16", font=("Consolas", 10, "bold")).pack(side="left", padx=(0, 6))
+    tk.Label(bar, text="🩸 Profil:", fg="#38bdf8", bg="#090d16", font=("Consolas", 10, "bold")).pack(side="left", padx=(0, 4))
+    prof_var = tk.StringVar(value="auto")
+    prof_cb = ttk.Combobox(
+        bar,
+        textvariable=prof_var,
+        values=["auto", "public", "instagram", "facebook", "x_twitter", "linkedin", "tiktok", "youtube_google"],
+        width=14,
+        state="readonly",
+    )
+    prof_cb.pack(side="left", padx=(0, 8))
+    tk.Label(bar, text="URL:", fg="#f43f5e", bg="#090d16", font=("Consolas", 10, "bold")).pack(side="left", padx=(0, 6))
     url_var = tk.StringVar(value="https://iklimtur.com")
     entry = tk.Entry(bar, textvariable=url_var, bg="#1e293b", fg="#f8fafc", insertbackground="#22d3ee", font=("Consolas", 10), relief="flat")
     entry.pack(side="left", fill="x", expand=True, ipady=4, padx=(0, 6))
@@ -117,9 +127,14 @@ def main() -> int:
         status_var.set(f"🩸 Blood Browser capturing {target} ...")
 
         def worker() -> None:
-            res = fetch_json("http://127.0.0.1:8767/browse/open-and-shot", method="POST", payload={"url": target}, timeout=25.0)
+            res = fetch_json(
+                "http://127.0.0.1:8767/browse/open-and-shot",
+                method="POST",
+                payload={"url": target, "profile": prof_var.get()},
+                timeout=25.0,
+            )
             if res.get("ok"):
-                msg = f"✅ {res.get('url')} | {res.get('shot_bytes', 0):,} B PNG | links={res.get('links_count', 0)} | {res.get('elapsed_ms', 0)} ms (0 Chrome tabs!)"
+                msg = f"✅ [{res.get('profile','public')}] {res.get('url')} | {res.get('screenshot_bytes', 0):,} B PNG | links={res.get('links_count', 0)} | {res.get('elapsed_ms', 0)} ms (0 Chrome tabs!)"
                 root.after(0, lambda: (status_var.set(msg), render_shot()))
             else:
                 root.after(0, lambda: status_var.set(f"❌ Capture failed: {res.get('error')}"))

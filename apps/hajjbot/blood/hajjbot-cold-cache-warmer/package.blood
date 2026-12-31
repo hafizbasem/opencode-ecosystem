@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_cold_cache_warmer"
+    version: "18.0.0"
+    entry: "hajjbot_cold_cache_warmer.main"
+}

@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_3stage_ack_fsm"
+    version: "19.0.0"
+    entry: "hajjbot_3stage_ack_fsm.main"
+}

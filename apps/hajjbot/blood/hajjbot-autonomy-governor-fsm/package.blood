@@ -1,0 +1,5 @@
+Package {
+    name: "hajjbot_autonomy_governor_fsm"
+    version: "18.5.0"
+    entry: "hajjbot_autonomy_governor_fsm.main"
+}

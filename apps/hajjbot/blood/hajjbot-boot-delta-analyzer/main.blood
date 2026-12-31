@@ -1,0 +1,44 @@
+namespace hajjbot_boot_delta_analyzer
+
+// Blood Package #62 (v18.0.0): Cold-Boot World Delta & Priority Scorer
+
+@derive(Copy)
+pub struct BootDelta {
+    pub downtime_min: i64
+    pub outbox_backlog: i64
+    pub adham_pending: i64
+    pub eligible_tr: i64
+    pub dirty_shutdown: bool
+}
+
+pub fn boot_urgency_score(d: BootDelta) -> i64 {
+    let score: i64 = 0
+    if d.dirty_shutdown { score = score + 40 }
+    if d.adham_pending > 0 { score = score + 35 }
+    if d.outbox_backlog > 0 { score = score + 20 }
+    if d.eligible_tr < 25 { score = score + 15 }
+    if d.downtime_min >= 60 { score = score + 10 }
+    if score > 100 { return 100 }
+    score
+}
+
+pub fn should_wake_commander(d: BootDelta) -> bool {
+    boot_urgency_score(d) >= 20 || d.downtime_min >= 10
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let d = BootDelta { downtime_min: 120, outbox_backlog: 2, adham_pending: 1, eligible_tr: 12, dirty_shutdown: false }
+    let sc = boot_urgency_score(d)
+    let wake = should_wake_commander(d)
+    std.sys.Stdio.write_out("{\"ok\":true,\"score\":${sc},\"wake\":${wake},\"pkg\":\"hajjbot_boot_delta_analyzer\"}\n")?
+}
+
+test "boot_delta_scores_adham_and_dirty_shutdown_highest" {
+    let quiet = BootDelta { downtime_min: 2, outbox_backlog: 0, adham_pending: 0, eligible_tr: 40, dirty_shutdown: false }
+    assert boot_urgency_score(quiet) == 0
+    assert !should_wake_commander(quiet)
+
+    let urgent = BootDelta { downtime_min: 90, outbox_backlog: 3, adham_pending: 1, eligible_tr: 10, dirty_shutdown: true }
+    assert boot_urgency_score(urgent) == 100
+    assert should_wake_commander(urgent)
+}
